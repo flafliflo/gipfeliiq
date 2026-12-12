@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { createRoom, createRoomCode, ranking, roomReducer, type RoomState } from '../room'
+import { createRng } from '../random'
+
+const anna = { id: 'a', name: 'Anna', color: 'gold' }
+const ben = { id: 'b', name: 'Ben', color: 'teal' }
+const questions = [
+  { categoryId: 'kantone', kind: 'match' as const, id: 'kantone-m1' },
+  { categoryId: 'berge', kind: 'order' as const, id: 'berge-o1' },
+]
+const settings = { categoryIds: ['kantone', 'berge'], count: 2, seconds: 30 }
+
+function lobby(): RoomState {
+  let s = createRoom('ABCD', anna, settings)
+  s = roomReducer(s, { type: 'join', player: ben })
+  return s
+}
+
+function started(): RoomState {
+  return roomReducer(lobby(), { type: 'start', questions, now: 1000 })
+}
+
+describe('createRoomCode', () => {
+  it('erzeugt 4 gut lesbare Grossbuchstaben ohne I, O, 0, 1', () => {
+    const rng = createRng(9)
+    for (let i = 0; i < 50; i++) expect(createRoomCode(rng)).toMatch(/^[A-HJ-NP-Z]{4}$/)
+  })
+})
+
+describe('roomReducer', () => {
+  it('startet in der Lobby mit dem Host als Spieler', () => {
+    const s = createRoom('ABCD', anna, settings)
+    expect(s.phase).toBe('lobby')
+    expect(s.hostId).toBe('a')
+    expect(s.players.map((p) => p.name)).toEqual(['Anna'])
+  })
+
+  it('nimmt Spieler auf, aber nicht doppelt, und merkt sich Verbindungsabbrüche', () => {
+    let s = roomReducer(lobby(), { type: 'join', player: { ...ben, name: 'Benji' } })
+    expect(s.players).toHaveLength(2)
+    expect(s.players[1].name).toBe('Benji')
+    s = roomReducer(s, { type: 'leave', playerId: 'b' })
+    expect(s.players[1].connected).toBe(false)
+  })
+
+  it('erhöht die Version bei jeder Änderung', () => {
+    const s = lobby()
+    expect(roomReducer(s, { type: 'join', player: { id: 'c', name: 'Clara', color: 'rose' } }).version).toBe(s.version + 1)
+  })
+
+  it('startet die erste Frage mit Frist', () => {
+    const s = started()
+    expect(s.phase).toBe('question')
+    expect(s.index).toBe(0)
+    expect(s.deadline).toBe(1000 + 30_000)
+  })
+
+  it('zählt Antworten einmal pro Frage und deckt auf, wenn alle geantwortet haben', () => {
+    let s = started()
+    s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 75 })
+    s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 100 })
+    expect(s.players[0].score).toBe(75)
+    expect(s.phase).toBe('question')
+    s = roomReducer(s, { type: 'answer', playerId: 'b', index: 0, points: 50 })
+    expect(s.phase).toBe('reveal')
+  })
+
+  it('ignoriert Antworten für eine andere Frage und begrenzt Punkte auf 0–100', () => {
+    let s = started()
+    s = roomReducer(s, { type: 'answer', playerId: 'a', index: 1, points: 100 })
+    expect(s.players[0].lastPoints).toBeNull()
+    s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 999 })
+    expect(s.players[0].score).toBe(100)
+  })
+
+  it('wartet nicht auf Spieler ohne Verbindung', () => {
+    let s = roomReducer(started(), { type: 'leave', playerId: 'b' })
+    s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 25 })
+    expect(s.phase).toBe('reveal')
+  })
+
+  it('gibt beim Aufdecken 0 Punkte an alle ohne Antwort', () => {
+    let s = roomReducer(started(), { type: 'answer', playerId: 'a', index: 0, points: 25 })
+    s = roomReducer(s, { type: 'reveal' })
+    expect(s.phase).toBe('reveal')
+    expect(s.players[1].lastPoints).toBe(0)
+  })
+
+  it('geht zur nächsten Frage und am Schluss ins Ziel', () => {
+    let s = roomReducer(started(), { type: 'reveal' })
+    s = roomReducer(s, { type: 'next', now: 5000 })
+    expect(s.phase).toBe('question')
+    expect(s.index).toBe(1)
+    expect(s.deadline).toBe(35_000)
+    expect(s.players.every((p) => p.lastPoints === null)).toBe(true)
+    s = roomReducer(roomReducer(s, { type: 'reveal' }), { type: 'next', now: 9000 })
+    expect(s.phase).toBe('finished')
+  })
+
+  it('setzt Punkte bei einem Neustart zurück', () => {
+    let s = roomReducer(started(), { type: 'answer', playerId: 'a', index: 0, points: 80 })
+    s = roomReducer(roomReducer(s, { type: 'reveal' }), { type: 'next', now: 0 })
+    s = roomReducer(roomReducer(s, { type: 'reveal' }), { type: 'next', now: 0 })
+    s = roomReducer(s, { type: 'start', questions, now: 0 })
+    expect(s.players[0].score).toBe(0)
+  })
+
+  it('ändert Einstellungen nur in der Lobby', () => {
+    const s = roomReducer(lobby(), { type: 'settings', settings: { ...settings, count: 10 } })
+    expect(s.settings.count).toBe(10)
+    expect(roomReducer(started(), { type: 'settings', settings }).version).toBe(started().version)
+  })
+})
+
+describe('ranking', () => {
+  it('sortiert nach Punkten, bei Gleichstand nach Name', () => {
+    let s = started()
+    s = roomReducer(s, { type: 'join', player: { id: 'c', name: 'Aaron', color: 'rose' } })
+    s = roomReducer(s, { type: 'answer', playerId: 'b', index: 0, points: 50 })
+    expect(ranking(s).map((p) => p.name)).toEqual(['Ben', 'Aaron', 'Anna'])
+  })
+})

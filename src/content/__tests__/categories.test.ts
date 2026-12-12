@@ -1,4 +1,4 @@
-import * as icons from 'lucide-react'
+import { CATEGORY_ICONS } from '../../ui/category-icons'
 import { describe, expect, it } from 'vitest'
 import { categories } from '../categories'
 import { questionCount, type Category } from '../types'
@@ -41,7 +41,7 @@ describe.each(categories.map(byId))('Kategorie %s', (_id, category) => {
   })
 
   it('verwendet ein existierendes Icon', () => {
-    expect(icons).toHaveProperty(category.icon)
+    expect(CATEGORY_ICONS).toHaveProperty(category.icon)
   })
 
   it('enthält kein ß und keine leeren Texte', () => {

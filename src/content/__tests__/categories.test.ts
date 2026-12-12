@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { categories } from '../categories'
 import { questionCount, type Category } from '../types'
 
-// Sammelt rekursiv alle Strings aus einem Wert.
+// Sammelt rekursiv alle Strings aus einem Wert. `unit` darf leer sein (Jahreszahlen).
 function collectStrings(value: unknown): string[] {
   if (typeof value === 'string') return [value]
   if (Array.isArray(value)) return value.flatMap(collectStrings)
-  if (value && typeof value === 'object') return Object.values(value).flatMap(collectStrings)
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, v]) => (key === 'unit' && v === '' ? [] : collectStrings(v)))
+  }
   return []
 }
 

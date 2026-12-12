@@ -178,7 +178,7 @@ const category: Category = {
         { target: 'Edelweiss', answer: 'Kalkfelsen' },
         { target: 'Alpenrose', answer: 'Saurer Boden' },
         { target: 'Seerose', answer: 'Stehende Gewässer' },
-        { target: 'Schilf', answer: 'Seeufer' },
+        { target: 'Arve', answer: 'Obere Waldgrenze' },
       ],
       decoy: 'Wüstensand',
     },

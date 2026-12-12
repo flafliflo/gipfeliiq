@@ -91,7 +91,7 @@ const category: Category = {
     ], 'Heavy Metal'),
     m(11, 'In welcher Stadt steht der Konzertsaal?', [
       ['KKL', 'Luzern'],
-      ['Tonhalle Maag', 'Zürich'],
+      ['Tonhalle', 'Zürich'],
       ['Victoria Hall', 'Genf'],
       ['Stadtcasino', 'Basel'],
     ], 'Bern'),
@@ -141,7 +141,7 @@ const category: Category = {
       ['DJ Bobo', 'Somebody Dance with Me'],
       ['Yello', 'Oh Yeah'],
       ['Krokus', 'Screaming in the Night'],
-      ['Gotthard', 'Anytime Anywhere'],
+      ['Gotthard', 'One Life, One Soul'],
     ], 'Smoke on the Water'),
     m(20, 'In welcher Stadt steht die Konzertlocation?', [
       ['Hallenstadion', 'Zürich'],
@@ -156,7 +156,7 @@ const category: Category = {
       ['Dieter Meier', 'Yello'],
     ], 'Gurtenfestival'),
     m(22, 'Was bedeutet der Begriff der Volksmusik?', [
-      ['Ländler', 'Volkstanz im Dreivierteltakt'],
+      ['Ländler', 'Traditioneller Volkstanz'],
       ['Kuhreihen', 'Lockgesang der Hirten'],
       ['Alpsegen', 'Gebetsruf der Älpler'],
       ['Streichmusik', 'Ländlerensemble mit Streichern'],

@@ -46,7 +46,7 @@ const category: Category = {
       ['Las Meninas', 'Diego Velázquez'],
       ['David (Statue)', 'Michelangelo'],
       ['Der Denker', 'Auguste Rodin'],
-    ], 'Donatello'),
+    ], 'Raffael'),
     m(4, 'Von wem stammt das Werk?', [
       ['Seerosen', 'Claude Monet'],
       ['Campbell’s Suppendosen', 'Andy Warhol'],
@@ -137,7 +137,7 @@ const category: Category = {
       ['Kolosseum', 'Römische Antike'],
       ['Dom zu Speyer', 'Romanik'],
     ], 'Jugendstil'),
-    m(20, 'In welcher Stadt hängt oder steht das Kunstwerk im Museum?', [
+    m(20, 'In welcher Stadt steht das Museum?', [
       ['Louvre', 'Paris'],
       ['Prado', 'Madrid'],
       ['Uffizien', 'Florenz'],
@@ -152,7 +152,7 @@ const category: Category = {
     m(23, 'In welchem Jahrzehnt entstand die Kunstrichtung?', [
       ['Impressionismus', '1870er'],
       ['Dada', '1910er'],
-      ['Bauhaus', '1920er'],
+      ['Surrealismus', '1920er'],
       ['Pop-Art', '1960er'],
     ], '1990er'),
     m(24, 'Welche Kultur erbaute das Bauwerk?', [

@@ -112,7 +112,7 @@ const category: Category = {
     match(14, 'Welcher Komponist schrieb welches Stück?', [
       ['Gioachino Rossini', 'Wilhelm Tell'],
       ['George Gershwin', 'Rhapsody in Blue'],
-      ['Johann Strauss', 'An der schönen blauen Donau'],
+      ['Johann Strauss (Sohn)', 'An der schönen blauen Donau'],
       ['Antonín Dvořák', 'Aus der Neuen Welt'],
     ], 'Boléro'),
     match(15, 'Welches Stück gehört zu welchem Komponisten?', [

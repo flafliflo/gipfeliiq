@@ -122,7 +122,7 @@ const category: Category = {
       pairs: [
         { target: 'Zürichsee', answer: 'Limmat' },
         { target: 'Murtensee', answer: 'Broye' },
-        { target: 'Sempachersee', answer: 'Sure' },
+        { target: 'Sempachersee', answer: 'Suhre' },
         { target: 'Lago Maggiore', answer: 'Ticino' },
       ],
       decoy: 'Rhein',
@@ -222,7 +222,7 @@ const category: Category = {
         { target: 'Rhone', answer: 'Sitten' },
         { target: 'Plessur', answer: 'Chur' },
         { target: 'Ticino', answer: 'Bellinzona' },
-        { target: 'Birs', answer: 'Delsberg' },
+        { target: 'Birs', answer: 'Laufen' },
       ],
       decoy: 'Aarau',
     },

@@ -316,7 +316,7 @@ const category: Category = {
         { label: 'Linux', value: 1991 },
         { label: 'Windows 95', value: 1995 },
         { label: 'Windows XP', value: 2001 },
-        { label: 'iPhone', value: 2007 },
+        { label: 'Android', value: 2008 },
         { label: 'ChatGPT', value: 2022 },
       ],
     },

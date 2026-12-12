@@ -47,7 +47,7 @@ const category: Category = {
       ['Robert Walser', 'Jakob von Gunten'],
       ['Martin Suter', 'Small World'],
     ], 'Die schwarze Spinne'),
-    m(4, 'Welcher Roman stammt von wem?', [
+    m(4, 'Welches Buch stammt von wem?', [
       ['Peter Stamm', 'Agnes'],
       ['Joël Dicker', 'Die Wahrheit über den Fall Harry Quebert'],
       ['Peter Bichsel', 'Kindergeschichten'],
@@ -83,7 +83,7 @@ const category: Category = {
       ['Le Corbusier', 'Moderne Architektur'],
       ['Paul Klee', 'Bauhaus'],
     ], 'Barock'),
-    m(10, 'In welcher Stadt steht das Museum?', [
+    m(10, 'In welcher Stadt steht das Museum, das dem Künstler gewidmet ist?', [
       ['Paul Klee', 'Bern'],
       ['Jean Tinguely', 'Basel'],
       ['Giovanni Segantini', 'St. Moritz'],

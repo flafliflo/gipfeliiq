@@ -26,7 +26,7 @@ const category: Category = {
         { target: 'Biathlon', answer: 'Gewehr' },
         { target: 'Skeleton', answer: 'Schlitten' },
       ],
-      decoy: 'Schläger',
+      decoy: 'Ball',
     },
     {
       id: 'wintersport-m3',
@@ -122,7 +122,7 @@ const category: Category = {
       pairs: [
         { target: 'Dario Cologna', answer: 'Langlauf' },
         { target: 'Simon Ammann', answer: 'Skispringen' },
-        { target: 'Ursula Bruhin', answer: 'Snowboard' },
+        { target: 'Gian Simmen', answer: 'Snowboard' },
         { target: 'Pirmin Zurbriggen', answer: 'Ski alpin' },
       ],
       decoy: 'Biathlon',
@@ -199,7 +199,7 @@ const category: Category = {
       pairs: [
         { target: 'Bernhard Russi', answer: 'Sapporo' },
         { target: 'Pirmin Zurbriggen', answer: 'Calgary' },
-        { target: 'Ursula Bruhin', answer: 'Nagano' },
+        { target: 'Gian Simmen', answer: 'Nagano' },
         { target: 'Evelyne Leu', answer: 'Turin' },
       ],
       decoy: 'Lake Placid',

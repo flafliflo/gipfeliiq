@@ -35,7 +35,7 @@ const category: Category = {
         { target: 'FC Sion', answer: 'Tourbillon' },
         { target: 'Servette', answer: 'Stade de Genève' },
         { target: 'Neuchâtel Xamax', answer: 'La Maladière' },
-        { target: 'Grasshopper Club', answer: 'Hardturm' },
+        { target: 'FC Aarau', answer: 'Brügglifeld' },
       ],
       decoy: 'Pontaise',
     },
@@ -54,8 +54,8 @@ const category: Category = {
       id: 'fussball-m5',
       prompt: 'Was bedeuten diese Fussballbegriffe?',
       pairs: [
-        { target: 'Hattrick', answer: 'Drei Tore in einem Spiel' },
-        { target: 'Abseits', answer: 'Regelverstoss vor dem Tor' },
+        { target: 'Hattrick', answer: 'Drei Tore eines Spielers in einem Spiel' },
+        { target: 'Abseits', answer: 'Verbotene Position eines Angreifers' },
         { target: 'Eckball', answer: 'Standard nach Ball über die Grundlinie' },
         { target: 'Penalty', answer: 'Strafstoss aus elf Metern' },
       ],
@@ -169,7 +169,7 @@ const category: Category = {
         { target: 'Zinédine Zidane', answer: 'Frankreich' },
         { target: 'Gerd Müller', answer: 'Deutschland' },
       ],
-      decoy: 'Spanien',
+      decoy: 'Belgien',
     },
     {
       id: 'fussball-m16',

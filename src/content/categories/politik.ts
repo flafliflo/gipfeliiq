@@ -90,7 +90,7 @@ const category: Category = {
         { target: 'Amtsjahr des Bundespräsidenten', answer: '1 Jahr' },
         { target: 'Legislatur des Nationalrats', answer: '4 Jahre' },
         { target: 'Stimm- und Wahlrechtsalter', answer: '18 Jahre' },
-        { target: 'Bundesräte pro Kanton (höchstens)', answer: '1 Mitglied' },
+        { target: 'Mitglieder des Bundesrats', answer: '7 Mitglieder' },
       ],
       decoy: '6 Jahre',
     },
@@ -186,7 +186,7 @@ const category: Category = {
       id: 'politik-m17',
       prompt: 'In welchem Monat findet die Session des Parlaments statt?',
       pairs: [
-        { target: 'Frühlingssession', answer: 'März' },
+        { target: 'Frühjahrssession', answer: 'März' },
         { target: 'Sommersession', answer: 'Juni' },
         { target: 'Herbstsession', answer: 'September' },
         { target: 'Wintersession', answer: 'Dezember' },

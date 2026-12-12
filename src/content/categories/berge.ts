@@ -37,7 +37,7 @@ const category: Category = {
         { target: 'Hoher Kasten', answer: 'Appenzell Innerrhoden' },
         { target: 'Stanserhorn', answer: 'Nidwalden' },
       ],
-      decoy: 'Obwalden',
+      decoy: 'Uri',
     },
     {
       id: 'berge-m4',
@@ -147,7 +147,7 @@ const category: Category = {
         { target: 'Rigi', answer: '«Königin der Berge»' },
         { target: 'Titlis', answer: 'Drehende Gondel Rotair' },
       ],
-      decoy: 'Eisgrotte am Gipfel',
+      decoy: 'Steilste Standseilbahn der Welt',
     },
     {
       id: 'berge-m14',

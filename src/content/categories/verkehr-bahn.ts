@@ -42,7 +42,7 @@ const category: Category = {
       ['Rigi-Bahn', 'Vitznau–Rigi'],
       ['Arosabahn', 'Chur–Arosa'],
       ['Brienz Rothorn Bahn', 'Brienz–Rothorn'],
-    ], 'Interlaken–Schynige Platte'),
+    ], 'Wilderswil–Schynige Platte'),
     match(3, 'Von welchem Ort aus fährt die Bahn auf den Berg?', [
       ['Titlis', 'Engelberg'],
       ['Säntis', 'Schwägalp'],
@@ -200,7 +200,7 @@ const category: Category = {
       ['Flüelapass', 2383],
       ['Nufenenpass', 2478],
     ]),
-    order(6, 'Ordne die Bahnhöfe der Jungfraubahn nach ihrer Höhe.', 'tiefer', 'höher', 'm ü. M.', [
+    order(6, 'Ordne die Bahnhöfe auf dem Weg zum Jungfraujoch nach ihrer Höhe.', 'tiefer', 'höher', 'm ü. M.', [
       ['Interlaken Ost', 567],
       ['Wengen', 1274],
       ['Kleine Scheidegg', 2061],

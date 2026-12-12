@@ -44,7 +44,7 @@ const category: Category = {
     m(8, DANKE, [['Arigatō', 'Japanisch'], ['Xièxie', 'Chinesisch'], ['Teşekkürler', 'Türkisch'], ['Shukran', 'Arabisch']], 'Koreanisch'),
     m(9, DANKE, [['Kiitos', 'Finnisch'], ['Köszönöm', 'Ungarisch'], ['Efcharistó', 'Griechisch'], ['Dziękuję', 'Polnisch']], 'Estnisch'),
     m(10, HALLO, [['Hola', 'Spanisch'], ['Ciao', 'Italienisch'], ['Hej', 'Schwedisch'], ['Olá', 'Portugiesisch']], 'Niederländisch'),
-    m(11, HALLO, [['Konnichiwa', 'Japanisch'], ['Namaste', 'Hindi'], ['Merhaba', 'Türkisch'], ['Shalom', 'Hebräisch']], 'Arabisch'),
+    m(11, HALLO, [['Konnichiwa', 'Japanisch'], ['Namaste', 'Hindi'], ['Merhaba', 'Türkisch'], ['Shalom', 'Hebräisch']], 'Koreanisch'),
     m(12, 'In welcher Sprache sagt man so «Prost»?', [['Salud', 'Spanisch'], ['Na zdrowie', 'Polnisch'], ['Kanpai', 'Japanisch'], ['Santé', 'Französisch']], 'Italienisch'),
     m(13, 'Welche Schrift gehört zu welcher Sprache?', [['Kyrillisch', 'Russisch'], ['Hangul', 'Koreanisch'], ['Devanagari', 'Hindi'], ['Hiragana', 'Japanisch']], 'Thailändisch'),
     m(14, FAM, [['Spanisch', 'romanisch'], ['Polnisch', 'slawisch'], ['Schwedisch', 'germanisch'], ['Ungarisch', 'finno-ugrisch']], 'keltisch'),

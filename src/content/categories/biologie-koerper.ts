@@ -191,7 +191,7 @@ const category: Category = {
         { target: 'Omnivore', answer: 'Pflanzen und Fleisch' },
         { target: 'Insektivore', answer: 'Insekten' },
       ],
-      decoy: 'Aas',
+      decoy: 'Sonnenlicht',
     },
     {
       id: 'biologie-koerper-m18',
@@ -314,10 +314,10 @@ const category: Category = {
       unit: 'Schläge pro Minute',
       items: [
         { label: 'Elefant', value: 30 },
-        { label: 'Pferd', value: 40 },
         { label: 'Mensch', value: 70 },
         { label: 'Katze', value: 150 },
         { label: 'Maus', value: 600 },
+        { label: 'Spitzmaus', value: 1000 },
       ],
     },
     {

@@ -151,7 +151,7 @@ const category: Category = {
       ['CD Projekt', 'Polen'],
       ['Mojang', 'Schweden'],
     ], 'Kanada'),
-    match(21, 'Welches Studio hat das Spiel gemacht?', [
+    match(21, 'Welches Spiel hat das Studio entwickelt?', [
       ['Blizzard', 'World of Warcraft'],
       ['Valve', 'Half-Life'],
       ['Naughty Dog', 'Uncharted'],

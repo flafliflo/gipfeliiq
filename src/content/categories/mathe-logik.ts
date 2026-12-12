@@ -140,7 +140,7 @@ const category: Category = {
     },
     {
       id: 'mathe-logik-m13',
-      prompt: 'Welches Rechengesetz gehört zu welcher Regel?',
+      prompt: 'Welche Formel gehört zu welchem Gesetz oder Satz?',
       pairs: [
         { target: 'Kommutativgesetz', answer: 'a + b = b + a' },
         { target: 'Assoziativgesetz', answer: '(a + b) + c = a + (b + c)' },

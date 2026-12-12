@@ -246,7 +246,7 @@ const category: Category = {
         { target: 'Sibirien', answer: 'Sehr kalte Winter' },
         { target: 'Mittelmeerraum', answer: 'Milde Winter, trockene Sommer' },
       ],
-      decoy: 'Dauerfrost mit Polarnacht',
+      decoy: 'Monsunregen im Sommer',
     },
     {
       id: 'welt-geografie-m23',

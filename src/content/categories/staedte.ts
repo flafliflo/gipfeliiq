@@ -142,7 +142,7 @@ const category: Category = {
       id: 'staedte-m13',
       prompt: 'Welcher Fluss gehört zu welcher Stadt?',
       pairs: [
-        { target: 'Delsberg', answer: 'Birs' },
+        { target: 'Laufen', answer: 'Birs' },
         { target: 'Frauenfeld', answer: 'Murg' },
         { target: 'Sitten', answer: 'Rhone' },
         { target: 'Schaffhausen', answer: 'Rhein' },

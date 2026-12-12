@@ -34,7 +34,7 @@ const category: Category = {
     m(15, DE, [['Natel', 'Handy'], ['Anlass', 'Veranstaltung'], ['Offerte', 'Angebot'], ['Zivilstand', 'Familienstand']], 'Formular'),
     m(16, DE, [['Znüni', 'Vormittagsimbiss'], ['Rahm', 'Sahne'], ['Randen', 'Rote Bete'], ['Anke', 'Butter']], 'Joghurt'),
     m(17, 'Was bedeutet das Zeitwort in Deutschland?', [['parkieren', 'parken'], ['zügeln', 'umziehen'], ['grillieren', 'grillen'], ['rüsten', 'Gemüse putzen']], 'kochen'),
-    m(18, 'Wie heisst das in der Schule bei uns?', [['Matur', 'Abitur'], ['Schulreise', 'Klassenausflug'], ['Turnen', 'Sportunterricht'], ['Pult', 'Schulbank']], 'Pause'),
+    m(18, 'Wie sagt man das an einer Schule in Deutschland?', [['Matur', 'Abitur'], ['Schulreise', 'Klassenausflug'], ['Turnen', 'Sportunterricht'], ['Pult', 'Schulbank']], 'Pause'),
     m(19, DE, [['Spital', 'Krankenhaus'], ['Nastuch', 'Taschentuch'], ['Kehricht', 'Müll'], ['Beige', 'Stapel']], 'Verband'),
     m(20, DE, [['Trottoir', 'Gehsteig'], ['Estrich', 'Dachboden'], ['Perron', 'Bahnsteig'], ['Spital', 'Krankenhaus']], 'Hinterhof'),
     m(21, 'Welches Dokument ist gemeint?', [['Führerausweis', 'Führerschein'], ['Billett', 'Fahrkarte'], ['Offerte', 'Angebot'], ['Matur', 'Abitur']], 'Reisepass'),

@@ -55,7 +55,7 @@ const category: Category = {
       prompt: 'Wann wurde das eingeführt?',
       pairs: [
         { target: 'Fakultatives Referendum', answer: '1874' },
-        { target: 'Volksinitiative', answer: '1891' },
+        { target: 'Volksinitiative für Teilrevisionen', answer: '1891' },
         { target: 'Proporzwahl des Nationalrats', answer: '1919' },
         { target: 'Frauenstimmrecht im Bund', answer: '1971' },
       ],

@@ -22,7 +22,7 @@ const category: Category = {
       prompt: 'Welche Eigenschaft passt zu welchem Planeten?',
       pairs: [
         { target: 'Venus', answer: 'heissester Planet' },
-        { target: 'Neptun', answer: 'sonnenferner Planet' },
+        { target: 'Neptun', answer: 'sonnenfernster Planet' },
         { target: 'Erde', answer: 'Ozeane an der Oberfläche' },
         { target: 'Uranus', answer: 'dreht sich auf der Seite' },
       ],
@@ -101,7 +101,7 @@ const category: Category = {
         { target: 'Sirius', answer: 'hellster Stern am Nachthimmel' },
         { target: 'Proxima Centauri', answer: 'nächster Stern nach der Sonne' },
         { target: 'Polarstern', answer: 'zeigt nach Norden' },
-        { target: 'Betelgeuze', answer: 'roter Überriese im Orion' },
+        { target: 'Beteigeuze', answer: 'roter Überriese im Orion' },
       ],
       decoy: 'hellster Planet am Himmel',
     },

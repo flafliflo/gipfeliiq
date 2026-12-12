@@ -77,7 +77,7 @@ const category: Category = {
       ['Sempacher Schlachtjahrzeit', 'Sempach'],
       ['Gansabhauet', 'Sursee'],
     ], 'Morgarten'),
-    m(9, 'Welche Fasnachtsfigur gehört zu welcher Stadt?', [
+    m(9, 'Welcher Fasnachtsbegriff gehört zu welcher Stadt?', [
       ['Luzern', 'Fritschi'],
       ['Solothurn', 'Honolulu'],
       ['Bellinzona', 'Rabadan'],
@@ -128,7 +128,7 @@ const category: Category = {
     m(17, 'Welcher Klang gehört zum Brauch?', [
       ['Morgestraich', 'Piccolo und Trommel'],
       ['Chalandamarz', 'Kuhglocken'],
-      ['Silvesterchläuse', 'Schellen'],
+      ['Silvesterchläuse', 'Zäuerli (Naturjodel)'],
       ['Luzerner Fasnacht', 'Guggenmusik'],
     ], 'Dudelsack'),
     m(18, 'In welcher Region ist die Figur zuhause?', [

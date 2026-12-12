@@ -36,7 +36,7 @@ const category: Category = {
       ['Paella', 'Spanien'],
       ['Gulasch', 'Ungarn'],
       ['Moussaka', 'Griechenland'],
-    ], 'Türkei'),
+    ], 'Indien'),
     match(2, 'Welches Gericht gehört zu welchem Land?', [
       ['Kimchi', 'Südkorea'],
       ['Pad Thai', 'Thailand'],
@@ -72,7 +72,7 @@ const category: Category = {
       ['Gorgonzola', 'Italien'],
       ['Halloumi', 'Zypern'],
       ['Stilton', 'England'],
-    ], 'Griechenland'),
+    ], 'Norwegen'),
     match(8, 'Woher stammt dieser Käse?', [
       ['Mozzarella', 'Italien'],
       ['Edamer', 'Niederlande'],
@@ -156,7 +156,7 @@ const category: Category = {
       ['Ciabatta', 'Italien'],
       ['Pumpernickel', 'Deutschland'],
       ['Tortilla', 'Mexiko'],
-    ], 'Spanien'),
+    ], 'Österreich'),
     match(22, 'Aus welchem Land stammt die Suppe?', [
       ['Gazpacho', 'Spanien'],
       ['Minestrone', 'Italien'],

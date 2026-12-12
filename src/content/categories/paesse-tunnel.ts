@@ -65,7 +65,7 @@ const category: Category = {
       id: 'paesse-tunnel-m6',
       prompt: 'Welcher Pass führt zwischen welchen Kantonen durch?',
       pairs: [
-        { target: 'Passwang', answer: 'Basel-Landschaft–Solothurn' },
+        { target: 'Grimselpass', answer: 'Bern–Wallis' },
         { target: 'Pragelpass', answer: 'Schwyz–Glarus' },
         { target: 'Jaunpass', answer: 'Bern–Freiburg' },
         { target: 'Panixerpass', answer: 'Graubünden–Glarus' },
@@ -87,12 +87,12 @@ const category: Category = {
       id: 'paesse-tunnel-m8',
       prompt: 'Welcher Ort liegt an der Passstrasse?',
       pairs: [
-        { target: 'Umbrailpass', answer: 'Bormio' },
+        { target: 'Julierpass', answer: 'Silvaplana' },
         { target: 'Ofenpass', answer: 'Müstair' },
         { target: 'Flüelapass', answer: 'Susch' },
         { target: 'Albulapass', answer: 'Bergün' },
       ],
-      decoy: 'Livigno',
+      decoy: 'Andermatt',
     },
     {
       id: 'paesse-tunnel-m9',
@@ -114,7 +114,7 @@ const category: Category = {
         { target: 'Gotthardpass', answer: 'Teufelsbrücke' },
         { target: 'Simplonpass', answer: 'Napoleon-Strasse' },
       ],
-      decoy: 'Zahnradbahn',
+      decoy: 'Olympische Winterspiele',
     },
     {
       id: 'paesse-tunnel-m11',
@@ -167,7 +167,7 @@ const category: Category = {
         { target: 'Lötschberg-Basistunnel', answer: '2007' },
         { target: 'Gotthard-Basistunnel', answer: '2016' },
         { target: 'Ceneri-Basistunnel', answer: '2020' },
-        { target: 'Zimmerberg-Basistunnel', answer: '2003' },
+        { target: 'Furka-Basistunnel', answer: '1982' },
       ],
       decoy: '2010',
     },

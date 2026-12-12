@@ -114,7 +114,7 @@ const category: Category = {
         { target: 'Automobil (Benz)', answer: 'Deutschland' },
         { target: 'Elektrische Batterie', answer: 'Italien' },
       ],
-      decoy: 'Glühlampe',
+      decoy: 'Frankreich',
     },
     {
       id: 'erfindungen-m11',
@@ -180,7 +180,7 @@ const category: Category = {
         { target: 'Starrluftschiff', answer: 'Ferdinand von Zeppelin' },
         { target: 'Motorflugzeug', answer: 'Gebrüder Wright' },
       ],
-      decoy: 'Dampflokomotive',
+      decoy: 'George Stephenson',
     },
     {
       id: 'erfindungen-m17',

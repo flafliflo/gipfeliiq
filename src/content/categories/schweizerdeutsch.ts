@@ -34,7 +34,7 @@ const category: Category = {
     m(15, 'Wo wird dieser Dialekt gesprochen?', [['Luzärndütsch', 'Luzern'], ['Bündnerdütsch', 'Graubünden'], ['Thurgauerdütsch', 'Thurgau'], ['Schaffhuuserdütsch', 'Schaffhausen']], 'Zug'),
     m(16, 'Welcher Raum oder welches Gebäude ist gemeint?', [['Chuchi', 'Küche'], ['Stube', 'Wohnzimmer'], ['Chäller', 'Keller'], ['Schüür', 'Scheune']], 'Dachboden'),
     m(17, HD, [['Büsi', 'Katze'], ['Güggel', 'Hahn'], ['Schnägg', 'Schnecke'], ['Eichhörnli', 'Eichhörnchen']], 'Hase'),
-    m(18, HD, [['gäbig', 'praktisch'], ['zwäg', 'fit'], ['gruusig', 'schrecklich'], ['lässig', 'cool']], 'langweilig'),
+    m(18, HD, [['gäbig', 'praktisch'], ['zwäg', 'fit'], ['gruusig', 'eklig'], ['lässig', 'cool']], 'langweilig'),
     m(19, 'Was bedeutet das Mundartwort?', [['Gwunder', 'Neugier'], ['Plausch', 'Spass'], ['Gstürm', 'Aufregung'], ['hässig', 'wütend']], 'Ruhe'),
     m(20, 'Wer ist gemeint?', [['Grosi', 'Grossmutter'], ['Gotte', 'Patin'], ['Götti', 'Pate'], ['Grosspapi', 'Grossvater']], 'Tante'),
     m(21, HD, [['Trottinett', 'Tretroller'], ['Pneu', 'Reifen'], ['Natel', 'Handy'], ['Hosesack', 'Hosentasche']], 'Kinderwagen'),

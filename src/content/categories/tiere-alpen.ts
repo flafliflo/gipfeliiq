@@ -250,7 +250,7 @@ const category: Category = {
     },
     {
       id: 'tiere-alpen-m23',
-      prompt: 'Welcher Jäger gehört zu welcher Beute?',
+      prompt: 'Welcher Jäger hat es typischerweise auf diese Beute abgesehen?',
       pairs: [
         { target: 'Murmeltier', answer: 'Steinadler' },
         { target: 'Rehkitz', answer: 'Luchs' },

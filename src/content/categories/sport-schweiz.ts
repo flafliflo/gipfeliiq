@@ -56,7 +56,7 @@ const category: Category = {
       pairs: [
         { target: 'Kranz', answer: 'Auszeichnung für gute Schwinger' },
         { target: 'Sägemehl', answer: 'Belag der Schwingarena' },
-        { target: 'Muni', answer: 'Siegerpreis in Stierform' },
+        { target: 'Muni', answer: 'Lebendpreis: ein Stier' },
         { target: 'Brienzer', answer: 'Bekannter Schwung' },
       ],
       decoy: 'Hose der Sennen',
@@ -65,7 +65,7 @@ const category: Category = {
       id: 'sport-schweiz-m6',
       prompt: 'Was bedeuten diese Begriffe aus dem Hornussen?',
       pairs: [
-        { target: 'Nouss', answer: 'Geschoss aus Hartgummi' },
+        { target: 'Nouss', answer: 'Das geschlagene Geschoss' },
         { target: 'Bock', answer: 'Abschussrampe' },
         { target: 'Stecken', answer: 'Schlagrute' },
         { target: 'Schindel', answer: 'Abwehrbrett' },

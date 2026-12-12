@@ -64,7 +64,7 @@ const category: Category = {
       ['Toblerone', 'Bern'],
       ['Cailler', 'Broc'],
       ['Maggi', 'Kemptthal'],
-    ], 'Vevey'),
+    ], 'Kilchberg'),
     m(7, 'Welcher Wein gehört zu welcher Region?', [
       ['Fendant', 'Wallis'],
       ['Dézaley', 'Waadt'],
@@ -91,7 +91,7 @@ const category: Category = {
     ], 'Rivella'),
     m(11, 'Was ist die Hauptzutat?', [
       ['Rösti', 'Kartoffeln'],
-      ['Birchermüesli', 'Haferflocken'],
+      ['Polenta', 'Maisgriess'],
       ['Geschnetzeltes', 'Kalbfleisch'],
       ['Gerstensuppe', 'Rollgerste'],
     ], 'Reis'),
@@ -107,7 +107,7 @@ const category: Category = {
       ['Rüeblitorte', 'Aargau'],
       ['Läckerli', 'Basel'],
     ], 'Thurgau'),
-    m(14, 'Welche Wurst gehört zu welchem Kanton?', [
+    m(14, 'Welche Fleischspezialität gehört zu welchem Kanton?', [
       ['Olma-Bratwurst', 'St. Gallen'],
       ['Longeole', 'Genf'],
       ['Saucisson vaudois', 'Waadt'],
@@ -119,7 +119,7 @@ const category: Category = {
       ['Zvieri', 'Zwischenmahlzeit am Nachmittag'],
       ['Znacht', 'Abendessen'],
     ], 'Mittagessen'),
-    m(16, 'Was heisst das auf Schweizerdeutsch?', [
+    m(16, 'Was bedeutet das Schweizer Wort?', [
       ['Anke', 'Butter'],
       ['Nidel', 'Rahm'],
       ['Weggli', 'Brötchen'],
@@ -145,7 +145,7 @@ const category: Category = {
     ], 'Blauer Schimmel'),
     m(20, 'In welcher Stadt wird das Bier gebraut?', [
       ['Feldschlösschen', 'Rheinfelden'],
-      ['Cardinal', 'Freiburg'],
+      ['Appenzeller Bier', 'Appenzell'],
       ['Calanda', 'Chur'],
       ['Eichhof', 'Luzern'],
     ], 'Basel'),
@@ -166,7 +166,7 @@ const category: Category = {
       ['Zibelemärit', 'Zwiebelkuchen'],
       ['Chilbi', 'Magenbrot'],
       ['Escalade', 'Marmite aus Schokolade'],
-    ], 'Lebkuchen'),
+    ], 'Grittibänz'),
     m(24, 'Welches Unternehmen stellt was her?', [
       ['Ricola', 'Kräuterbonbons'],
       ['Kambly', 'Biscuits'],
@@ -188,7 +188,7 @@ const category: Category = {
     m(27, 'Was ist das für eine Süssigkeit?', [
       ['Luxemburgerli', 'Mini-Macaron von Sprüngli'],
       ['Tirggel', 'Flaches Honiggebäck mit Bild'],
-      ['Läckerli', 'Gewürzgebäck mit Mandeln'],
+      ['Läckerli', 'Lebkuchenartiges Gebäck aus Basel'],
       ['Magenbrot', 'Gewürzgebäck vom Jahrmarkt'],
     ], 'Mandelhörnchen'),
     m(28, 'Was wird typischerweise dazu serviert?', [

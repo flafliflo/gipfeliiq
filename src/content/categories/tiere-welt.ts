@@ -21,7 +21,7 @@ const category: Category = {
       id: 'tiere-welt-m2',
       prompt: 'Wo ist das Tier zu Hause?',
       pairs: [
-        { target: 'Bison', answer: 'Nordamerika' },
+        { target: 'Präriehund', answer: 'Nordamerika' },
         { target: 'Giraffe', answer: 'Afrika' },
         { target: 'Wombat', answer: 'Australien' },
         { target: 'Orang-Utan', answer: 'Asien' },
@@ -125,7 +125,7 @@ const category: Category = {
         { target: 'Schafe', answer: 'Herde' },
         { target: 'Bienen', answer: 'Volk' },
       ],
-      decoy: 'Kolonie',
+      decoy: 'Sprung',
     },
     {
       id: 'tiere-welt-m12',

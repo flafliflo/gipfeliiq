@@ -1,0 +1,108 @@
+import { Check, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import type { MatchQuestion } from '../content/types'
+import { clearTarget, correctAnswer, createMatch, isComplete, place, scoreMatch, unplacedAnswers } from '../domain/matching'
+import type { Rng } from '../domain/random'
+import { Feedback } from './Feedback'
+
+interface Props {
+  question: MatchQuestion
+  rng: Rng
+  onDone: (points: number) => void
+}
+
+export function MatchView({ question, rng, onDone }: Props) {
+  // Mischen nur einmal pro Frage
+  const initial = useMemo(() => createMatch(question, rng), [question, rng])
+  const [state, setState] = useState(initial)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [checked, setChecked] = useState(false)
+  const score = checked ? scoreMatch(question, state) : null
+
+  function drop(answer: string, target: string) {
+    setState((s) => place(s, answer, target))
+    setSelected(null)
+  }
+
+  function onTarget(target: string) {
+    if (checked) return
+    if (selected) drop(selected, target)
+    else if (state.placements[target]) setState((s) => clearTarget(s, target))
+  }
+
+  const pool = unplacedAnswers(state)
+
+  return (
+    <section className="question" aria-labelledby="q-title">
+      <p className="question-category">{question.category}</p>
+      <h2 id="q-title" className="question-title">
+        {question.prompt}
+      </h2>
+
+      <div className="match-layout">
+        <div className="match-pool" aria-label="Antworten">
+          {pool.map((answer) => (
+            <button
+              key={answer}
+              type="button"
+              className="chip"
+              aria-label={`Antwort ${answer}`}
+              aria-pressed={selected === answer}
+              disabled={checked}
+              draggable={!checked}
+              onDragStart={(e) => e.dataTransfer.setData('text/plain', answer)}
+              onClick={() => setSelected(selected === answer ? null : answer)}
+            >
+              {answer}
+            </button>
+          ))}
+          {pool.length === 0 && !checked && <p className="muted">Alle Antworten verteilt.</p>}
+        </div>
+
+        <ul className="match-targets">
+          {state.targets.map((target) => {
+            const placed = state.placements[target]
+            const ok = score?.results[target]
+            return (
+              <li key={target}>
+                <button
+                  type="button"
+                  className={`target${placed ? ' is-filled' : ''}${selected ? ' is-ready' : ''}${score ? (ok ? ' is-right' : ' is-wrong') : ''}`}
+                  aria-label={placed ? `Ziel ${target}: ${placed}` : `Ziel ${target}, leer`}
+                  disabled={checked}
+                  onClick={() => onTarget(target)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    const answer = e.dataTransfer.getData('text/plain')
+                    if (answer && !checked) drop(answer, target)
+                  }}
+                >
+                  <span className="target-name">{target}</span>
+                  <span className="target-slot">
+                    {placed ?? 'hier ablegen'}
+                    {score && (ok ? <Check aria-hidden size={18} /> : <X aria-hidden size={18} />)}
+                  </span>
+                </button>
+                {score && !ok && <p className="target-solution">richtig: {correctAnswer(question, target)}</p>}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+
+      {score ? (
+        <Feedback message={`${score.correct} von 4 richtig`} points={score.points} onNext={() => onDone(score.points)} />
+      ) : (
+        <div className="actions">
+          <p className="hint">
+            {selected ? `Jetzt das Ziel für «${selected}» antippen.` : 'Antwort antippen oder ziehen, dann das passende Ziel wählen.'}
+          </p>
+          <button type="button" className="btn btn-primary" disabled={!isComplete(state)} onClick={() => setChecked(true)}>
+            Prüfen
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

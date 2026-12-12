@@ -1,5 +1,6 @@
 // Bestwerte pro Modus. Port + zwei Adapter (Speicher im Browser oder nur im Arbeitsspeicher).
-export type ModeId = 'match' | 'map' | 'order'
+// Schlüssel: Kategorie-ID oder z. B. „schnell“ für gemischte Runden
+export type ModeId = string
 
 export interface BestScoreStore {
   get(mode: ModeId): number

@@ -13,6 +13,10 @@ interface Props {
   outline: [number, number][]
   lakes: Lake[]
   onDone: (points: number) => void
+  categoryName: string
+  /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
+  live?: boolean
+  onChecked?: (points: number) => void
 }
 
 const WIDTH = 1000
@@ -22,7 +26,7 @@ function toPath(points: Point[]): string {
   return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ') + 'Z'
 }
 
-export function MapView({ question, outline, lakes, onDone }: Props) {
+export function MapView({ question, outline, lakes, onDone, categoryName, live, onChecked }: Props) {
   const projection = useMemo(() => createProjection(outline, WIDTH, 24), [outline])
   const svgRef = useRef<SVGSVGElement>(null)
   const [cursor, setCursor] = useState<Point>({ x: WIDTH / 2, y: projection.height / 2 })
@@ -76,7 +80,7 @@ export function MapView({ question, outline, lakes, onDone }: Props) {
 
   return (
     <section className="question" aria-labelledby="q-title">
-      <p className="question-category">{question.category}</p>
+      <p className="question-category">{categoryName}</p>
       <h2 id="q-title" className="question-title">
         Wo liegt «{question.name}»?
       </h2>
@@ -117,12 +121,15 @@ export function MapView({ question, outline, lakes, onDone }: Props) {
         <Feedback
           message={`${Math.round(km)} km daneben`}
           points={points}
-          onNext={() => onDone(points)}
+          live={live} onNext={() => onDone(points)}
         />
       ) : (
         <div className="actions">
           <p className="hint">{guess ? 'Passt? Dann abgeben, oder neu antippen.' : 'Tippe auf die Karte, wo du den Ort vermutest.'}</p>
-          <button type="button" className="btn btn-primary" disabled={!guess} onClick={() => setSubmitted(true)}>
+          <button type="button" className="btn btn-primary" disabled={!guess} onClick={() => {
+              setSubmitted(true)
+              onChecked?.(points)
+            }}>
             Tipp abgeben
           </button>
         </div>

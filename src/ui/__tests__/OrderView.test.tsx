@@ -14,7 +14,7 @@ function labels() {
 describe('OrderView', () => {
   it('verschiebt Einträge mit den Pfeil-Knöpfen', async () => {
     const user = userEvent.setup()
-    render(<OrderView question={orderFixture} rng={createRng(2)} onDone={vi.fn()} />)
+    render(<OrderView categoryName="Testkategorie" question={orderFixture} rng={createRng(2)} onDone={vi.fn()} />)
     const before = labels()
     await user.click(screen.getByRole('button', { name: `${before[1]} nach oben` }))
     const after = labels()
@@ -25,7 +25,7 @@ describe('OrderView', () => {
   it('wertet aus, zeigt die Werte und meldet die Punkte', async () => {
     const user = userEvent.setup()
     const onDone = vi.fn()
-    render(<OrderView question={orderFixture} rng={createRng(2)} onDone={onDone} />)
+    render(<OrderView categoryName="Testkategorie" question={orderFixture} rng={createRng(2)} onDone={onDone} />)
     // Sortieren wie ein Mensch: so lange nach oben schieben, bis die Reihenfolge stimmt
     const target = ['Rigi', 'Pilatus', 'Säntis', 'Eiger', 'Matterhorn']
     for (let pos = 0; pos < target.length; pos++) {
@@ -44,7 +44,7 @@ describe('OrderView', () => {
 describe('OrderView Lösung', () => {
   it('zeigt bei falschen Einträgen den richtigen Platz', async () => {
     const user = userEvent.setup()
-    render(<OrderView question={orderFixture} rng={createRng(2)} onDone={vi.fn()} />)
+    render(<OrderView categoryName="Testkategorie" question={orderFixture} rng={createRng(2)} onDone={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
     const wrong = labels().filter((label, i) => label !== ['Rigi', 'Pilatus', 'Säntis', 'Eiger', 'Matterhorn'][i])
     expect(wrong.length).toBeGreaterThan(0)

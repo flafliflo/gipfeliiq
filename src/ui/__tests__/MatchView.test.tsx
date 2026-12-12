@@ -7,7 +7,7 @@ import { matchFixture } from './fixtures'
 
 function setup() {
   const onDone = vi.fn()
-  render(<MatchView question={matchFixture} rng={createRng(1)} onDone={onDone} />)
+  render(<MatchView categoryName="Testkategorie" question={matchFixture} rng={createRng(1)} onDone={onDone} />)
   return { onDone, user: userEvent.setup() }
 }
 
@@ -65,5 +65,24 @@ describe('MatchView', () => {
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
     expect(screen.getByRole('status')).toHaveTextContent('3 von 4 richtig')
     expect(screen.getByText('richtig: Bellinzona')).toBeInTheDocument()
+  })
+})
+
+describe('MatchView live (Multiplayer)', () => {
+  it('meldet die Punkte schon beim Prüfen und zeigt statt Weiter einen Warte-Hinweis', async () => {
+    const user = userEvent.setup()
+    const onChecked = vi.fn()
+    render(
+      <MatchView categoryName="Kantone" question={matchFixture} rng={createRng(1)} onDone={vi.fn()} live onChecked={onChecked} />,
+    )
+    expect(screen.getByText('Kantone')).toBeInTheDocument()
+    for (const pair of matchFixture.pairs) {
+      await user.click(screen.getByRole('button', { name: `Antwort ${pair.answer}` }))
+      await user.click(screen.getByRole('button', { name: `Ziel ${pair.target}, leer` }))
+    }
+    await user.click(screen.getByRole('button', { name: 'Prüfen' }))
+    expect(onChecked).toHaveBeenCalledWith(100)
+    expect(screen.queryByRole('button', { name: 'Weiter' })).not.toBeInTheDocument()
+    expect(screen.getByText('Warte auf die anderen …')).toBeInTheDocument()
   })
 })

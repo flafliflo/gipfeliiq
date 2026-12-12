@@ -10,9 +10,13 @@ interface Props {
   question: OrderQuestion
   rng: Rng
   onDone: (points: number) => void
+  categoryName: string
+  /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
+  live?: boolean
+  onChecked?: (points: number) => void
 }
 
-export function OrderView({ question, rng, onDone }: Props) {
+export function OrderView({ question, rng, onDone, categoryName, live, onChecked }: Props) {
   const initial = useMemo(() => createOrder(question, rng), [question, rng])
   const [items, setItems] = useState(initial)
   const [checked, setChecked] = useState(false)
@@ -22,7 +26,7 @@ export function OrderView({ question, rng, onDone }: Props) {
 
   return (
     <section className="question" aria-labelledby="q-title">
-      <p className="question-category">{question.category}</p>
+      <p className="question-category">{categoryName}</p>
       <h2 id="q-title" className="question-title">
         {question.prompt}
       </h2>
@@ -85,12 +89,15 @@ export function OrderView({ question, rng, onDone }: Props) {
         <Feedback
           message={`${score.correct} von ${items.length} an der richtigen Stelle`}
           points={score.points}
-          onNext={() => onDone(score.points)}
+          live={live} onNext={() => onDone(score.points)}
         />
       ) : (
         <div className="actions">
           <p className="hint">Mit den Pfeilen umsortieren: oben {question.lowLabel}, unten {question.highLabel}.</p>
-          <button type="button" className="btn btn-primary" onClick={() => setChecked(true)}>
+          <button type="button" className="btn btn-primary" onClick={() => {
+              setChecked(true)
+              onChecked?.(scoreOrder(items).points)
+            }}>
             Prüfen
           </button>
         </div>

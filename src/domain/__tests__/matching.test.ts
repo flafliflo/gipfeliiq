@@ -5,7 +5,6 @@ import { clearTarget, createMatch, isComplete, place, scoreMatch, unplacedAnswer
 
 const question: MatchQuestion = {
   id: 'm-test',
-  category: 'Kantone',
   prompt: 'Ordne die Hauptorte zu.',
   pairs: [
     { target: 'Tessin', answer: 'Bellinzona' },

@@ -8,6 +8,15 @@ export const MAX_NAME = 20
 /** Spielerfarben (Namen der Farb-Tokens in index.css) */
 export const PLAYER_COLORS = ['gold', 'glacier', 'rose', 'lime', 'violet', 'orange'] as const
 
+export const COLOR_LABELS: Record<string, string> = {
+  gold: 'Gold',
+  glacier: 'Gletscher',
+  rose: 'Rose',
+  lime: 'Moos',
+  violet: 'Enzian',
+  orange: 'Abendrot',
+}
+
 export function validateName(name: string): string | null {
   const trimmed = name.trim()
   if (!trimmed) return 'Bitte gib einen Namen ein.'

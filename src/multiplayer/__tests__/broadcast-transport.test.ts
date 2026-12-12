@@ -5,7 +5,9 @@ import { createBroadcastTransport } from '../broadcast-transport'
 class FakeChannel {
   static all: FakeChannel[] = []
   onmessage: ((e: { data: unknown }) => void) | null = null
-  constructor(public name: string) {
+  name: string
+  constructor(name: string) {
+    this.name = name
     FakeChannel.all.push(this)
   }
   postMessage(data: unknown) {

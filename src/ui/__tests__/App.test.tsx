@@ -1,50 +1,73 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { App } from '../../App'
 import { createRng } from '../../domain/random'
+import { createMemoryHub } from '../../multiplayer/memory-transport'
 import { createMemoryBestScores } from '../../storage/best-scores'
-import { matchFixture, orderFixture, outlineFixture, placeFixture } from './fixtures'
+import { categoriesFixture, matchFixture, outlineFixture } from './fixtures'
 
-function renderApp() {
+function renderApp(initialRoom?: string) {
   render(
     <App
-      content={{ match: [matchFixture], map: [placeFixture], order: [orderFixture], outline: outlineFixture, lakes: [] }}
+      content={{ categories: categoriesFixture, outline: outlineFixture, lakes: [] }}
       rng={createRng(5)}
       store={createMemoryBestScores()}
+      transport={createMemoryHub().transport()}
+      storage={window.localStorage}
+      initialRoom={initialRoom}
     />,
   )
   return userEvent.setup()
 }
 
+async function login(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Dein Name'), 'Flavio')
+  await user.click(screen.getByRole('button', { name: 'Los geht’s' }))
+}
+
+beforeEach(() => window.localStorage.clear())
+
 describe('App', () => {
-  it('zeigt die drei Modi als Wegweiser', () => {
-    renderApp()
-    expect(screen.getByRole('button', { name: /Zuordnen/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Karte/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Reihenfolge/ })).toBeInTheDocument()
+  it('fragt zuerst nach dem Namen und merkt ihn sich', async () => {
+    const user = renderApp()
+    await login(user)
+    expect(screen.getByText('Grüezi Flavio')).toBeInTheDocument()
+    expect(JSON.parse(window.localStorage.getItem('gipfeliiq.player')!).name).toBe('Flavio')
   })
 
-  it('spielt eine Runde durch und zeigt das Ergebnis mit neuem Bestwert', async () => {
+  it('trainiert eine Kategorie bis zum Ergebnis', async () => {
     const user = renderApp()
-    await user.click(screen.getByRole('button', { name: /Zuordnen/ }))
+    await login(user)
+    await user.click(screen.getByRole('button', { name: /Weltraum/ }))
     expect(screen.getByText('Frage 1 von 1')).toBeInTheDocument()
     for (const pair of matchFixture.pairs) {
       await user.click(screen.getByRole('button', { name: `Antwort ${pair.answer}` }))
-      await user.click(screen.getByRole('button', { name: `Ziel ${pair.target}, leer` }))
+      await user.click(screen.getByRole('button', { name: `Ziel ${pair.target} 3, leer` }))
     }
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
     await user.click(screen.getByRole('button', { name: 'Weiter' }))
     expect(screen.getByRole('heading', { name: /100 Punkte/ })).toBeInTheDocument()
     expect(screen.getByText('Neuer Bestwert!')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Zur Übersicht' }))
-    expect(screen.getByRole('button', { name: /Zuordnen.*Bestwert 100/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Weltraum.*Bestwert 100/ })).toBeInTheDocument()
   })
 
-  it('kann eine Runde abbrechen', async () => {
+  it('erstellt einen Raum und verlässt ihn wieder', async () => {
     const user = renderApp()
-    await user.click(screen.getByRole('button', { name: /Reihenfolge/ }))
-    await user.click(screen.getByRole('button', { name: 'Runde abbrechen' }))
-    expect(screen.getByRole('button', { name: /Karte/ })).toBeInTheDocument()
+    await login(user)
+    await user.click(screen.getByRole('button', { name: 'Raum erstellen' }))
+    await act(async () => {})
+    expect(screen.getByText('Raumcode')).toBeInTheDocument()
+    expect(window.location.search).toMatch(/raum=[A-Z]{4}/)
+    await user.click(screen.getByRole('button', { name: 'Raum verlassen' }))
+    expect(screen.getByRole('button', { name: 'Raum erstellen' })).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+  })
+
+  it('tritt nach dem Anmelden direkt dem Raum aus dem Link bei', async () => {
+    const user = renderApp('WXYZ')
+    await login(user)
+    expect(screen.getByText(/Verbinde mit Raum WXYZ/)).toBeInTheDocument()
   })
 })

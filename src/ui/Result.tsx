@@ -1,8 +1,7 @@
 import { RotateCcw } from 'lucide-react'
-import type { ModeInfo } from './modes'
 
 interface Props {
-  mode: ModeInfo
+  title: string
   total: number
   max: number
   isNewBest: boolean
@@ -18,21 +17,21 @@ function verdict(ratio: number): string {
   return 'Erst mal ein Gipfeli. Dann nochmals los.'
 }
 
-export function Result({ mode, total, max, isNewBest, best, onAgain, onHome }: Props) {
+export function Result({ title, total, max, isNewBest, best, onAgain, onHome }: Props) {
   return (
     <main className="result">
-      <p className="question-category">{mode.name}</p>
+      <p className="question-category">{title}</p>
       <h1 className="result-score">
         {total} Punkte <span className="result-max">von {max}</span>
       </h1>
       <p className="result-verdict">{verdict(max ? total / max : 0)}</p>
       {isNewBest ? <p className="result-best is-new">Neuer Bestwert!</p> : <p className="result-best">Bestwert: {best}</p>}
       <div className="result-actions">
-        <button type="button" className="btn btn-primary" onClick={onAgain} autoFocus>
+        <button type="button" className="btn btn-gold" onClick={onAgain} autoFocus>
           <RotateCcw aria-hidden size={18} />
           Nochmal spielen
         </button>
-        <button type="button" className="btn" onClick={onHome}>
+        <button type="button" className="btn btn-ghost" onClick={onHome}>
           Zur Übersicht
         </button>
       </div>

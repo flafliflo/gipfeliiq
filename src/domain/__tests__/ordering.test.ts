@@ -5,7 +5,6 @@ import { createOrder, moveItem, scoreOrder, solution } from '../ordering'
 
 const question: OrderQuestion = {
   id: 'o-test',
-  category: 'Berge',
   prompt: 'Sortiere nach Höhe.',
   lowLabel: 'tiefer',
   highLabel: 'höher',

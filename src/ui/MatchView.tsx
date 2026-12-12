@@ -9,9 +9,13 @@ interface Props {
   question: MatchQuestion
   rng: Rng
   onDone: (points: number) => void
+  categoryName: string
+  /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
+  live?: boolean
+  onChecked?: (points: number) => void
 }
 
-export function MatchView({ question, rng, onDone }: Props) {
+export function MatchView({ question, rng, onDone, categoryName, live, onChecked }: Props) {
   // Mischen nur einmal pro Frage
   const initial = useMemo(() => createMatch(question, rng), [question, rng])
   const [state, setState] = useState(initial)
@@ -34,7 +38,7 @@ export function MatchView({ question, rng, onDone }: Props) {
 
   return (
     <section className="question" aria-labelledby="q-title">
-      <p className="question-category">{question.category}</p>
+      <p className="question-category">{categoryName}</p>
       <h2 id="q-title" className="question-title">
         {question.prompt}
       </h2>
@@ -92,13 +96,16 @@ export function MatchView({ question, rng, onDone }: Props) {
       </div>
 
       {score ? (
-        <Feedback message={`${score.correct} von 4 richtig`} points={score.points} onNext={() => onDone(score.points)} />
+        <Feedback message={`${score.correct} von 4 richtig`} points={score.points} live={live} onNext={() => onDone(score.points)} />
       ) : (
         <div className="actions">
           <p className="hint">
             {selected ? `Jetzt das Ziel für «${selected}» antippen.` : 'Antwort antippen oder ziehen, dann das passende Ziel wählen.'}
           </p>
-          <button type="button" className="btn btn-primary" disabled={!isComplete(state)} onClick={() => setChecked(true)}>
+          <button type="button" className="btn btn-primary" disabled={!isComplete(state)} onClick={() => {
+              setChecked(true)
+              onChecked?.(scoreMatch(question, state).points)
+            }}>
             Prüfen
           </button>
         </div>

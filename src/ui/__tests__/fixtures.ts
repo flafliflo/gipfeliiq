@@ -2,7 +2,6 @@ import type { MatchQuestion, OrderQuestion, PlaceQuestion } from '../../content/
 
 export const matchFixture: MatchQuestion = {
   id: 'm-test',
-  category: 'Kantone',
   prompt: 'Ordne die Hauptorte zu.',
   pairs: [
     { target: 'Tessin', answer: 'Bellinzona' },
@@ -15,7 +14,6 @@ export const matchFixture: MatchQuestion = {
 
 export const placeFixture: PlaceQuestion = {
   id: 'p-test',
-  category: 'Städte',
   name: 'Bern',
   hint: 'Bundesstadt',
   lat: 46.948,
@@ -24,7 +22,6 @@ export const placeFixture: PlaceQuestion = {
 
 export const orderFixture: OrderQuestion = {
   id: 'o-test',
-  category: 'Berge',
   prompt: 'Sortiere die Berge nach Höhe.',
   lowLabel: 'tiefer',
   highLabel: 'höher',
@@ -43,4 +40,14 @@ export const outlineFixture: [number, number][] = [
   [47.8, 5.96],
   [47.8, 10.49],
   [45.82, 10.49],
+]
+
+import type { Category } from '../../content/types'
+
+const moreMatch = (n: number) => ({ ...matchFixture, id: `m-test-${n}`, pairs: matchFixture.pairs.map((p) => ({ ...p, target: `${p.target} ${n}` })) })
+
+export const categoriesFixture: Category[] = [
+  { id: 'kantone', name: 'Kantone', group: 'Schweiz', icon: 'Landmark', match: [matchFixture, moreMatch(2)], order: [], place: [] },
+  { id: 'berge', name: 'Berge', group: 'Schweiz', icon: 'Mountain', match: [], order: [orderFixture], place: [placeFixture] },
+  { id: 'weltraum', name: 'Weltraum', group: 'Wissen', icon: 'Rocket', match: [moreMatch(3)], order: [], place: [] },
 ]

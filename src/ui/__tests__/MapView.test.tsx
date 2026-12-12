@@ -8,7 +8,7 @@ describe('MapView', () => {
   it('fragt nach dem Ort und setzt den Tipp per Tastatur', async () => {
     const user = userEvent.setup()
     const onDone = vi.fn()
-    render(<MapView question={placeFixture} outline={outlineFixture} lakes={[]} onDone={onDone} />)
+    render(<MapView categoryName="Testkategorie" question={placeFixture} outline={outlineFixture} lakes={[]} onDone={onDone} />)
     expect(screen.getByRole('heading', { name: /Wo liegt «Bern»\?/ })).toBeInTheDocument()
     const map = screen.getByRole('application', { name: /Karte der Schweiz/ })
     map.focus()
@@ -23,7 +23,7 @@ describe('MapView', () => {
   })
 
   it('kann erst abgeben, wenn ein Punkt gesetzt ist', () => {
-    render(<MapView question={placeFixture} outline={outlineFixture} lakes={[]} onDone={vi.fn()} />)
+    render(<MapView categoryName="Testkategorie" question={placeFixture} outline={outlineFixture} lakes={[]} onDone={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Tipp abgeben' })).toBeDisabled()
   })
 })

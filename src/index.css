@@ -1,0 +1,641 @@
+/* gipfeliIQ – Gestaltung
+   Idee: Schweizer Wanderwegweiser (gelbe Pfeilschilder) als einziges lautes Element,
+   alles andere ruhig wie eine Landeskarte. */
+:root {
+  --paper: #eef2ec;
+  --panel: #fbfcf8;
+  --line: #c6d0c3;
+  --ink: #18232b;
+  --ink-soft: #4a5961;
+  --sign: #f5c400;
+  --sign-deep: #d9ad00;
+  --lake: #a6d0ea;
+  --right: #24704a;
+  --right-bg: #dff0e5;
+  --wrong: #b8321f;
+  --wrong-bg: #f8e3df;
+  --radius: 10px;
+
+  font-family: 'Figtree Variable', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  /* Höhenlinien wie auf der Landeskarte, sehr zurückhaltend */
+  background-image: repeating-radial-gradient(
+    circle at 85% -10%,
+    transparent 0 46px,
+    rgb(24 35 43 / 0.05) 46px 47px
+  );
+  background-attachment: fixed;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+#root {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+
+.muted,
+.hint {
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+/* ---------- Knöpfe ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--panel);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: rgb(24 35 43 / 0.08);
+}
+
+.icon-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* ---------- Startseite ---------- */
+.home-header {
+  margin: 24px 0 40px;
+}
+
+.logo {
+  margin: 0;
+  font-size: clamp(3rem, 11vw, 5.2rem);
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.logo-iq {
+  display: inline-block;
+  margin-left: 0.06em;
+  padding: 0 0.14em;
+  background: var(--ink);
+  color: var(--sign);
+  border-radius: 0.12em;
+}
+
+.home-intro {
+  max-width: 34ch;
+  margin: 16px 0 0;
+  font-size: 1.15rem;
+  color: var(--ink-soft);
+}
+
+/* Wegweiser: Stange, weisses Standortschild, gelbe Pfeilschilder */
+.signpost {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding-left: 22px;
+  padding-bottom: 72px;
+}
+
+.signpost-pole {
+  position: absolute;
+  left: 40px;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  background: linear-gradient(90deg, #8b969b, #c2c9cc 45%, #7c878c);
+  border-radius: 3px 3px 0 0;
+}
+
+.signpost-head {
+  position: relative;
+  justify-self: start;
+  display: flex;
+  gap: 18px;
+  padding: 6px 14px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 620px);
+  min-height: 92px;
+  padding: 14px 64px 14px 22px;
+  border: 0;
+  background: var(--sign);
+  text-align: left;
+  cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 40px) 0, 100% 50%, calc(100% - 40px) 100%, 0 100%);
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.sign:hover {
+  background: #ffd21a;
+  transform: translateX(6px);
+}
+
+.sign:focus-visible {
+  outline: none;
+  background: var(--ink);
+  color: var(--sign);
+}
+
+.sign-main {
+  display: grid;
+}
+
+.sign-name {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.sign-desc {
+  font-size: 0.95rem;
+}
+
+.sign-side {
+  display: grid;
+  justify-items: end;
+  flex-shrink: 0;
+}
+
+.sign-time {
+  font-size: 1.15rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.sign-best {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* ---------- Spielrahmen ---------- */
+.game-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.game-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.game-mode {
+  font-weight: 750;
+  color: var(--ink);
+}
+
+/* Fortschritt als Wanderweg-Markierung (weiss-rot-weiss wäre Bergweg, hier gelb) */
+.trail {
+  display: flex;
+  gap: 4px;
+  flex-basis: 100%;
+}
+
+.trail-step {
+  height: 6px;
+  flex: 1;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.trail-step.is-done {
+  background: var(--ink);
+}
+
+.trail-step.is-current {
+  background: var(--sign-deep);
+}
+
+.game-score {
+  min-width: 64px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--sign);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.question-category {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.question-title {
+  margin: 4px 0 20px;
+  font-size: clamp(1.5rem, 4.5vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  max-width: 28ch;
+}
+
+.question-hint {
+  margin: -12px 0 16px;
+  color: var(--ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 24px;
+}
+
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 24px;
+  padding: 14px 16px 14px 20px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.feedback-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.feedback-points {
+  font-weight: 800;
+  color: var(--right);
+}
+
+/* ---------- Zuordnen ---------- */
+.match-layout {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 640px) {
+  .match-layout {
+    grid-template-columns: 200px 1fr;
+    align-items: start;
+  }
+
+  .match-pool {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.match-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 46px;
+  padding: 8px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--panel);
+  font-weight: 650;
+  cursor: grab;
+  text-align: left;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--sign);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.match-targets {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.target {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 8px 8px 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+}
+
+.target-name {
+  font-weight: 750;
+}
+
+.target-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+  color: var(--ink-soft);
+}
+
+.target.is-ready .target-slot {
+  border-color: var(--ink);
+}
+
+.target.is-filled .target-slot {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--sign);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.target.is-right {
+  border-color: var(--right);
+}
+
+.target.is-right .target-slot {
+  background: var(--right-bg);
+  border-color: var(--right);
+  color: var(--right);
+}
+
+.target.is-wrong {
+  border-color: var(--wrong);
+}
+
+.target.is-wrong .target-slot {
+  background: var(--wrong-bg);
+  border-color: var(--wrong);
+  color: var(--wrong);
+  text-decoration: line-through;
+}
+
+.target:disabled {
+  cursor: default;
+}
+
+.target-solution {
+  margin: 4px 0 0 16px;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--right);
+}
+
+/* ---------- Karte ---------- */
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  background: #dfe7dc;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.map-land {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.map-lake {
+  fill: var(--lake);
+  stroke: #6ea9cc;
+  stroke-width: 1.5;
+}
+
+.map-cursor line {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.map-guess {
+  fill: var(--sign);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.map-solution {
+  fill: var(--right);
+  stroke: var(--panel);
+  stroke-width: 4;
+}
+
+.map-distance {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+}
+
+/* ---------- Reihenfolge ---------- */
+.order-end {
+  margin: 0 0 8px 52px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.order-list + .order-end {
+  margin: 8px 0 0 52px;
+}
+
+.order-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-item {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 6px 8px 6px 8px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.order-rank {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sign);
+  font-weight: 800;
+}
+
+.order-label {
+  display: grid;
+  font-weight: 700;
+}
+
+.order-value {
+  font-weight: 500;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.order-buttons {
+  display: flex;
+}
+
+.order-item.is-right {
+  border-color: var(--right);
+  background: var(--right-bg);
+  color: var(--right);
+}
+
+.order-item.is-wrong {
+  border-color: var(--wrong);
+  background: var(--wrong-bg);
+  color: var(--wrong);
+}
+
+/* ---------- Ergebnis ---------- */
+.result {
+  padding-top: 48px;
+}
+
+.result-score {
+  margin: 8px 0 0;
+  font-size: clamp(3rem, 12vw, 5.5rem);
+  font-weight: 850;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.result-max {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+.result-verdict {
+  margin: 20px 0 6px;
+  font-size: 1.25rem;
+}
+
+.result-best {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.result-best.is-new {
+  display: inline-block;
+  padding: 4px 12px;
+  background: var(--sign);
+  color: var(--ink);
+  border-radius: 4px;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+.order-fix {
+  display: block;
+  font-weight: 700;
+  color: var(--wrong);
+}

@@ -1,17 +1,12 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import type { GameMap } from '../content/maps'
 import type { PlaceQuestion } from '../content/types'
 import { createProjection, distanceKm, pointsForDistance, type Point } from '../domain/geo'
 import { Feedback } from './Feedback'
 
-export interface Lake {
-  name: string
-  outline: [number, number][]
-}
-
 interface Props {
   question: PlaceQuestion
-  outline: [number, number][]
-  lakes: Lake[]
+  map: GameMap
   onDone: (points: number) => void
   categoryName: string
   /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
@@ -26,23 +21,26 @@ function toPath(points: Point[]): string {
   return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ') + 'Z'
 }
 
-export function MapView({ question, outline, lakes, onDone, categoryName, live, onChecked }: Props) {
-  const projection = useMemo(() => createProjection(outline, WIDTH, 24), [outline])
+export function MapView({ question, map, onDone, categoryName, live, onChecked }: Props) {
+  const projection = useMemo(() => createProjection(map.bounds, WIDTH, 24), [map])
   const svgRef = useRef<SVGSVGElement>(null)
   const [cursor, setCursor] = useState<Point>({ x: WIDTH / 2, y: projection.height / 2 })
   const [guess, setGuess] = useState<Point | null>(null)
   const [focused, setFocused] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
-  const borderPath = useMemo(() => toPath(outline.map(([lat, lon]) => projection.toXY({ lat, lon }))), [outline, projection])
+  const landPath = useMemo(
+    () => map.land.map((ring) => toPath(ring.map(([lat, lon]) => projection.toXY({ lat, lon })))).join(' '),
+    [map, projection],
+  )
   const lakePaths = useMemo(
-    () => lakes.map((lake) => ({ name: lake.name, d: toPath(lake.outline.map(([lat, lon]) => projection.toXY({ lat, lon }))) })),
-    [lakes, projection],
+    () => map.lakes.map((lake) => ({ name: lake.name, d: toPath(lake.outline.map(([lat, lon]) => projection.toXY({ lat, lon }))) })),
+    [map, projection],
   )
 
   const solution = projection.toXY(question)
   const km = guess ? distanceKm(projection.toLatLon(guess), question) : 0
-  const points = pointsForDistance(km)
+  const points = pointsForDistance(km, map.maxKm)
 
   function onClick(e: MouseEvent<SVGSVGElement>) {
     if (submitted || !svgRef.current) return
@@ -91,14 +89,14 @@ export function MapView({ question, outline, lakes, onDone, categoryName, live, 
         className="map"
         viewBox={`0 0 ${WIDTH} ${projection.height.toFixed(0)}`}
         role="application"
-        aria-label="Karte der Schweiz. Antippen oder mit den Pfeiltasten zielen und mit Enter setzen."
+        aria-label={`${map.label}. Antippen oder mit den Pfeiltasten zielen und mit Enter setzen.`}
         tabIndex={0}
         onClick={onClick}
         onKeyDown={onKeyDown}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
       >
-        <path d={borderPath} className="map-land" />
+        <path d={landPath} className="map-land" />
         {lakePaths.map((lake) => (
           <path key={lake.name} d={lake.d} className="map-lake" />
         ))}

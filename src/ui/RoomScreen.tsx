@@ -8,7 +8,7 @@ import type { RoomSession } from '../multiplayer/session'
 import { Avatar } from './Avatar'
 import { CategoryIcon } from './CategoryIcon'
 import { CategoryPicker } from './CategoryPicker'
-import type { Lake } from './MapView'
+import type { GameMaps } from '../content/maps'
 import { QuestionView } from './QuestionView'
 import { Scoreboard } from './Scoreboard'
 import { Trail } from './SoloGame'
@@ -17,8 +17,7 @@ import { Timer } from './Timer'
 interface Props {
   session: RoomSession
   categories: Category[]
-  outline: [number, number][]
-  lakes: Lake[]
+  maps: GameMaps
   rng: Rng
   onLeave: () => void
 }
@@ -34,7 +33,7 @@ function useSession(session: RoomSession) {
   return session
 }
 
-export function RoomScreen({ session, categories, outline, lakes, rng, onLeave }: Props) {
+export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
   useSession(session)
   const [notFound, setNotFound] = useState(false)
   const state = session.state
@@ -204,8 +203,7 @@ export function RoomScreen({ session, categories, outline, lakes, rng, onLeave }
             key={`${state.index}-${ref.id}`}
             resolved={resolved}
             rng={rng}
-            outline={outline}
-            lakes={lakes}
+            maps={maps}
             live
             onChecked={(points) => session.answer(state.index, points)}
             onDone={() => {}}

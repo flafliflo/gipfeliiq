@@ -1,21 +1,21 @@
 import type { ResolvedQuestion } from '../domain/pick'
 import type { Rng } from '../domain/random'
-import { MapView, type Lake } from './MapView'
+import { mapFor, type GameMaps } from '../content/maps'
+import { MapView } from './MapView'
 import { MatchView } from './MatchView'
 import { OrderView } from './OrderView'
 
 interface Props {
   resolved: ResolvedQuestion
   rng: Rng
-  outline: [number, number][]
-  lakes: Lake[]
+  maps: GameMaps
   onDone: (points: number) => void
   live?: boolean
   onChecked?: (points: number) => void
 }
 
 /** Zeigt eine Frage im passenden Modus. */
-export function QuestionView({ resolved, rng, outline, lakes, onDone, live, onChecked }: Props) {
+export function QuestionView({ resolved, rng, maps, onDone, live, onChecked }: Props) {
   const common = { categoryName: resolved.category.name, onDone, live, onChecked }
   switch (resolved.kind) {
     case 'match':
@@ -23,6 +23,6 @@ export function QuestionView({ resolved, rng, outline, lakes, onDone, live, onCh
     case 'order':
       return <OrderView question={resolved.question} rng={rng} {...common} />
     case 'place':
-      return <MapView question={resolved.question} outline={outline} lakes={lakes} {...common} />
+      return <MapView question={resolved.question} map={mapFor(maps, resolved.question)} {...common} />
   }
 }

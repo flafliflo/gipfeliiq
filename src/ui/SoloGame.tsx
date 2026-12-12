@@ -2,20 +2,19 @@ import { X } from 'lucide-react'
 import { useState } from 'react'
 import type { ResolvedQuestion } from '../domain/pick'
 import type { Rng } from '../domain/random'
-import type { Lake } from './MapView'
+import type { GameMaps } from '../content/maps'
 import { QuestionView } from './QuestionView'
 
 interface Props {
   title: string
   questions: ResolvedQuestion[]
   rng: Rng
-  outline: [number, number][]
-  lakes: Lake[]
+  maps: GameMaps
   onFinish: (total: number) => void
   onCancel: () => void
 }
 
-export function SoloGame({ title, questions, rng, outline, lakes, onFinish, onCancel }: Props) {
+export function SoloGame({ title, questions, rng, maps, onFinish, onCancel }: Props) {
   const [index, setIndex] = useState(0)
   const [total, setTotal] = useState(0)
   const current = questions[index]
@@ -50,8 +49,7 @@ export function SoloGame({ title, questions, rng, outline, lakes, onFinish, onCa
         key={`${current.category.id}-${current.question.id}`}
         resolved={current}
         rng={rng}
-        outline={outline}
-        lakes={lakes}
+        maps={maps}
         onDone={next}
       />
     </main>

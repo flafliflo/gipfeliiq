@@ -18,6 +18,8 @@ export interface PlaceQuestion {
   hint: string
   lat: number
   lon: number
+  /** Auf welcher Karte gefragt wird; ohne Angabe die Schweizer Karte */
+  map?: 'world'
 }
 
 /** Reihenfolge: 5 Einträge nach einem Zahlenwert sortieren (aufsteigend = richtig). */

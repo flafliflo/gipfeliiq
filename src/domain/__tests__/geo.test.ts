@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createProjection, distanceKm, pointsForDistance } from '../geo'
+import { WORLD_MAX_DISTANCE_KM, createProjection, distanceKm, pointsForDistance } from '../geo'
 
 const bern = { lat: 46.948, lon: 7.4474 }
 const zurich = { lat: 47.3769, lon: 8.5417 }
@@ -16,6 +16,12 @@ describe('geo', () => {
     expect(pointsForDistance(75)).toBe(50)
     expect(pointsForDistance(150)).toBe(0)
     expect(pointsForDistance(400)).toBe(0)
+  })
+
+  it('rechnet auf der Weltkarte mit einem grösseren Massstab (0 Punkte ab 2000 km)', () => {
+    expect(pointsForDistance(0, WORLD_MAX_DISTANCE_KM)).toBe(100)
+    expect(pointsForDistance(1000, WORLD_MAX_DISTANCE_KM)).toBe(50)
+    expect(pointsForDistance(2500, WORLD_MAX_DISTANCE_KM)).toBe(0)
   })
 
   it('projiziert hin und zurück auf denselben Ort', () => {

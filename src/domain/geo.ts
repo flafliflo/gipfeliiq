@@ -1,5 +1,5 @@
-// Geografie-Helfer für den Karten-Modus. Einfache Projektion reicht für ein Land
-// in der Grösse der Schweiz (Verzerrung vernachlässigbar).
+// Geografie-Helfer für den Karten-Modus. Einfache equirektanguläre Projektion: für die
+// Schweiz fast verzerrungsfrei, für die Weltkarte gut genug zum Zielen.
 
 export interface LatLon {
   lat: number
@@ -13,6 +13,8 @@ export interface Point {
 
 const EARTH_RADIUS_KM = 6371
 export const MAX_DISTANCE_KM = 150
+/** Auf der Weltkarte zählt ein grösserer Massstab */
+export const WORLD_MAX_DISTANCE_KM = 2000
 
 const toRad = (deg: number) => (deg * Math.PI) / 180
 
@@ -24,9 +26,9 @@ export function distanceKm(a: LatLon, b: LatLon): number {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h))
 }
 
-/** 100 Punkte bei 0 km, linear bis 0 Punkte bei 150 km. */
-export function pointsForDistance(km: number): number {
-  return Math.max(0, Math.round(100 * (1 - km / MAX_DISTANCE_KM)))
+/** 100 Punkte bei 0 km, linear bis 0 Punkte bei maxKm (Schweiz: 150 km). */
+export function pointsForDistance(km: number, maxKm = MAX_DISTANCE_KM): number {
+  return Math.max(0, Math.round(100 * (1 - km / maxKm)))
 }
 
 export interface Projection {

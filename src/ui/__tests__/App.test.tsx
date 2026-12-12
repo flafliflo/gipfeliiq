@@ -5,12 +5,12 @@ import { App } from '../../App'
 import { createRng } from '../../domain/random'
 import { createMemoryHub } from '../../multiplayer/memory-transport'
 import { createMemoryBestScores } from '../../storage/best-scores'
-import { categoriesFixture, matchFixture, outlineFixture } from './fixtures'
+import { categoriesFixture, mapsFixture, matchFixture } from './fixtures'
 
 function renderApp(initialRoom?: string) {
   render(
     <App
-      content={{ categories: categoriesFixture, outline: outlineFixture, lakes: [] }}
+      content={{ categories: categoriesFixture, maps: mapsFixture }}
       rng={createRng(5)}
       store={createMemoryBestScores()}
       transport={createMemoryHub().transport()}

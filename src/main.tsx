@@ -5,7 +5,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { categories } from './content/categories'
-import { swissLakes, switzerlandOutline } from './content/switzerland'
+import { createGameMaps } from './content/maps'
 import { createRng } from './domain/random'
 import { createBroadcastTransport } from './multiplayer/broadcast-transport'
 import { createSupabaseTransport } from './multiplayer/supabase-transport'
@@ -23,7 +23,7 @@ const room = new URLSearchParams(window.location.search).get('raum')?.toUpperCas
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App
-      content={{ categories, outline: switzerlandOutline, lakes: swissLakes }}
+      content={{ categories, maps: createGameMaps() }}
       rng={createRng(Date.now())}
       store={createLocalBestScores()}
       transport={transport}

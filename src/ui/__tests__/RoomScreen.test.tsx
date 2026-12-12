@@ -5,7 +5,7 @@ import { createRng } from '../../domain/random'
 import { createMemoryHub } from '../../multiplayer/memory-transport'
 import { RoomSession } from '../../multiplayer/session'
 import { RoomScreen } from '../RoomScreen'
-import { categoriesFixture, outlineFixture } from './fixtures'
+import { categoriesFixture, mapsFixture } from './fixtures'
 
 const anna = { id: 'a', name: 'Anna', color: 'gold' }
 const ben = { id: 'b', name: 'Ben', color: 'rose' }
@@ -22,7 +22,7 @@ describe('RoomScreen', () => {
     const hub = createMemoryHub()
     const host = RoomSession.host({ transport: hub.transport(), me: anna, code: 'ABCD', settings: { categoryIds: [], count: 5, seconds: 30 } })
     const guest = RoomSession.guest({ transport: hub.transport(), me: ben, code: 'ABCD' })
-    const common = { categories: categoriesFixture, outline: outlineFixture, lakes: [], rng: createRng(1), onLeave: () => {} }
+    const common = { categories: categoriesFixture, maps: mapsFixture, rng: createRng(1), onLeave: () => {} }
     const { container: hostView } = render(<RoomScreen session={host} {...common} />)
     const { container: guestView } = render(<RoomScreen session={guest} {...common} />)
     await settle()

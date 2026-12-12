@@ -51,3 +51,21 @@ export const categoriesFixture: Category[] = [
   { id: 'berge', name: 'Berge', group: 'Schweiz', icon: 'Mountain', match: [], order: [orderFixture], place: [placeFixture] },
   { id: 'weltraum', name: 'Weltraum', group: 'Wissen', icon: 'Rocket', match: [moreMatch(3)], order: [], place: [] },
 ]
+
+import type { GameMaps } from '../../content/maps'
+
+export const worldPlaceFixture: PlaceQuestion = { id: 'p-world', name: 'Nairobi', hint: 'Hauptstadt von Kenia', lat: -1.29, lon: 36.82, map: 'world' }
+
+export const mapsFixture: GameMaps = {
+  switzerland: { label: 'Karte der Schweiz', land: [outlineFixture], lakes: [], bounds: outlineFixture, maxKm: 150 },
+  world: {
+    label: 'Weltkarte',
+    land: [],
+    lakes: [],
+    bounds: [
+      [-56, -180],
+      [72, 180],
+    ],
+    maxKm: 2000,
+  },
+}

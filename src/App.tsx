@@ -9,15 +9,14 @@ import type { RoomTransport } from './multiplayer/transport'
 import type { BestScoreStore } from './storage/best-scores'
 import { Home } from './ui/Home'
 import { LoginScreen } from './ui/LoginScreen'
-import type { Lake } from './ui/MapView'
+import type { GameMaps } from './content/maps'
 import { Result } from './ui/Result'
 import { RoomScreen } from './ui/RoomScreen'
 import { SoloGame } from './ui/SoloGame'
 
 export interface Content {
   categories: Category[]
-  outline: [number, number][]
-  lakes: Lake[]
+  maps: GameMaps
 }
 
 interface Props {
@@ -53,7 +52,7 @@ export function App({ content, rng, store, transport, storage, initialRoom }: Pr
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   // Einladungslink nur einmal verwenden (StrictMode ruft Effekte im Dev doppelt auf)
   const pendingRoom = useRef(initialRoom ?? null)
-  const { categories, outline, lakes } = content
+  const { categories, maps } = content
 
   function joinRoom(player: Player, code: string, asHost: boolean) {
     const session = asHost
@@ -106,8 +105,7 @@ export function App({ content, rng, store, transport, storage, initialRoom }: Pr
         key={screen.session.code}
         session={screen.session}
         categories={categories}
-        outline={outline}
-        lakes={lakes}
+        maps={maps}
         rng={rng}
         onLeave={leaveRoom}
       />
@@ -121,8 +119,7 @@ export function App({ content, rng, store, transport, storage, initialRoom }: Pr
         title={categoryName(screen.categoryId)}
         questions={screen.questions}
         rng={rng}
-        outline={outline}
-        lakes={lakes}
+        maps={maps}
         onCancel={() => setScreen({ name: 'home' })}
         onFinish={(total) => {
           const isNewBest = store.record(screen.categoryId, total)

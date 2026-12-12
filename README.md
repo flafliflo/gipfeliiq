@@ -1,28 +1,63 @@
 # gipfeliIQ
 
-Das Schweizer Wissensspiel im Browser. Fünf Fragen pro Runde, kein Konto, sofort spielbar.
+Das Schweizer Wissensspiel im Browser: allein trainieren oder mit Freunden live in einem Raum spielen.
+43 Kategorien, rund 1270 Fragen, Schweizer Schreibweise.
 
 **Spielen:** https://flafliflo.github.io/gipfeliiq/
 
-## Spielmodi
+## So funktioniert es
 
-| Modus | Was du machst | Punkte |
+1. **Anmelden mit Namen:** Name und Farbe wählen, kein Passwort, keine E-Mail.
+   Der Name bleibt im Browser gespeichert.
+2. **Raum erstellen:** Du bekommst einen Code aus 4 Buchstaben (z. B. `KWPT`) und einen Einladungslink.
+   Als Host wählst du die Kategorien, die Anzahl Fragen (5–20) und die Zeit pro Frage (20–60 s).
+3. **Beitreten:** Freunde geben den Code ein oder öffnen den Link. Alle sehen dieselbe Frage
+   mit demselben Timer und danach die Live-Rangliste. Am Schluss gibt es ein Podest.
+4. **Allein trainieren:** Jede Kategorie als 10-Fragen-Runde, Bestwerte bleiben gespeichert.
+
+## Fragetypen
+
+| Typ | Was du machst | Punkte |
 | --- | --- | --- |
-| **Zuordnen** | Paare bilden: Kanton ↔ Hauptort, Dialektwort ↔ Bedeutung, Spezialität ↔ Region. Eine Antwort ist ein Köder. Antippen, ziehen oder mit der Tastatur. | 25 pro richtiges Paar |
-| **Karte** | „Wo liegt «Bellinzona»?“ – Ort auf der Schweizer Karte antippen (oder Pfeiltasten + Enter). | 100 bei Volltreffer, 0 ab 150 km |
-| **Reihenfolge** | Kantonsbeitritte, Berge, Seen, Pässe, Ereignisse sortieren – mit Hoch/Runter-Knöpfen. | 20 pro Eintrag am richtigen Platz |
-
-Bestwerte pro Modus bleiben im Browser gespeichert (localStorage).
+| **Zuordnen** | 4 Paare bilden, eine Antwort ist ein Köder. Antippen, ziehen oder Tastatur. | 25 pro richtiges Paar |
+| **Karte** | „Wo liegt «Bellinzona»?“ – Ort auf der Schweizer Karte antippen. | 100 bei Volltreffer, 0 ab 150 km |
+| **Reihenfolge** | 5 Einträge sortieren (Höhe, Jahr, Grösse …). | 20 pro Eintrag am richtigen Platz |
 
 Die Idee stammt vom Zuordnungs-Quiz [matchiq.de](https://matchiq.de/). gipfeliIQ ist ein eigenes Produkt
-mit Schweizer Inhalten und zwei neuen Interaktionen (Karte, Zeitstrahl). Analyse: [docs/research](docs/research/).
+mit eigenem Design, eigenen Texten und Schweizer Inhalten. Analyse: [docs/research](docs/research/).
+
+## Multiplayer einrichten (Supabase, gratis)
+
+Ohne Supabase funktioniert der Multiplayer nur zwischen Tabs im selben Browser (zum Testen).
+Für echte Räume über das Internet braucht es ein kostenloses Supabase-Projekt. Entscheid und Gründe:
+[ADR 0001](docs/decisions/0001-multiplayer-mit-supabase-realtime.md).
+
+**Schritt für Schritt:**
+
+1. Auf https://supabase.com auf **Start your project** klicken und mit GitHub anmelden.
+2. **New project** → Name `gipfeliiq`, ein Datenbank-Passwort generieren lassen (brauchst du nicht mehr),
+   Region in Europa (z. B. **Central EU (Frankfurt)**) → **Create new project**. Kurz warten.
+3. Links unten auf **Project Settings** (Zahnrad) → **Data API** (oder **API**):
+   **Project URL** kopieren (sieht aus wie `https://abcd1234.supabase.co`).
+4. Unter **API Keys** den **anon / public** Key kopieren (oder den *publishable* Key), **nicht** `service_role`
+   bzw. *secret*. Dieser Key darf öffentlich sein; er steckt sowieso im Browser-Code.
+5. Auf GitHub im Repo: **Settings** → **Secrets and variables** → **Actions** → Reiter **Variables**
+   → **New repository variable**:
+   - Name `VITE_SUPABASE_URL`, Wert = Project URL
+   - Name `VITE_SUPABASE_ANON_KEY`, Wert = anon Key
+6. **Actions** → **CI und Deploy** → **Run workflow**. Nach 1–2 Minuten ist die Seite mit Online-Räumen live.
+
+Lokal: Datei `.env.local` im Projektordner mit denselben zwei Zeilen
+(`VITE_SUPABASE_URL=…` und `VITE_SUPABASE_ANON_KEY=…`), dann `npm run dev`. Die Datei wird nicht committet.
+
+Supabase pausiert ein Gratis-Projekt nach 7 Tagen ohne Nutzung. Dann im Supabase-Dashboard auf **Restore** klicken.
 
 ## Entwickeln
 
 ```bash
 npm install
 npm run dev          # Dev-Server: http://localhost:5173/gipfeliiq/
-npm test             # Vitest (Logik + Komponenten)
+npm test             # Vitest (Logik, Inhalte, Komponenten)
 npm run test:watch   # Tests im Watch-Modus (TDD)
 npm run lint         # oxlint
 npm run typecheck    # TypeScript
@@ -33,30 +68,37 @@ npm run build        # Statischer Build nach dist/
 
 ```
 src/
-  domain/    Reine Logik ohne React: Zuordnen, Reihenfolge, Geo (Distanz, Projektion), Zufall
-  content/   Fragen (Zuordnen, Orte, Reihenfolge) und vereinfachter Schweizer Umriss
-  storage/   Bestwerte: Interface + localStorage- und In-Memory-Adapter
-  ui/        Komponenten (Startseite mit Wegweiser, Spielrahmen, drei Modi, Ergebnis)
-  main.tsx   Composition Root: wählt echte Daten, Zufall und Speicher
-docs/        Analyse, Design-Spezifikation
+  domain/       Reine Logik: Zuordnen, Reihenfolge, Geo, Zufall, Raum-Zustand (roomReducer), Fragenauswahl
+  multiplayer/  RoomSession + Transporte (Supabase, BroadcastChannel, In-Memory für Tests), Name/Farbe
+  content/      43 Kategorien in categories/*.ts, Schweizer Umriss und Seen
+  storage/      Bestwerte (localStorage / In-Memory)
+  ui/           Login, Startseite, Raum (Lobby, Frage, Rangliste, Podest), Training, drei Fragetypen
+  main.tsx      Composition Root: wählt Transport, Zufall und Speicher
+docs/           Analyse, Design-Spezifikation, Entscheide (ADR)
 ```
 
 **Warum so?**
 
-- **Vite + React + TypeScript:** schneller Start, kein Server nötig, läuft als statische Seite auf GitHub Pages.
-- **Logik getrennt von UI:** `domain/` ist reines TypeScript und darum einfach zu testen (TDD).
-- **Zufall wird injiziert** (`rng`): Tests laufen mit festem Seed und sind immer gleich.
-- **Kein Kartendienst:** Die Karte ist ein SVG aus einem vereinfachten Umriss; Distanzen per Haversine-Formel.
+- **Host steuert den Raum:** Der Browser des Hosts rechnet den Spielstand (reine Funktion `roomReducer`)
+  und schickt ihn an alle. Gäste schicken nur ihre Punkte. So braucht es keinen eigenen Server.
+- **Transport als Schnittstelle:** Die App kennt nur `RoomTransport`. Supabase, BroadcastChannel und der
+  Test-Transport sind austauschbar, darum lässt sich der Multiplayer ohne Internet testen.
+- **Zufall und Zeit werden injiziert:** Tests laufen immer gleich.
+- **Kein Kartendienst:** Die Karte ist ein SVG; Distanzen per Haversine-Formel.
 
-## Gestaltung
+## Gestaltung: Alpennacht
 
-Vorbild sind die gelben Schweizer Wanderwegweiser: Die Startseite ist ein Wegweiser, jedes Schild ein Modus,
-mit „Wanderzeit“ statt Fragenanzahl. Rundherum bleibt es ruhig wie auf einer Landeskarte
-(Papiergrün, Schiefer, Seeblau). Schrift: Figtree. Kein Schweizerkreuz im Logo
-(Wappenschutzgesetz).
+Dunkles Nachtblau mit Sternen, ein Bergkamm am unteren Rand, Gletscher-Türkis für Aktionen und
+Gipfeli-Gold für Punkte und Sieger. Überschriften in Bricolage Grotesque, Text in Figtree.
+Bewegung nur dort, wo etwas passiert (Timer, Punkte, Podest); `prefers-reduced-motion` wird respektiert.
+Kein Schweizerkreuz im Logo (Wappenschutzgesetz).
 
 ## Neue Fragen hinzufügen
 
-Fragen liegen in `src/content/*.ts` und folgen den Typen in `src/content/types.ts`.
-Der Test `src/content/__tests__/content.test.ts` prüft jede Frage (z. B. 4 Paare + 1 Köder,
-Koordinaten in der Schweiz, keine „ß“).
+Jede Kategorie ist eine Datei in `src/content/categories/` (Vorlage: `_example.md`, Typen in
+`src/content/types.ts`). Neue Datei anlegen, fertig: sie wird automatisch geladen.
+Der Test `src/content/__tests__/categories.test.ts` prüft alles (mind. 25 Fragen, 4 Paare + Köder,
+eindeutige Werte, Koordinaten in der Schweiz, keine „ß“).
+
+Die Fragen wurden mit KI geschrieben und von einer zweiten KI gegengeprüft, nicht mit Quellen.
+Fehler bitte als Issue melden.

@@ -19,6 +19,11 @@ const MIN_QUESTIONS = 25
 const byId = (c: Category) => [c.id, c] as const
 
 describe('Kategorien insgesamt', () => {
+  it('hat Kategorien mit Fragen auf der Weltkarte', () => {
+    const world = categories.filter((c) => c.place.some((q) => q.map === 'world'))
+    expect(world.length).toBeGreaterThanOrEqual(2)
+  })
+
   it(`hat mindestens ${MIN_CATEGORIES} Kategorien`, () => {
     expect(categories.length).toBeGreaterThanOrEqual(MIN_CATEGORIES)
   })
@@ -34,6 +39,10 @@ describe('Kategorien insgesamt', () => {
     expect(dupes).toEqual([])
   })
 })
+
+// Grenzen der beiden Spielkarten (die Weltkarte zeigt keine Antarktis)
+const SWISS_BOX = { minLat: 45.8, maxLat: 47.85, minLon: 5.95, maxLon: 10.5 }
+const WORLD_BOX = { minLat: -56, maxLat: 72, minLon: -180, maxLon: 180 }
 
 describe.each(categories.map(byId))('Kategorie %s', (_id, category) => {
   it(`hat mindestens ${MIN_QUESTIONS} Fragen`, () => {
@@ -75,12 +84,13 @@ describe.each(categories.map(byId))('Kategorie %s', (_id, category) => {
     }
   })
 
-  it('hat Orte nur innerhalb der Schweiz und ohne Doppelte', () => {
+  it('hat Orte innerhalb der jeweiligen Karte und ohne Doppelte', () => {
     for (const q of category.place) {
-      expect(q.lat, q.id).toBeGreaterThanOrEqual(45.8)
-      expect(q.lat, q.id).toBeLessThanOrEqual(47.85)
-      expect(q.lon, q.id).toBeGreaterThanOrEqual(5.95)
-      expect(q.lon, q.id).toBeLessThanOrEqual(10.5)
+      const box = q.map === 'world' ? WORLD_BOX : SWISS_BOX
+      expect(q.lat, q.id).toBeGreaterThanOrEqual(box.minLat)
+      expect(q.lat, q.id).toBeLessThanOrEqual(box.maxLat)
+      expect(q.lon, q.id).toBeGreaterThanOrEqual(box.minLon)
+      expect(q.lon, q.id).toBeLessThanOrEqual(box.maxLon)
     }
     const names = category.place.map((q) => q.name)
     expect(new Set(names).size).toBe(names.length)

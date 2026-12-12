@@ -9,7 +9,7 @@ export interface MatchQuestion {
   decoy: string
 }
 
-/** Karte: einen Ort auf der Schweizer Karte finden. */
+/** Karte: einen Ort auf der Schweizer Karte oder der Weltkarte finden. */
 export interface PlaceQuestion {
   id: string
   /** Was gesucht wird, z. B. „Bellinzona“ */

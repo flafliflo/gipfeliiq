@@ -1,7 +1,8 @@
 # gipfeliIQ
 
-Das Schweizer Wissensspiel im Browser: allein trainieren oder mit Freunden live in einem Raum spielen.
-43 Kategorien, rund 1270 Fragen, Schweizer Schreibweise.
+Das Wissensspiel aus der Schweiz im Browser: allein trainieren oder mit Freunden live in einem Raum spielen.
+Über 40 Kategorien mit je rund 30 Fragen: knapp die Hälfte zur Schweiz, der Rest Weltwissen
+(Geografie, Flaggen, Geschichte, Wissenschaft, Sport, Musik, Film, Literatur …). Schweizer Schreibweise.
 
 **Spielen:** https://flafliflo.github.io/gipfeliiq/
 
@@ -20,7 +21,7 @@ Das Schweizer Wissensspiel im Browser: allein trainieren oder mit Freunden live 
 | Typ | Was du machst | Punkte |
 | --- | --- | --- |
 | **Zuordnen** | 4 Paare bilden, eine Antwort ist ein Köder. Antippen, ziehen oder Tastatur. | 25 pro richtiges Paar |
-| **Karte** | „Wo liegt «Bellinzona»?“ – Ort auf der Schweizer Karte antippen. | 100 bei Volltreffer, 0 ab 150 km |
+| **Karte** | „Wo liegt «Bellinzona»?“ – Ort auf der Schweizer Karte oder der Weltkarte antippen. | 100 bei Volltreffer, 0 ab 150 km (Welt: ab 2000 km) |
 | **Reihenfolge** | 5 Einträge sortieren (Höhe, Jahr, Grösse …). | 20 pro Eintrag am richtigen Platz |
 
 Die Idee stammt vom Zuordnungs-Quiz [matchiq.de](https://matchiq.de/). gipfeliIQ ist ein eigenes Produkt
@@ -70,7 +71,7 @@ npm run build        # Statischer Build nach dist/
 src/
   domain/       Reine Logik: Zuordnen, Reihenfolge, Geo, Zufall, Raum-Zustand (roomReducer), Fragenauswahl
   multiplayer/  RoomSession + Transporte (Supabase, BroadcastChannel, In-Memory für Tests), Name/Farbe
-  content/      43 Kategorien in categories/*.ts, Schweizer Umriss und Seen
+  content/      Kategorien in categories/*.ts, Karten (Schweiz, Welt)
   storage/      Bestwerte (localStorage / In-Memory)
   ui/           Login, Startseite, Raum (Lobby, Frage, Rangliste, Podest), Training, drei Fragetypen
   main.tsx      Composition Root: wählt Transport, Zufall und Speicher
@@ -84,7 +85,9 @@ docs/           Analyse, Design-Spezifikation, Entscheide (ADR)
 - **Transport als Schnittstelle:** Die App kennt nur `RoomTransport`. Supabase, BroadcastChannel und der
   Test-Transport sind austauschbar, darum lässt sich der Multiplayer ohne Internet testen.
 - **Zufall und Zeit werden injiziert:** Tests laufen immer gleich.
-- **Kein Kartendienst:** Die Karte ist ein SVG; Distanzen per Haversine-Formel.
+- **Kein Kartendienst:** Die Karten sind SVGs; Distanzen per Haversine-Formel. Die Weltkarte stammt aus
+  Natural Earth (gemeinfrei, Paket `world-atlas`) und wird mit `node scripts/build-world.mjs` einmal in
+  `src/content/world.ts` umgewandelt. So braucht das Spiel zur Laufzeit keine Kartenbibliothek.
 
 ## Gestaltung: Alpennacht
 
@@ -98,7 +101,8 @@ Kein Schweizerkreuz im Logo (Wappenschutzgesetz).
 Jede Kategorie ist eine Datei in `src/content/categories/` (Vorlage: `_example.md`, Typen in
 `src/content/types.ts`). Neue Datei anlegen, fertig: sie wird automatisch geladen.
 Der Test `src/content/__tests__/categories.test.ts` prüft alles (mind. 25 Fragen, 4 Paare + Köder,
-eindeutige Werte, Koordinaten in der Schweiz, keine „ß“).
+eindeutige Werte, Koordinaten innerhalb der Karte, keine „ß“). Für Orte auf der Weltkarte
+`map: 'world'` setzen.
 
 Die Fragen wurden mit KI geschrieben und von einer zweiten KI gegengeprüft, nicht mit Quellen.
 Fehler bitte als Issue melden.

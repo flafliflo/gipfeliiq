@@ -18,7 +18,8 @@ export class RoomSession {
   readonly isHost: boolean
   readonly me: Player
   readonly code: string
-  private connection: RoomConnection
+  // Kann während join() noch fehlen, wenn ein Transport die Anwesenheit sofort meldet
+  private connection: RoomConnection | null = null
   private listeners = new Set<Listener>()
   private timer: ReturnType<typeof setTimeout> | null = null
   private now: () => number
@@ -41,6 +42,11 @@ export class RoomSession {
       onMessage: (m) => this.onMessage(m),
       onPresence: (players) => this.onPresence(players),
     })
+    if (this.isHost && this.state) this.send({ type: 'state', state: this.state })
+  }
+
+  private send(message: RoomMessage) {
+    this.connection?.send(message)
   }
 
   get hostPresent(): boolean {
@@ -72,12 +78,12 @@ export class RoomSession {
   answer(index: number, points: number) {
     const event = { type: 'answer' as const, playerId: this.me.id, index, points }
     if (this.isHost) this.dispatch(event)
-    else this.connection.send(event)
+    else this.send(event)
   }
 
   leave() {
     if (this.timer) clearTimeout(this.timer)
-    this.connection.leave()
+    this.connection?.leave()
     this.listeners.clear()
   }
 
@@ -92,7 +98,7 @@ export class RoomSession {
     if (next === this.state) return
     this.state = next
     this.scheduleReveal()
-    this.connection.send({ type: 'state', state: next })
+    this.send({ type: 'state', state: next })
     this.notify()
   }
 
@@ -134,7 +140,7 @@ export class RoomSession {
         if (p.connected && !ids.has(p.id)) this.dispatch({ type: 'leave', playerId: p.id })
       }
       // Neue Gäste brauchen den aktuellen Stand, auch wenn sich nichts geändert hat
-      this.connection.send({ type: 'state', state: this.state })
+      this.send({ type: 'state', state: this.state })
     }
     this.notify()
   }

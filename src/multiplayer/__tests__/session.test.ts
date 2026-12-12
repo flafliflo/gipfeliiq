@@ -94,3 +94,17 @@ describe('RoomSession', () => {
     expect(guest.state?.phase).toBe('lobby')
   })
 })
+
+describe('RoomSession mit synchronem Transport', () => {
+  it('stürzt nicht ab, wenn die Anwesenheit schon während join() gemeldet wird', () => {
+    const sent: unknown[] = []
+    const syncTransport = {
+      online: false,
+      join(_code: string, me: typeof anna, handlers: { onPresence: (p: (typeof anna)[]) => void }) {
+        handlers.onPresence([me])
+        return { send: (m: unknown) => sent.push(m), leave: () => {} }
+      },
+    }
+    expect(() => RoomSession.host({ transport: syncTransport, me: anna, code: 'ABCD', settings })).not.toThrow()
+  })
+})

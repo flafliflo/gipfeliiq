@@ -10,6 +10,7 @@ import type { BestScoreStore } from './storage/best-scores'
 import type { PlayStats } from './storage/play-stats'
 import { DEFAULT_PICKS, defaultSelection } from './domain/selection'
 import { Home } from './ui/Home'
+import { Landing } from './ui/Landing'
 import { LoginScreen } from './ui/LoginScreen'
 import type { GameMaps } from './content/maps'
 import { Result } from './ui/Result'
@@ -52,6 +53,8 @@ function setRoomInUrl(code: string | null) {
 export function App({ content, rng, store, stats, transport, storage, initialRoom }: Props) {
   const [me, setMe] = useState<Player | null>(() => loadIdentity(storage))
   const [editing, setEditing] = useState(false)
+  // Neue Besucher sehen zuerst die Startseite; mit Einladungslink geht es direkt zur Anmeldung
+  const [started, setStarted] = useState(Boolean(initialRoom))
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   // Einladungslink nur einmal verwenden (StrictMode ruft Effekte im Dev doppelt auf)
   const pendingRoom = useRef(initialRoom ?? null)
@@ -92,6 +95,10 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
     const refs = pickQuestions(categories, [categoryId], SOLO_SIZE, rng)
     const questions = refs.map((r) => resolveQuestion(categories, r)).filter((q): q is ResolvedQuestion => q !== null)
     setScreen({ name: 'solo', categoryId, questions, id: Date.now() })
+  }
+
+  if (!me && !started) {
+    return <Landing categories={categories} onStart={() => setStarted(true)} />
   }
 
   if (!me || editing) {

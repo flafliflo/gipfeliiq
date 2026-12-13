@@ -24,6 +24,7 @@ function renderApp(initialRoom?: string) {
 }
 
 async function login(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getAllByRole('button', { name: 'Jetzt spielen' })[0])
   await user.type(screen.getByLabelText('Dein Name'), 'Flavio')
   await user.click(screen.getByRole('button', { name: 'Los geht’s' }))
 }
@@ -68,9 +69,10 @@ describe('App', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('tritt nach dem Anmelden direkt dem Raum aus dem Link bei', async () => {
+  it('tritt nach dem Anmelden direkt dem Raum aus dem Link bei (ohne Startseite)', async () => {
     const user = renderApp('WXYZ')
-    await login(user)
+    await user.type(screen.getByLabelText('Dein Name'), 'Flavio')
+    await user.click(screen.getByRole('button', { name: 'Los geht’s' }))
     expect(screen.getByText(/Verbinde mit Raum WXYZ/)).toBeInTheDocument()
   })
 

@@ -1,0 +1,564 @@
+/* ---------- Startseite (Landing) ---------- */
+/* Ein lauter Moment: Bergkamm steigt auf, Gipfeli-Sonne geht auf. Alles andere bleibt ruhig. */
+
+.landing {
+  --px: 0;
+  --py: 0;
+  display: grid;
+  /* minmax(0, …): das breite Laufband darf das Raster nicht aufblähen */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 72px;
+}
+
+/* Bergkamm geht über die ganze Fensterbreite, ohne seitliches Scrollen */
+body:has(.landing) {
+  overflow-x: clip;
+}
+
+.landing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.landing-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 40px;
+  min-height: min(640px, 82vh);
+  padding: 40px 0 200px;
+  isolation: isolate;
+}
+
+.landing-hero-text {
+  display: grid;
+  gap: 22px;
+}
+
+.landing-title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
+  font-size: clamp(3.4rem, 9vw, 6.6rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.landing-word {
+  display: inline-block;
+  animation: word-up 700ms var(--ease) both;
+}
+
+@keyframes word-up {
+  from {
+    transform: translateY(0.5em);
+    opacity: 0;
+  }
+}
+
+.landing-lead {
+  margin: 0;
+  max-width: 30ch;
+  font-size: 1.2rem;
+  color: var(--mist);
+  animation: fade-in 600ms 600ms var(--ease) both;
+}
+
+.landing-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  animation: fade-in 600ms 750ms var(--ease) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Sterne */
+.landing-sky {
+  position: absolute;
+  inset: -40px -20px 30%;
+  z-index: -2;
+  width: calc(100% + 40px);
+  height: 70%;
+  pointer-events: none;
+}
+
+.landing-sky circle {
+  fill: #fff;
+  animation: twinkle 4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Bergkamm unter dem Hero, über die ganze Breite */
+.landing-ridge {
+  position: absolute;
+  left: 50%;
+  bottom: -20px;
+  z-index: -1;
+  width: 100vw;
+  height: 300px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.ridge {
+  animation: ridge-up 1100ms var(--ease) both;
+  transition: transform 400ms var(--ease);
+}
+
+.ridge-back {
+  fill: #1f3760;
+  transform: translate(calc(var(--px) * -10px), calc(var(--py) * -4px));
+}
+
+.ridge-mid {
+  fill: #172b4d;
+  animation-delay: 120ms;
+  transform: translate(calc(var(--px) * -22px), calc(var(--py) * -8px));
+}
+
+.ridge-front {
+  fill: #0f1f3a;
+  animation-delay: 240ms;
+  transform: translate(calc(var(--px) * -36px), calc(var(--py) * -12px));
+}
+
+.ridge-snow {
+  fill: #dbe7f5;
+  opacity: 0.6;
+  animation: ridge-up 1100ms var(--ease) both;
+  transform: translate(calc(var(--px) * -10px), calc(var(--py) * -4px));
+  transition: transform 400ms var(--ease);
+}
+
+@keyframes ridge-up {
+  from {
+    translate: 0 80px;
+    opacity: 0;
+  }
+}
+
+.ridge-sun {
+  fill: var(--gold);
+  filter: drop-shadow(0 0 30px rgb(247 197 72 / 0.55));
+  animation: sun-rise 1600ms 500ms var(--ease) both;
+}
+
+@keyframes sun-rise {
+  from {
+    translate: 0 120px;
+    opacity: 0;
+  }
+}
+
+/* Beispiel-Karte */
+.demo {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  min-height: 380px;
+  padding: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.7);
+  animation: card-in 900ms 400ms var(--ease) both;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) rotate(-2deg);
+  }
+}
+
+.demo-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.demo-tabs span {
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background: var(--line-strong);
+  overflow: hidden;
+}
+
+.demo-tabs .is-on {
+  background: linear-gradient(90deg, var(--glacier) 0 50%, var(--line-strong) 50% 100%) 100% 0 / 200% 100%;
+  animation: tab-fill 4200ms linear both;
+}
+
+@keyframes tab-fill {
+  to {
+    background-position: 0 0;
+  }
+}
+
+.demo-scene {
+  animation: scene-in 450ms var(--ease) both;
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+.scene {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.scene-q {
+  margin: 0;
+  justify-self: start;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.scene-shape .country-shape {
+  animation: pop 600ms 150ms var(--ease) both;
+}
+
+.scene-emoji {
+  margin: 8px 0;
+  font-size: 4rem;
+  line-height: 1;
+  animation: pop 600ms 150ms var(--ease) both;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.scene-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--raised);
+  font-weight: 650;
+}
+
+.demo-chip.is-pick {
+  animation: pick 2600ms 900ms var(--ease) both;
+}
+
+@keyframes pick {
+  0% {
+    transform: none;
+  }
+  30%,
+  100% {
+    transform: translateY(-6px) scale(1.06);
+    border-color: var(--right);
+    background: var(--right-bg);
+    color: var(--right);
+  }
+}
+
+/* Karte im Beispiel */
+.scene-map {
+  width: 100%;
+  max-width: 400px;
+  overflow: visible;
+}
+
+.scene-land {
+  fill: #1d2f50;
+  stroke: #8fb3d9;
+  stroke-width: 2.5;
+}
+
+.scene-lake {
+  fill: #2a6d9c;
+}
+
+.scene-pin circle {
+  fill: var(--gold);
+  stroke: var(--night);
+  stroke-width: 4;
+}
+
+.scene-pin {
+  animation: pin-drop 700ms 300ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes pin-drop {
+  from {
+    transform: translateY(-180px);
+    opacity: 0;
+  }
+}
+
+.scene-line {
+  stroke: var(--snow);
+  stroke-width: 3;
+  stroke-dasharray: 8 7;
+  animation: fade-in 400ms 1200ms both;
+}
+
+.scene-target {
+  fill: var(--right);
+  stroke: var(--night);
+  stroke-width: 4;
+  animation: pop 500ms 1300ms var(--ease) both;
+}
+
+.scene-score {
+  margin: 0;
+  color: var(--mist);
+  animation: fade-in 400ms 1500ms both;
+}
+
+.scene-score strong {
+  margin-left: 8px;
+  color: var(--gold);
+  font-size: 1.3rem;
+}
+
+/* Reihenfolge im Beispiel */
+.scene-order {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene-order li {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  animation: fade-in 400ms var(--ease) both;
+}
+
+.scene-bar {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--glacier-deep), var(--glacier));
+  transform-origin: left;
+  transform: scaleX(var(--h));
+  animation: bar-grow 900ms var(--ease) both;
+  animation-delay: inherit;
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.scene-m {
+  color: var(--mist);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+/* Laufband */
+.landing-band {
+  margin: 0 -20px;
+}
+
+.marquee {
+  display: grid;
+  gap: 12px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  animation: marquee 60s linear infinite;
+}
+
+.marquee-row.is-reverse .marquee-track {
+  animation-direction: reverse;
+  animation-duration: 70s;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  white-space: nowrap;
+  color: var(--mist);
+}
+
+.marquee-item svg {
+  color: var(--glacier);
+}
+
+/* Zahlen */
+.landing-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.stat {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  text-align: center;
+}
+
+.stat-value {
+  font-family: 'Bricolage Grotesque Variable', sans-serif;
+  font-size: clamp(2.6rem, 7vw, 4.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  color: var(--mist);
+}
+
+/* Schritte */
+.landing-h2 {
+  margin: 0 0 24px;
+  font-family: 'Bricolage Grotesque Variable', sans-serif;
+  font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+  letter-spacing: -0.03em;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--mist);
+}
+
+.steps li svg {
+  color: var(--glacier);
+}
+
+.steps strong {
+  color: var(--snow);
+  font-size: 1.15rem;
+}
+
+.landing-final {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 0 16px;
+  text-align: center;
+}
+
+.landing-foot {
+  color: var(--faint);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .landing {
+    gap: 56px;
+  }
+
+  .landing-hero {
+    grid-template-columns: 1fr;
+    padding-bottom: 170px;
+  }
+
+  .landing-ridge {
+    height: 200px;
+  }
+
+  .demo {
+    min-height: 340px;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-stats {
+    gap: 4px;
+  }
+}
+
+/* Weniger Bewegung: alles sofort sichtbar, nichts läuft endlos */
+@media (prefers-reduced-motion: reduce) {
+  .landing *,
+  .landing *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .marquee-track {
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .marquee-item.is-copy {
+    display: none;
+  }
+}

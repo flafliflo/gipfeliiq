@@ -4,6 +4,7 @@ import type { MatchQuestion } from '../content/types'
 import { clearTarget, correctAnswer, createMatch, isComplete, place, scoreMatch, unplacedAnswers } from '../domain/matching'
 import type { Rng } from '../domain/random'
 import type { AnswerDetail } from '../domain/room'
+import { CountryShape } from './CountryShape'
 import { Feedback } from './Feedback'
 
 interface Props {
@@ -77,15 +78,18 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
         </div>
 
         <ul className="match-targets">
-          {state.targets.map((target) => {
+          {state.targets.map((target, i) => {
             const placed = state.placements[target]
             const ok = score?.results[target]
+            // Bei Umriss-Fragen ist der Name die Lösung: vor dem Prüfen nur „Umriss 1“ usw.
+            const isShape = question.pictures === 'country'
+            const name = isShape ? `Umriss ${i + 1}` : target
             return (
               <li key={target}>
                 <button
                   type="button"
-                  className={`target${placed ? ' is-filled' : ''}${selected ? ' is-ready' : ''}${score ? (ok ? ' is-right' : ' is-wrong') : ''}`}
-                  aria-label={placed ? `Ziel ${target}: ${placed}` : `Ziel ${target}, leer`}
+                  className={`target${question.pictures ? ` target-${question.pictures}` : ''}${placed ? ' is-filled' : ''}${selected ? ' is-ready' : ''}${score ? (ok ? ' is-right' : ' is-wrong') : ''}`}
+                  aria-label={placed ? `Ziel ${name}: ${placed}` : `Ziel ${name}, leer`}
                   disabled={checked}
                   onClick={() => onTarget(target)}
                   onDragOver={(e) => e.preventDefault()}
@@ -95,13 +99,16 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
                     if (answer && !checked) drop(answer, target)
                   }}
                 >
-                  <span className="target-name">{target}</span>
+                  <span className="target-name">
+                    {isShape ? <CountryShape country={target} label={name} /> : target}
+                  </span>
                   <span className="target-slot">
                     {placed ?? 'hier ablegen'}
                     {score && (ok ? <Check aria-hidden size={18} /> : <X aria-hidden size={18} />)}
                   </span>
                 </button>
                 {score && !ok && <p className="target-solution">richtig: {correctAnswer(question, target)}</p>}
+                {score && ok && isShape && <p className="target-solution is-right">{target}</p>}
               </li>
             )
           })}

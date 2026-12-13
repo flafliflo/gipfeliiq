@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createRng } from '../../domain/random'
 import { MatchView } from '../MatchView'
-import { matchFixture } from './fixtures'
+import { countryFixture, matchFixture } from './fixtures'
 
 function setup() {
   const onDone = vi.fn()
@@ -98,5 +98,19 @@ describe('MatchView live (Multiplayer)', () => {
     expect(onDraft).toHaveBeenLastCalledWith({ kind: 'match', assignment: expect.objectContaining({ Graubünden: 'Chur' }) })
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
     expect(onChecked).toHaveBeenCalledWith(100, { kind: 'match', assignment: expect.objectContaining({ Graubünden: 'Chur' }) })
+  })
+
+  it('zeigt bei Bildfragen Umrisse statt Namen und verrät die Namen erst nach dem Prüfen', async () => {
+    const user = userEvent.setup()
+    render(<MatchView categoryName="T" question={countryFixture} rng={createRng(1)} onDone={vi.fn()} />)
+    expect(screen.getAllByRole('img', { name: /^Umriss \d$/ })).toHaveLength(4)
+    expect(screen.queryByRole('button', { name: /Ziel Italien/ })).not.toBeInTheDocument()
+    const answers = ['Italien', 'Chile', 'Japan', 'Island']
+    for (let i = 0; i < 4; i++) {
+      await user.click(screen.getByRole('button', { name: `Antwort ${answers[i]}` }))
+      await user.click(screen.getAllByRole('button', { name: /^Ziel Umriss \d, leer$/ })[0])
+    }
+    await user.click(screen.getByRole('button', { name: 'Prüfen' }))
+    for (const name of answers) expect(screen.getAllByText(new RegExp(name)).length).toBeGreaterThan(0)
   })
 })

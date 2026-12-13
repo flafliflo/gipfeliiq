@@ -1,6 +1,7 @@
 import { CATEGORY_ICONS } from '../../ui/category-icons'
 import { describe, expect, it } from 'vitest'
 import { categories } from '../categories'
+import { countryShapes } from '../country-shapes'
 import { questionCount, type Category } from '../types'
 
 // Sammelt rekursiv alle Strings aus einem Wert. `unit` darf leer sein (Jahreszahlen).
@@ -28,6 +29,12 @@ describe('Kategorien insgesamt', () => {
     for (const c of categories) expect(['schweiz', 'welt'], c.id).toContain(c.scope)
     const swiss = categories.filter((c) => c.scope === 'schweiz').length
     expect(swiss / categories.length).toBeLessThanOrEqual(0.45)
+  })
+
+  it('hat Bildfragen: Länder-Umrisse und Emoji-Rätsel', () => {
+    const kinds = new Set(categories.flatMap((c) => c.match.map((q) => q.pictures)))
+    expect(kinds).toContain('country')
+    expect(kinds).toContain('emoji')
   })
 
   it(`hat mindestens ${MIN_CATEGORIES} Kategorien`, () => {
@@ -74,6 +81,15 @@ describe.each(categories.map(byId))('Kategorie %s', (_id, category) => {
       expect(new Set(answers).size, q.id).toBe(4)
       expect(answers, q.id).not.toContain(q.decoy)
       expect(targets, q.id).not.toContain(q.decoy)
+    }
+  })
+
+  it('hat gültige Bildfragen (Umriss vorhanden, Emoji-Rätsel ohne Buchstaben)', () => {
+    for (const q of category.match) {
+      for (const { target } of q.pairs) {
+        if (q.pictures === 'country') expect(countryShapes[target], `${q.id}: ${target}`).toBeDefined()
+        if (q.pictures === 'emoji') expect(target, q.id).not.toMatch(/[A-Za-zÀ-ÿ0-9]/)
+      }
     }
   })
 

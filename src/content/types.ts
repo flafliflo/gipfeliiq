@@ -7,6 +7,11 @@ export interface MatchQuestion {
   prompt: string
   pairs: { target: string; answer: string }[]
   decoy: string
+  /**
+   * Ziele als Bild statt Text: „emoji“ = Ziel ist ein Emoji-Rätsel (gross dargestellt),
+   * „country“ = Ziel ist ein Ländername und wird als Umriss gezeichnet (Name erst in der Auflösung).
+   */
+  pictures?: 'emoji' | 'country'
 }
 
 /** Karte: einen Ort auf der Schweizer Karte oder der Weltkarte finden. */

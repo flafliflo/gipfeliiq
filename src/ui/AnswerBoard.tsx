@@ -1,10 +1,11 @@
 import { Check, X } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { mapFor, type GameMaps } from '../content/maps'
 import { distanceKm } from '../domain/geo'
 import type { ResolvedQuestion } from '../domain/pick'
 import type { AnswerDetail, Player } from '../domain/room'
 import { fitView } from '../domain/viewport'
+import { CountryShape } from './CountryShape'
 import { mapGeometry } from './map-geometry'
 
 export interface AnswerEntry {
@@ -42,11 +43,13 @@ export function AnswerBoard({ resolved, maps, entries, showSolution = false }: P
     </tr>
   )
 
-  let rows: { key: string; label: string; solution: string; cells: { text: string; ok: boolean }[] }[]
+  let rows: { key: string; label: ReactNode; solution: string; cells: { text: string; ok: boolean }[] }[]
   if (resolved.kind === 'match') {
-    rows = resolved.question.pairs.map((pair) => ({
+    const isShape = resolved.question.pictures === 'country'
+    rows = resolved.question.pairs.map((pair, i) => ({
       key: pair.target,
-      label: pair.target,
+      // Umriss-Fragen: der Name wäre die Lösung, darum das Bild zeigen
+      label: isShape ? <CountryShape country={pair.target} label={`Umriss ${i + 1}`} size={44} /> : pair.target,
       solution: pair.answer,
       cells: entries.map(({ detail }) => {
         const text = detail?.kind === 'match' ? (detail.assignment[pair.target] ?? '–') : '–'

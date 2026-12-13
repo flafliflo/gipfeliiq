@@ -12,6 +12,19 @@ export const matchFixture: MatchQuestion = {
   decoy: 'Lugano',
 }
 
+export const countryFixture: MatchQuestion = {
+  id: 'm-umriss',
+  prompt: 'Welches Land ist das?',
+  pictures: 'country',
+  pairs: [
+    { target: 'Italien', answer: 'Italien' },
+    { target: 'Chile', answer: 'Chile' },
+    { target: 'Japan', answer: 'Japan' },
+    { target: 'Island', answer: 'Island' },
+  ],
+  decoy: 'Peru',
+}
+
 export const placeFixture: PlaceQuestion = {
   id: 'p-test',
   name: 'Bern',

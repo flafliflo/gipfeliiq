@@ -6,8 +6,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/gipfeliiq/',
   plugins: [react()],
-  // Alle ~1800 Fragen, Weltkarte und Länder-Umrisse stecken bewusst im Bundle (offline spielbar, gzip ~260 kB)
-  build: { chunkSizeWarningLimit: 900 },
+  // Alle ~1840 Fragen, Weltkarte, Länder-Umrisse und Foto-Angaben stecken bewusst im Bundle (gzip ~270 kB)
+  build: { chunkSizeWarningLimit: 1000 },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],

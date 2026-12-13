@@ -7,9 +7,53 @@
     <meta name="description" content="gipfeliIQ – Wissensspiel aus der Schweiz: Schweiz und Welt, zuordnen, auf der Karte finden, sortieren. Allein oder live mit Freunden." />
     <meta name="theme-color" content="#0b1424" />
     <title>gipfeliIQ – Das Wissensspiel aus der Schweiz</title>
+    <style>
+      /* Ladeseite: steht hier statt in index.css, damit sie vor dem JavaScript erscheint */
+      html { background: #0b1424; }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        color: #eef3fa;
+        font: 600 17px/1.4 system-ui, sans-serif;
+        background: radial-gradient(ellipse 90% 60% at 50% 0%, #1b2f55 0%, transparent 70%), #0b1424;
+      }
+      .boot-logo { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.02em; }
+      .boot-logo b { color: #f7c548; }
+      .boot-ridge { width: 180px; height: 60px; overflow: visible; }
+      .boot-ridge path {
+        fill: none;
+        stroke: #5ce1e6;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 260;
+        stroke-dashoffset: 260;
+        animation: boot-draw 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+      }
+      .boot-ridge circle { fill: #f7c548; animation: boot-rise 1.6s ease-in-out infinite; }
+      .boot-text { color: #a9b8ce; font-weight: 500; }
+      @keyframes boot-draw { 60%, 100% { stroke-dashoffset: 0; } }
+      @keyframes boot-rise { 0% { transform: translateY(14px); opacity: 0; } 60%, 100% { transform: none; opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-ridge path, .boot-ridge circle { animation: none; stroke-dashoffset: 0; opacity: 1; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status">
+        <span class="boot-logo">gipfeli<b>IQ</b></span>
+        <svg class="boot-ridge" viewBox="0 0 180 60" aria-hidden="true">
+          <path d="M2 58 L40 30 L58 42 L90 8 L118 36 L136 24 L178 58" />
+          <circle cx="90" cy="8" r="5" />
+        </svg>
+        <span class="boot-text">Lädt …</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

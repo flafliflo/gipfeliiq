@@ -47,6 +47,7 @@ import {
   Sunrise,
   Shapes,
   Smile,
+  Camera,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -103,4 +104,5 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   Sunrise,
   Shapes,
   Smile,
+  Camera,
 }

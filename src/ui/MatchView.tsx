@@ -4,7 +4,9 @@ import type { MatchQuestion } from '../content/types'
 import { clearTarget, correctAnswer, createMatch, isComplete, place, scoreMatch, unplacedAnswers } from '../domain/matching'
 import type { Rng } from '../domain/random'
 import type { AnswerDetail } from '../domain/room'
+import { photos } from '../content/photos'
 import { CountryShape } from './CountryShape'
+import { PhotoCredit } from './PhotoCredit'
 import { Feedback } from './Feedback'
 
 interface Props {
@@ -82,7 +84,8 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
             const ok = score?.results[target]
             // Bei Umriss-Fragen ist der Name die Lösung: vor dem Prüfen nur „Umriss 1“ usw.
             const isShape = question.pictures === 'country'
-            const name = isShape ? `Umriss ${i + 1}` : target
+            const photo = question.pictures === 'photo' ? photos[target] : undefined
+            const name = isShape ? `Umriss ${i + 1}` : photo ? `Foto ${i + 1}` : target
             return (
               <li key={target}>
                 <button
@@ -99,7 +102,13 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
                   }}
                 >
                   <span className="target-name">
-                    {isShape ? <CountryShape country={target} label={name} /> : target}
+                    {isShape ? (
+                      <CountryShape country={target} label={name} />
+                    ) : photo ? (
+                      <img className="photo-img" src={photo.src} alt={name} loading="lazy" decoding="async" />
+                    ) : (
+                      target
+                    )}
                   </span>
                   <span className="target-slot">
                     {placed ?? 'hier ablegen'}
@@ -107,7 +116,8 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
                   </span>
                 </button>
                 {score && !ok && <p className="target-solution">richtig: {correctAnswer(question, target)}</p>}
-                {score && ok && isShape && <p className="target-solution is-right">{target}</p>}
+                {score && ok && (isShape || photo) && <p className="target-solution is-right">{target}</p>}
+                {photo && <PhotoCredit photo={photo} showSource={Boolean(score)} />}
               </li>
             )
           })}

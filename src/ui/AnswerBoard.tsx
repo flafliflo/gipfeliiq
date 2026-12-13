@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { mapFor, type GameMaps } from '../content/maps'
+import { photos } from '../content/photos'
 import { distanceKm } from '../domain/geo'
 import type { ResolvedQuestion } from '../domain/pick'
 import type { AnswerDetail, Player } from '../domain/room'
@@ -49,7 +50,13 @@ export function AnswerBoard({ resolved, maps, entries, showSolution = false }: P
     rows = resolved.question.pairs.map((pair, i) => ({
       key: pair.target,
       // Umriss-Fragen: der Name wäre die Lösung, darum das Bild zeigen
-      label: isShape ? <CountryShape country={pair.target} label={`Umriss ${i + 1}`} size={44} /> : pair.target,
+      label: isShape ? (
+        <CountryShape country={pair.target} label={`Umriss ${i + 1}`} size={44} />
+      ) : resolved.question.pictures === 'photo' && photos[pair.target] ? (
+        <img className="answer-photo" src={photos[pair.target].src} alt={`Foto ${i + 1}`} loading="lazy" />
+      ) : (
+        pair.target
+      ),
       solution: pair.answer,
       cells: entries.map(({ detail }) => {
         const text = detail?.kind === 'match' ? (detail.assignment[pair.target] ?? '–') : '–'

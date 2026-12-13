@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createRng } from '../../domain/random'
 import { MatchView } from '../MatchView'
-import { countryFixture, matchFixture } from './fixtures'
+import { countryFixture, matchFixture, photoFixture } from './fixtures'
 
 function setup() {
   const onDone = vi.fn()
@@ -112,5 +112,20 @@ describe('MatchView live (Multiplayer)', () => {
     }
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
     for (const name of answers) expect(screen.getAllByText(new RegExp(name)).length).toBeGreaterThan(0)
+  })
+
+  it('zeigt Fotos mit Urheber und Lizenz, die Quelle erst nach dem Prüfen', async () => {
+    const user = userEvent.setup()
+    render(<MatchView categoryName="T" question={photoFixture} rng={createRng(1)} onDone={vi.fn()} />)
+    expect(screen.getAllByRole('img', { name: /^Foto \d$/ })).toHaveLength(4)
+    expect(screen.getByText(/Benh LIEU SONG/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Quelle/ })).not.toBeInTheDocument()
+    const answers = ['Eiffelturm', 'Atomium', 'Tower Bridge', 'Taj Mahal']
+    for (const a of answers) {
+      await user.click(screen.getByRole('button', { name: `Antwort ${a}` }))
+      await user.click(screen.getAllByRole('button', { name: /^Ziel Foto \d, leer$/ })[0])
+    }
+    await user.click(screen.getByRole('button', { name: 'Prüfen' }))
+    expect(screen.getAllByRole('link', { name: /Quelle/ })).toHaveLength(4)
   })
 })

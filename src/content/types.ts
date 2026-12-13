@@ -10,8 +10,9 @@ export interface MatchQuestion {
   /**
    * Ziele als Bild statt Text: „emoji“ = Ziel ist ein Emoji-Rätsel (gross dargestellt),
    * „country“ = Ziel ist ein Ländername und wird als Umriss gezeichnet (Name erst in der Auflösung).
+   * „photo“ = Ziel ist ein Schlüssel in photos.ts und wird als Foto gezeigt (mit Urheber und Lizenz).
    */
-  pictures?: 'emoji' | 'country'
+  pictures?: 'emoji' | 'country' | 'photo'
 }
 
 /** Karte: einen Ort auf der Schweizer Karte oder der Weltkarte finden. */

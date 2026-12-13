@@ -1588,3 +1588,40 @@ h3,
 .play-row .input-code {
   width: 7.5em;
 }
+
+/* Foto-Fragen: 2 × 2 Karten, Foto oben, Ablagefeld darunter */
+.match-targets:has(.target-photo) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.target.target-photo {
+  grid-template-columns: 1fr;
+  padding: 8px;
+}
+
+.photo-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--surface-strong);
+}
+
+.photo-credit {
+  margin: 4px 4px 0;
+  font-size: 0.75rem;
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+
+.photo-credit a {
+  color: var(--mist);
+}
+
+.answer-photo {
+  width: 72px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+}

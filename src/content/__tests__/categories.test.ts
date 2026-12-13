@@ -2,6 +2,7 @@ import { CATEGORY_ICONS } from '../../ui/category-icons'
 import { describe, expect, it } from 'vitest'
 import { categories } from '../categories'
 import { countryShapes } from '../country-shapes'
+import { photos } from '../photos'
 import { questionCount, type Category } from '../types'
 
 // Sammelt rekursiv alle Strings aus einem Wert. `unit` darf leer sein (Jahreszahlen).
@@ -35,6 +36,16 @@ describe('Kategorien insgesamt', () => {
     const kinds = new Set(categories.flatMap((c) => c.match.map((q) => q.pictures)))
     expect(kinds).toContain('country')
     expect(kinds).toContain('emoji')
+    expect(kinds).toContain('photo')
+  })
+
+  it('verwendet nur freie Fotos von Wikimedia mit Urheber und Lizenz', () => {
+    for (const [name, p] of Object.entries(photos)) {
+      expect(p.src, name).toMatch(/^https:\/\/(upload|thumb)\.wikimedia\.org\//)
+      expect(p.page, name).toMatch(/^https:\/\/commons\.wikimedia\.org\//)
+      expect(p.author.trim(), name).not.toBe('')
+      expect(p.license, name).toMatch(/^(CC0|Public domain|PD|CC BY(-SA)? \d(\.\d)?)/i)
+    }
   })
 
   it(`hat mindestens ${MIN_CATEGORIES} Kategorien`, () => {
@@ -89,6 +100,7 @@ describe.each(categories.map(byId))('Kategorie %s', (_id, category) => {
       for (const { target } of q.pairs) {
         if (q.pictures === 'country') expect(countryShapes[target], `${q.id}: ${target}`).toBeDefined()
         if (q.pictures === 'emoji') expect(target, q.id).not.toMatch(/[A-Za-zÀ-ÿ0-9]/)
+        if (q.pictures === 'photo') expect(photos[target], `${q.id}: ${target}`).toBeDefined()
       }
     }
   })

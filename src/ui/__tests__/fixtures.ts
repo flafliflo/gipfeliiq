@@ -25,6 +25,19 @@ export const countryFixture: MatchQuestion = {
   decoy: 'Peru',
 }
 
+export const photoFixture: MatchQuestion = {
+  id: 'm-foto',
+  prompt: 'Welches Wahrzeichen ist das?',
+  pictures: 'photo',
+  pairs: [
+    { target: 'Eiffelturm', answer: 'Eiffelturm' },
+    { target: 'Atomium', answer: 'Atomium' },
+    { target: 'Tower Bridge', answer: 'Tower Bridge' },
+    { target: 'Taj Mahal', answer: 'Taj Mahal' },
+  ],
+  decoy: 'Petersdom',
+}
+
 export const placeFixture: PlaceQuestion = {
   id: 'p-test',
   name: 'Bern',

@@ -3,7 +3,7 @@
 // Antarktis und sehr kleine Inseln fallen weg; Koordinaten auf 1 Dezimale gerundet (ca. 10 km).
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { feature } from 'topojson-client'
+import { feature, mesh } from 'topojson-client'
 
 const require = createRequire(import.meta.url)
 const topo = JSON.parse(readFileSync(require.resolve('world-atlas/land-110m.json'), 'utf8'))
@@ -40,11 +40,22 @@ for (const f of land.features) {
   }
 }
 
+// Landesgrenzen (nur Linien zwischen zwei Ländern) zur Orientierung auf der Weltkarte
+const countries = JSON.parse(readFileSync(require.resolve('world-atlas/countries-110m.json'), 'utf8'))
+const borderMesh = mesh(countries, countries.objects.countries, (a, b) => a !== b)
+const round = ([lon, lat]) => [Math.round(lat * 10) / 10, Math.round(lon * 10) / 10]
+const borders = borderMesh.coordinates
+  .filter((line) => line.some(([, lat]) => lat > -56))
+  .map((line) => unwrap(line).map(round))
+
 const body = polygons.map((p) => '  ' + JSON.stringify(p)).join(',\n')
+const borderBody = borders.map((b) => '  ' + JSON.stringify(b)).join(',\n')
 writeFileSync(
   new URL('../src/content/world.ts', import.meta.url),
   `// Generiert von scripts/build-world.mjs aus world-atlas (Natural Earth, gemeinfrei). Nicht von Hand ändern.\n` +
     `// Landflächen der Welt als [Breite, Länge]-Ringe, ohne Antarktis.\n` +
-    `export const worldLand: [number, number][][] = [\n${body},\n]\n`,
+    `export const worldLand: [number, number][][] = [\n${body},\n]\n\n` +
+    `// Landesgrenzen als offene Linien [Breite, Länge]\n` +
+    `export const worldBorders: [number, number][][] = [\n${borderBody},\n]\n`,
 )
-console.log(`${polygons.length} Landflächen, ${polygons.reduce((n, p) => n + p.length, 0)} Punkte`)
+console.log(`${polygons.length} Landflächen, ${borders.length} Grenzlinien`)

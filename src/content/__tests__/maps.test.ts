@@ -23,4 +23,9 @@ describe('Spielkarten', () => {
     expect(Math.min(...lons)).toBeLessThan(-170)
     expect(Math.max(...lons)).toBeGreaterThan(170)
   })
+
+  it('zeichnet auf der Weltkarte Landesgrenzen zur Orientierung', () => {
+    expect(maps.world.borders.length).toBeGreaterThan(100)
+    expect(maps.switzerland.borders).toEqual([])
+  })
 })

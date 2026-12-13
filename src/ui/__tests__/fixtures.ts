@@ -47,9 +47,9 @@ import type { Category } from '../../content/types'
 const moreMatch = (n: number) => ({ ...matchFixture, id: `m-test-${n}`, pairs: matchFixture.pairs.map((p) => ({ ...p, target: `${p.target} ${n}` })) })
 
 export const categoriesFixture: Category[] = [
-  { id: 'kantone', name: 'Kantone', group: 'Schweiz', icon: 'Landmark', match: [matchFixture, moreMatch(2)], order: [], place: [] },
-  { id: 'berge', name: 'Berge', group: 'Schweiz', icon: 'Mountain', match: [], order: [orderFixture], place: [placeFixture] },
-  { id: 'weltraum', name: 'Weltraum', group: 'Wissen', icon: 'Rocket', match: [moreMatch(3)], order: [], place: [] },
+  { id: 'kantone', name: 'Kantone', group: 'Schweiz', scope: 'schweiz', icon: 'Landmark', match: [matchFixture, moreMatch(2)], order: [], place: [] },
+  { id: 'berge', name: 'Berge', group: 'Schweiz', scope: 'schweiz', icon: 'Mountain', match: [], order: [orderFixture], place: [placeFixture] },
+  { id: 'weltraum', name: 'Weltraum', group: 'Wissen', scope: 'welt', icon: 'Rocket', match: [moreMatch(3)], order: [], place: [] },
 ]
 
 import type { GameMaps } from '../../content/maps'
@@ -57,10 +57,11 @@ import type { GameMaps } from '../../content/maps'
 export const worldPlaceFixture: PlaceQuestion = { id: 'p-world', name: 'Nairobi', hint: 'Hauptstadt von Kenia', lat: -1.29, lon: 36.82, map: 'world' }
 
 export const mapsFixture: GameMaps = {
-  switzerland: { label: 'Karte der Schweiz', land: [outlineFixture], lakes: [], bounds: outlineFixture, maxKm: 150 },
+  switzerland: { label: 'Karte der Schweiz', land: [outlineFixture], borders: [], lakes: [], bounds: outlineFixture, maxKm: 150 },
   world: {
     label: 'Weltkarte',
     land: [],
+    borders: [],
     lakes: [],
     bounds: [
       [-56, -180],

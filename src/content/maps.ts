@@ -1,7 +1,7 @@
 import { MAX_DISTANCE_KM, WORLD_MAX_DISTANCE_KM } from '../domain/geo'
 import { swissLakes, switzerlandOutline } from './switzerland'
 import type { PlaceQuestion } from './types'
-import { worldLand } from './world'
+import { worldBorders, worldLand } from './world'
 
 export interface Lake {
   name: string
@@ -14,6 +14,8 @@ export interface GameMap {
   label: string
   /** Landflächen als [Breite, Länge]-Ringe */
   land: [number, number][][]
+  /** Landesgrenzen als offene Linien (Orientierung) */
+  borders: [number, number][][]
   lakes: Lake[]
   /** Punkte, die den sichtbaren Ausschnitt aufspannen */
   bounds: [number, number][]
@@ -31,6 +33,7 @@ export function createGameMaps(): GameMaps {
     switzerland: {
       label: 'Karte der Schweiz',
       land: [switzerlandOutline],
+      borders: [],
       lakes: swissLakes,
       bounds: switzerlandOutline,
       maxKm: MAX_DISTANCE_KM,
@@ -38,6 +41,7 @@ export function createGameMaps(): GameMaps {
     world: {
       label: 'Weltkarte',
       land: worldLand,
+      borders: worldBorders,
       lakes: [],
       // Ausschnitt ohne Antarktis und hohe Arktis, damit die bewohnten Gebiete gross genug sind
       bounds: [

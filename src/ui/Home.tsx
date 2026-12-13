@@ -1,26 +1,36 @@
 import { DoorOpen, Pencil, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { questionCount, type Category } from '../content/types'
+import type { Category } from '../content/types'
+import { filterByScope, type ScopeFilter } from '../domain/selection'
 import type { Player } from '../domain/room'
 import { Avatar } from './Avatar'
 import { CategoryIcon } from './CategoryIcon'
 import { GROUP_ORDER } from './groups'
+import { SCOPE_OPTIONS, Segmented } from './Segmented'
 
 interface Props {
   me: Player
   categories: Category[]
   online: boolean
   best: (key: string) => number
+  /** Oft gespielte Kategorien, häufigste zuerst */
+  favorites: string[]
   onCreateRoom: () => void
   onJoinRoom: (code: string) => void
   onTrain: (categoryId: string) => void
   onEditName: () => void
 }
 
-export function Home({ me, categories, online, best, onCreateRoom, onJoinRoom, onTrain, onEditName }: Props) {
+export function Home({ me, categories, online, best, favorites, onCreateRoom, onJoinRoom, onTrain, onEditName }: Props) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const total = categories.reduce((sum, c) => sum + questionCount(c), 0)
+  const [scope, setScope] = useState<ScopeFilter>('alle')
+  const visible = filterByScope(categories, scope)
+  const favoriteCats = favorites.flatMap((id) => visible.filter((c) => c.id === id)).slice(0, 4)
+  const groups: { title: string; items: Category[] }[] = [
+    ...(favoriteCats.length > 0 ? [{ title: 'Oft gespielt', items: favoriteCats }] : []),
+    ...GROUP_ORDER.map((group) => ({ title: group as string, items: visible.filter((c) => c.group === group) })),
+  ]
 
   function join(e: FormEvent) {
     e.preventDefault()
@@ -53,16 +63,12 @@ export function Home({ me, categories, online, best, onCreateRoom, onJoinRoom, o
           <br />
           auf den Gipfel?
         </h1>
-        <p className="hero-lead">
-          {categories.length} Kategorien, {total} Fragen. Zuordnen, auf der Karte finden, in die richtige Reihenfolge bringen.
-        </p>
 
         <div className="play-panel">
           <div className="play-create">
             <h2 className="panel-title">
               <Users aria-hidden size={20} /> Mit Freunden spielen
             </h2>
-            <p className="muted">Raum erstellen, Code teilen, gemeinsam rätseln.</p>
             <button type="button" className="btn btn-gold btn-large" onClick={onCreateRoom}>
               Raum erstellen
             </button>
@@ -99,24 +105,22 @@ export function Home({ me, categories, online, best, onCreateRoom, onJoinRoom, o
           </form>
         </div>
         {!online && (
-          <p className="offline-note">
-            Hinweis: Der Online-Server ist noch nicht eingerichtet. Multiplayer funktioniert darum nur zwischen Tabs in diesem
-            Browser.
-          </p>
+          <p className="offline-note">Noch kein Online-Server: Multiplayer geht nur zwischen Tabs in diesem Browser.</p>
         )}
       </section>
 
       <section className="train" aria-labelledby="train-title">
-        <h2 id="train-title" className="section-title">
-          Allein trainieren
-        </h2>
-        <p className="muted">Wähle eine Kategorie: 10 Fragen, ohne Zeitdruck.</p>
-        {GROUP_ORDER.map((group) => {
-          const items = categories.filter((c) => c.group === group)
+        <div className="train-head">
+          <h2 id="train-title" className="section-title">
+            Allein trainieren
+          </h2>
+          <Segmented label="Kategorien filtern" hideLabel options={SCOPE_OPTIONS} value={scope} onChange={setScope} />
+        </div>
+        {groups.map(({ title, items }) => {
           if (items.length === 0) return null
           return (
-            <div key={group} className="cat-group">
-              <h3 className="cat-group-title">{group}</h3>
+            <div key={title} className="cat-group">
+              <h3 className="cat-group-title">{title}</h3>
               <ul className="cat-grid">
                 {items.map((c) => {
                   const score = best(c.id)
@@ -127,9 +131,7 @@ export function Home({ me, categories, online, best, onCreateRoom, onJoinRoom, o
                           <CategoryIcon name={c.icon} size={22} />
                         </span>
                         <span className="cat-name">{c.name}</span>
-                        <span className="cat-meta">
-                          {questionCount(c)} Fragen{score > 0 ? `, Bestwert ${score}` : ''}
-                        </span>
+                        {score > 0 && <span className="cat-meta">Bestwert {score}</span>}
                       </button>
                     </li>
                   )

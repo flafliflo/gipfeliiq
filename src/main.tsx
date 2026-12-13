@@ -10,6 +10,7 @@ import { createRng } from './domain/random'
 import { createBroadcastTransport } from './multiplayer/broadcast-transport'
 import { createSupabaseTransport } from './multiplayer/supabase-transport'
 import { createLocalBestScores } from './storage/best-scores'
+import { createLocalPlayStats } from './storage/play-stats'
 import './index.css'
 
 // Composition Root: hier werden echte Daten, Zufall, Speicher und Multiplayer-Dienst gewählt.
@@ -26,6 +27,7 @@ createRoot(document.getElementById('root')!).render(
       content={{ categories, maps: createGameMaps() }}
       rng={createRng(Date.now())}
       store={createLocalBestScores()}
+      stats={createLocalPlayStats()}
       transport={transport}
       storage={globalThis.localStorage}
       initialRoom={room && /^[A-Z]{4}$/.test(room) ? room : undefined}

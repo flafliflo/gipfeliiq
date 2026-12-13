@@ -7,6 +7,8 @@ import { loadIdentity, saveIdentity } from './multiplayer/identity'
 import { RoomSession } from './multiplayer/session'
 import type { RoomTransport } from './multiplayer/transport'
 import type { BestScoreStore } from './storage/best-scores'
+import type { PlayStats } from './storage/play-stats'
+import { DEFAULT_PICKS, defaultSelection } from './domain/selection'
 import { Home } from './ui/Home'
 import { LoginScreen } from './ui/LoginScreen'
 import type { GameMaps } from './content/maps'
@@ -23,6 +25,7 @@ interface Props {
   content: Content
   rng: Rng
   store: BestScoreStore
+  stats: PlayStats
   transport: RoomTransport
   storage: Storage | undefined
   /** Raumcode aus dem Einladungslink (?raum=ABCD) */
@@ -46,7 +49,7 @@ function setRoomInUrl(code: string | null) {
   window.history.replaceState(null, '', url)
 }
 
-export function App({ content, rng, store, transport, storage, initialRoom }: Props) {
+export function App({ content, rng, store, stats, transport, storage, initialRoom }: Props) {
   const [me, setMe] = useState<Player | null>(() => loadIdentity(storage))
   const [editing, setEditing] = useState(false)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
@@ -56,7 +59,13 @@ export function App({ content, rng, store, transport, storage, initialRoom }: Pr
 
   function joinRoom(player: Player, code: string, asHost: boolean) {
     const session = asHost
-      ? RoomSession.host({ transport, me: player, code, settings: { categoryIds: [], count: 10, seconds: 30 } })
+      ? RoomSession.host({
+          transport,
+          me: player,
+          code,
+          // Oft gespielte Kategorien sind schon gewählt
+          settings: { categoryIds: defaultSelection(categories, stats.favorites(DEFAULT_PICKS)), count: 10, seconds: 30 },
+        })
       : RoomSession.guest({ transport, me: player, code })
     setRoomInUrl(code)
     setScreen({ name: 'room', session })
@@ -79,6 +88,7 @@ export function App({ content, rng, store, transport, storage, initialRoom }: Pr
   }, [me])
 
   function train(categoryId: string) {
+    stats.record([categoryId])
     const refs = pickQuestions(categories, [categoryId], SOLO_SIZE, rng)
     const questions = refs.map((r) => resolveQuestion(categories, r)).filter((q): q is ResolvedQuestion => q !== null)
     setScreen({ name: 'solo', categoryId, questions, id: Date.now() })
@@ -107,6 +117,8 @@ export function App({ content, rng, store, transport, storage, initialRoom }: Pr
         categories={categories}
         maps={maps}
         rng={rng}
+        favorites={stats.favorites(DEFAULT_PICKS)}
+        onStart={(ids) => stats.record(ids)}
         onLeave={leaveRoom}
       />
     )
@@ -155,6 +167,7 @@ export function App({ content, rng, store, transport, storage, initialRoom }: Pr
       categories={categories}
       online={transport.online}
       best={(id) => store.get(id)}
+      favorites={stats.favorites(DEFAULT_PICKS)}
       onEditName={() => setEditing(true)}
       onCreateRoom={() => joinRoom(me, createRoomCode(rng), true)}
       onJoinRoom={(code) => joinRoom(me, code, false)}

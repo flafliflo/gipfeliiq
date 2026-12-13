@@ -12,6 +12,7 @@ import { CategoryPicker } from './CategoryPicker'
 import type { GameMaps } from '../content/maps'
 import { QuestionView } from './QuestionView'
 import { Scoreboard } from './Scoreboard'
+import { Segmented } from './Segmented'
 import { Trail } from './SoloGame'
 import { Timer } from './Timer'
 
@@ -20,6 +21,10 @@ interface Props {
   categories: Category[]
   maps: GameMaps
   rng: Rng
+  /** Oft gespielte Kategorien (Knopf „Meine Favoriten“) */
+  favorites?: string[]
+  /** Host startet eine Runde mit diesen Kategorien (für die Statistik) */
+  onStart?: (categoryIds: string[]) => void
   onLeave: () => void
 }
 
@@ -38,7 +43,12 @@ function useSession(session: RoomSession) {
   return session
 }
 
-export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
+export function RoomScreen({ session, categories, maps, rng, favorites = [], onStart, onLeave }: Props) {
+  function startRound(settings: { categoryIds: string[]; count: number }) {
+    onStart?.(settings.categoryIds)
+    session.start(pickQuestions(categories, settings.categoryIds, settings.count, rng))
+  }
+
   useSession(session)
   const [notFound, setNotFound] = useState(false)
   const state = session.state
@@ -131,6 +141,7 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
               <CategoryPicker
                 categories={categories}
                 selected={state.settings.categoryIds}
+                favorites={favorites}
                 onChange={(categoryIds) => session.updateSettings({ ...state.settings, categoryIds })}
               />
               <Segmented
@@ -155,7 +166,7 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
                 type="button"
                 className="btn btn-gold btn-large"
                 disabled={state.settings.categoryIds.length === 0}
-                onClick={() => session.start(pickQuestions(categories, state.settings.categoryIds, state.settings.count, rng))}
+                onClick={() => startRound(state.settings)}
               >
                 Spiel starten
               </button>
@@ -313,7 +324,7 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
           <button
             type="button"
             className="btn btn-gold btn-large"
-            onClick={() => session.start(pickQuestions(categories, state.settings.categoryIds, state.settings.count, rng))}
+            onClick={() => startRound(state.settings)}
           >
             Neue Runde
           </button>
@@ -322,32 +333,6 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
         )}
       </section>
     </main>
-  )
-}
-
-function Segmented<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: readonly { value: T; label: string }[]
-  value: T
-  onChange: (v: T) => void
-}) {
-  return (
-    <fieldset className="segmented">
-      <legend className="field-label">{label}</legend>
-      <div className="segmented-row">
-        {options.map((o) => (
-          <label key={o.value} className={`segment${o.value === value ? ' is-on' : ''}`}>
-            <input type="radio" name={label} checked={o.value === value} onChange={() => onChange(o.value)} />
-            {o.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   )
 }
 

@@ -5,6 +5,7 @@ import { App } from '../../App'
 import { createRng } from '../../domain/random'
 import { createMemoryHub } from '../../multiplayer/memory-transport'
 import { createMemoryBestScores } from '../../storage/best-scores'
+import { createMemoryPlayStats } from '../../storage/play-stats'
 import { categoriesFixture, mapsFixture, matchFixture } from './fixtures'
 
 function renderApp(initialRoom?: string) {
@@ -13,6 +14,7 @@ function renderApp(initialRoom?: string) {
       content={{ categories: categoriesFixture, maps: mapsFixture }}
       rng={createRng(5)}
       store={createMemoryBestScores()}
+      stats={createMemoryPlayStats()}
       transport={createMemoryHub().transport()}
       storage={window.localStorage}
       initialRoom={initialRoom}
@@ -50,7 +52,8 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: /100 Punkte/ })).toBeInTheDocument()
     expect(screen.getByText('Neuer Bestwert!')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Zur Übersicht' }))
-    expect(screen.getByRole('button', { name: /Weltraum.*Bestwert 100/ })).toBeInTheDocument()
+    // erscheint unter „Oft gespielt“ und in der Gruppe
+    expect(screen.getAllByRole('button', { name: /Weltraum.*Bestwert 100/ })).toHaveLength(2)
   })
 
   it('erstellt einen Raum und verlässt ihn wieder', async () => {
@@ -69,5 +72,16 @@ describe('App', () => {
     const user = renderApp('WXYZ')
     await login(user)
     expect(screen.getByText(/Verbinde mit Raum WXYZ/)).toBeInTheDocument()
+  })
+
+  it('wählt im neuen Raum die oft gespielten Kategorien schon aus', async () => {
+    const user = renderApp()
+    await login(user)
+    await user.click(screen.getByRole('button', { name: /Weltraum/ }))
+    await user.click(screen.getByRole('button', { name: 'Runde abbrechen' }))
+    await user.click(screen.getByRole('button', { name: 'Raum erstellen' }))
+    await act(async () => {})
+    expect(screen.getByRole('checkbox', { name: /Weltraum/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Kantone/ })).not.toBeChecked()
   })
 })

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { questionCount, type Category } from '../content/types'
 import { filterByScope, type ScopeFilter } from '../domain/selection'
 import { CategoryIcon } from './CategoryIcon'
-import { GROUP_ORDER } from './groups'
-import { SCOPE_OPTIONS, Segmented } from './Segmented'
+import { GROUP_ORDER, SCOPE_OPTIONS } from './groups'
+import { Segmented } from './Segmented'
 
 interface Props {
   categories: Category[]

@@ -26,9 +26,3 @@ export function Segmented<T extends string | number>({ label, options, value, on
     </fieldset>
   )
 }
-
-export const SCOPE_OPTIONS = [
-  { value: 'alle', label: 'Alle' },
-  { value: 'schweiz', label: 'Schweiz' },
-  { value: 'welt', label: 'Welt' },
-] as const

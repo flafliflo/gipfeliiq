@@ -5,8 +5,8 @@ import { filterByScope, type ScopeFilter } from '../domain/selection'
 import type { Player } from '../domain/room'
 import { Avatar } from './Avatar'
 import { CategoryIcon } from './CategoryIcon'
-import { GROUP_ORDER } from './groups'
-import { SCOPE_OPTIONS, Segmented } from './Segmented'
+import { GROUP_ORDER, SCOPE_OPTIONS } from './groups'
+import { Segmented } from './Segmented'
 
 interface Props {
   me: Player

@@ -1,8 +1,9 @@
 # gipfeliIQ
 
 Das Wissensspiel aus der Schweiz im Browser: allein trainieren oder mit Freunden live in einem Raum spielen.
-Über 40 Kategorien mit je rund 30 Fragen: knapp die Hälfte zur Schweiz, der Rest Weltwissen
-(Geografie, Flaggen, Geschichte, Wissenschaft, Sport, Musik, Film, Literatur …). Schweizer Schreibweise.
+59 Kategorien mit je rund 30 Fragen: etwa 40 % zur Schweiz, der Rest Weltwissen
+(Kontinente, Flaggen, Geschichte, Wissenschaft, Sport, Musik, Film, Mythen, Währungen …). Schweizer Schreibweise.
+Mit Bildfragen: Länder-Umrisse erkennen und Emoji-Rätsel lösen.
 
 **Spielen:** https://flafliflo.github.io/gipfeliiq/
 
@@ -11,17 +12,22 @@ Das Wissensspiel aus der Schweiz im Browser: allein trainieren oder mit Freunden
 1. **Anmelden mit Namen:** Name und Farbe wählen, kein Passwort, keine E-Mail.
    Der Name bleibt im Browser gespeichert.
 2. **Raum erstellen:** Du bekommst einen Code aus 4 Buchstaben (z. B. `KWPT`) und einen Einladungslink.
-   Als Host wählst du die Kategorien, die Anzahl Fragen (5–20) und die Zeit pro Frage (20–60 s).
-3. **Beitreten:** Freunde geben den Code ein oder öffnen den Link. Alle sehen dieselbe Frage
-   mit demselben Timer und danach die Live-Rangliste. Am Schluss gibt es ein Podest.
+   Als Host wählst du die Kategorien (Filter Schweiz / Welt, „Alle wählen“, „Meine Favoriten“),
+   die Anzahl Fragen (5–20), die Zeit pro Frage (20–60 s) und die Spielart:
+   - **Alle gleichzeitig:** alle beantworten dieselbe Frage, danach sieht jeder, was die anderen geantwortet haben
+     (Tabelle bzw. alle Tipps auf der Karte).
+   - **Abwechselnd:** pro Frage ist eine Person dran, die anderen schauen live zu.
+3. **Beitreten:** Freunde geben den Code ein oder öffnen den Link. Nach jeder Frage gibt es die Live-Rangliste,
+   am Schluss ein Podest.
 4. **Allein trainieren:** Jede Kategorie als 10-Fragen-Runde, Bestwerte bleiben gespeichert.
+   Oft gespielte Kategorien stehen zuoberst und sind in neuen Räumen schon ausgewählt.
 
 ## Fragetypen
 
 | Typ | Was du machst | Punkte |
 | --- | --- | --- |
-| **Zuordnen** | 4 Paare bilden, eine Antwort ist ein Köder. Antippen, ziehen oder Tastatur. | 25 pro richtiges Paar |
-| **Karte** | „Wo liegt «Bellinzona»?“ – Ort auf der Schweizer Karte oder der Weltkarte antippen. | 100 bei Volltreffer, 0 ab 150 km (Welt: ab 2000 km) |
+| **Zuordnen** | 4 Paare bilden, eine Antwort ist ein Köder. Antippen, ziehen oder Tastatur. Auch mit Bildern (Umrisse, Emojis). | 25 pro richtiges Paar |
+| **Karte** | „Wo liegt «Bellinzona»?“ – Ort auf der Schweizer Karte oder der Weltkarte antippen. Zoomen mit +/−, Mausrad oder zwei Fingern, verschieben durch Ziehen. | 100 bei Volltreffer, 0 ab 150 km (Welt: ab 2000 km) |
 | **Reihenfolge** | 5 Einträge sortieren (Höhe, Jahr, Grösse …). | 20 pro Eintrag am richtigen Platz |
 
 Die Idee stammt vom Zuordnungs-Quiz [matchiq.de](https://matchiq.de/). gipfeliIQ ist ein eigenes Produkt
@@ -88,6 +94,10 @@ docs/           Analyse, Design-Spezifikation, Entscheide (ADR)
 - **Kein Kartendienst:** Die Karten sind SVGs; Distanzen per Haversine-Formel. Die Weltkarte stammt aus
   Natural Earth (gemeinfrei, Paket `world-atlas`) und wird mit `node scripts/build-world.mjs` einmal in
   `src/content/world.ts` umgewandelt. So braucht das Spiel zur Laufzeit keine Kartenbibliothek.
+  Die Länder-Umrisse für Bildfragen kommen aus derselben Quelle (`node scripts/build-shapes.mjs`).
+  Länder mit umstrittenen Grenzen in den Daten sind bei den Umrissen bewusst weggelassen.
+- **Keine fremden Bilder:** Fotos und Memes sind meist urheberrechtlich geschützt. Darum bestehen
+  die Bildfragen aus gemeinfreien Umrissen und Emojis.
 
 ## Gestaltung: Alpennacht
 

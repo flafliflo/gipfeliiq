@@ -71,7 +71,7 @@ export function LoginScreen({ initial, onLogin, onCancel }: Props) {
           )}
         </div>
       </form>
-      <p className="login-note">Kein Passwort, keine E-Mail: Dein Name bleibt nur in diesem Browser gespeichert.</p>
+      <p className="login-note">Ohne Passwort. Bleibt nur in diesem Browser.</p>
     </main>
   )
 }

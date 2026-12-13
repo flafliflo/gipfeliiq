@@ -57,56 +57,41 @@ export function Home({ me, categories, online, best, favorites, onCreateRoom, on
       </header>
 
       <section className="hero" aria-labelledby="hero-title">
-        <p className="hero-hello">Grüezi {me.name}</p>
         <h1 id="hero-title" className="hero-title">
-          Wer kommt zuerst
-          <br />
-          auf den Gipfel?
+          Grüezi {me.name}
         </h1>
 
-        <div className="play-panel">
-          <div className="play-create">
-            <h2 className="panel-title">
-              <Users aria-hidden size={20} /> Mit Freunden spielen
-            </h2>
-            <button type="button" className="btn btn-gold btn-large" onClick={onCreateRoom}>
-              Raum erstellen
-            </button>
-          </div>
+        <div className="play-row">
+          <button type="button" className="btn btn-gold btn-large" onClick={onCreateRoom}>
+            <Users aria-hidden size={20} /> Raum erstellen
+          </button>
           <form className="play-join" onSubmit={join} noValidate>
-            <h2 className="panel-title">
-              <DoorOpen aria-hidden size={20} /> Raum beitreten
-            </h2>
-            <label className="field-label" htmlFor="room-code">
+            <label className="sr-only" htmlFor="room-code">
               Raumcode
             </label>
-            <div className="join-row">
-              <input
-                id="room-code"
-                className="input input-code"
-                value={code}
-                maxLength={4}
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                placeholder="ABCD"
-                aria-invalid={error ? true : undefined}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-              />
-              <button type="submit" className="btn btn-glacier">
-                Beitreten
-              </button>
-            </div>
-            {error && (
-              <p role="alert" className="field-error">
-                {error}
-              </p>
-            )}
+            <input
+              id="room-code"
+              className="input input-code"
+              value={code}
+              maxLength={4}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="CODE"
+              aria-invalid={error ? true : undefined}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+            />
+            <button type="submit" className="btn btn-glacier">
+              <DoorOpen aria-hidden size={18} /> Beitreten
+            </button>
           </form>
         </div>
-        {!online && (
-          <p className="offline-note">Noch kein Online-Server: Multiplayer geht nur zwischen Tabs in diesem Browser.</p>
+        {error && (
+          <p role="alert" className="field-error">
+            {error}
+          </p>
         )}
+        {!online && <p className="offline-note">Noch kein Online-Server: Multiplayer geht nur zwischen Tabs in diesem Browser.</p>}
       </section>
 
       <section className="train" aria-labelledby="train-title">

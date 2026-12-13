@@ -674,6 +674,10 @@ h3,
   margin-top: 24px;
 }
 
+.actions > .btn {
+  margin-left: auto;
+}
+
 .feedback {
   padding: 14px 16px 14px 20px;
   border: 1px solid var(--line-strong);
@@ -1484,9 +1488,10 @@ h3,
 }
 
 .target-emoji .target-name {
-  font-size: 2.4rem;
+  font-size: clamp(1.7rem, 7vw, 2.4rem);
   line-height: 1.2;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 .target-solution.is-right {
@@ -1555,4 +1560,31 @@ h3,
   margin-right: 8px;
   border-radius: 50%;
   vertical-align: -1px;
+}
+
+/* Startseite: eine Zeile zum Spielen */
+.play-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.play-row .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.play-row .play-join {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.play-row .input-code {
+  width: 7.5em;
 }

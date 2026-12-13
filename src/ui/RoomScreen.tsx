@@ -185,9 +185,6 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
                   ))}
                 </ul>
               )}
-              <p className="muted">
-                {state.settings.count} Fragen, je {state.settings.seconds} Sekunden
-              </p>
             </div>
           )}
         </section>

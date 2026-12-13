@@ -218,7 +218,6 @@ export function MapView({ question, map, onDone, categoryName, live, onChecked, 
         <Feedback message={`${Math.round(km)} km daneben`} points={points} live={live} onNext={() => onDone(points)} />
       ) : (
         <div className="actions">
-          <p className="hint">{guess ? 'Passt? Dann abgeben.' : 'Tippe auf die Karte. Zoomen mit + / − oder zwei Fingern.'}</p>
           <button
             type="button"
             className="btn btn-primary"

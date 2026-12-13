@@ -74,7 +74,6 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
               {answer}
             </button>
           ))}
-          {pool.length === 0 && !checked && <p className="muted">Alle Antworten verteilt.</p>}
         </div>
 
         <ul className="match-targets">
@@ -119,9 +118,7 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
         <Feedback message={`${score.correct} von 4 richtig`} points={score.points} live={live} onNext={() => onDone(score.points)} />
       ) : (
         <div className="actions">
-          <p className="hint">
-            {selected ? `Jetzt das Ziel für «${selected}» antippen.` : 'Antwort antippen oder ziehen, dann das passende Ziel wählen.'}
-          </p>
+          {selected && <p className="hint">Wohin gehört «{selected}»?</p>}
           <button type="button" className="btn btn-primary" disabled={!isComplete(state)} onClick={() => {
               setChecked(true)
               onChecked?.(scoreMatch(question, state).points, toDetail(state.placements))

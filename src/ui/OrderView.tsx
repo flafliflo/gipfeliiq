@@ -103,7 +103,6 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
         />
       ) : (
         <div className="actions">
-          <p className="hint">Mit den Pfeilen umsortieren: oben {question.lowLabel}, unten {question.highLabel}.</p>
           <button type="button" className="btn btn-primary" onClick={() => {
               setChecked(true)
               onChecked?.(scoreOrder(items).points, detail(items))

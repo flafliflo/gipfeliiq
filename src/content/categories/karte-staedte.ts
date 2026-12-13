@@ -4,6 +4,7 @@ const category: Category = {
   id: 'karte-staedte',
   name: 'Karte: Städte & Dörfer',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'MapPin',
   match: [],
   order: [],

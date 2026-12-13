@@ -4,6 +4,7 @@ const category: Category = {
   id: 'physik-chemie',
   name: 'Physik & Chemie',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'FlaskConical',
   match: [
     {

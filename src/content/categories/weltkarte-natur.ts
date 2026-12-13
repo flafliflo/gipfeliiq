@@ -4,6 +4,7 @@ const category: Category = {
   id: 'weltkarte-natur',
   name: 'Weltkarte: Natur & Wahrzeichen',
   group: 'Welt',
+  scope: 'welt',
   icon: 'Compass',
   match: [],
   order: [],

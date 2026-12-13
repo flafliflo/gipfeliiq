@@ -4,6 +4,7 @@ const category: Category = {
   id: 'pflanzen',
   name: 'Pflanzen & Wald',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'TreePine',
   match: [
     {

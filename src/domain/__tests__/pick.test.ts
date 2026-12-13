@@ -8,9 +8,9 @@ const order = (id: string) => ({ id, prompt: 'p', lowLabel: 'a', highLabel: 'b',
 const place = (id: string) => ({ id, name: id, hint: 'h', lat: 46.5, lon: 8 })
 
 const cats: Category[] = [
-  { id: 'a', name: 'A', group: 'Schweiz', icon: 'Map', match: [match('a-m1'), match('a-m2'), match('a-m3')], order: [order('a-o1')], place: [] },
-  { id: 'b', name: 'B', group: 'Schweiz', icon: 'Map', match: [], order: [], place: [place('b-p1'), place('b-p2')] },
-  { id: 'c', name: 'C', group: 'Wissen', icon: 'Atom', match: [match('c-m1')], order: [], place: [] },
+  { id: 'a', name: 'A', group: 'Schweiz', scope: 'schweiz', icon: 'Map', match: [match('a-m1'), match('a-m2'), match('a-m3')], order: [order('a-o1')], place: [] },
+  { id: 'b', name: 'B', group: 'Schweiz', scope: 'schweiz', icon: 'Map', match: [], order: [], place: [place('b-p1'), place('b-p2')] },
+  { id: 'c', name: 'C', group: 'Wissen', scope: 'welt', icon: 'Atom', match: [match('c-m1')], order: [], place: [] },
 ]
 
 describe('pickQuestions', () => {

@@ -7,6 +7,7 @@ const category: Category = {
   id: 'kantone',
   name: 'Kantone & Hauptorte',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'Landmark',
   match: [
     {

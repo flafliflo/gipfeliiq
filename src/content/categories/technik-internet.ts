@@ -4,6 +4,7 @@ const category: Category = {
   id: 'technik-internet',
   name: 'Technik & Internet',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'Cpu',
   match: [
     {

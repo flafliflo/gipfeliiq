@@ -27,6 +27,7 @@ const category: Category = {
   id: 'kueche-schweiz',
   name: 'Schweizer Küche',
   group: 'Kultur',
+  scope: 'schweiz',
   icon: 'Utensils',
   match: [
     m(1, 'Welche Spezialität gehört zu welchem Kanton?', [

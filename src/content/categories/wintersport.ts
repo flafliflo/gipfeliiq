@@ -4,6 +4,7 @@ const category: Category = {
   id: 'wintersport',
   name: 'Wintersport',
   group: 'Sport',
+  scope: 'schweiz',
   icon: 'Snowflake',
   match: [
     {

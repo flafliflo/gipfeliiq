@@ -29,6 +29,7 @@ const category: Category = {
   id: 'alltag-schweiz',
   name: 'Schweizer Alltag',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'Flag',
   match: [
     match(1, 'Welche Nummer gehört zu welchem Notruf?', [

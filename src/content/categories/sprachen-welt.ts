@@ -32,6 +32,7 @@ const category: Category = {
   id: 'sprachen-welt',
   name: 'Sprachen der Welt',
   group: 'Sprache',
+  scope: 'welt',
   icon: 'Globe',
   match: [
     m(1, LAND, [['Brasilien', 'Portugiesisch'], ['Argentinien', 'Spanisch'], ['Ägypten', 'Arabisch'], ['Ungarn', 'Ungarisch']], 'Französisch'),

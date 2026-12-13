@@ -27,6 +27,7 @@ const category: Category = {
   id: 'braeuche-feste',
   name: 'Bräuche & Feste',
   group: 'Kultur',
+  scope: 'schweiz',
   icon: 'Tent',
   match: [
     m(1, 'Wo wird der Brauch gefeiert?', [

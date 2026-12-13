@@ -4,6 +4,7 @@ const category: Category = {
   id: 'weltgeschichte',
   name: 'Weltgeschichte',
   group: 'Geschichte',
+  scope: 'welt',
   icon: 'Globe',
   match: [
     {

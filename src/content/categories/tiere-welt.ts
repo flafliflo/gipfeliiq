@@ -4,6 +4,7 @@ const category: Category = {
   id: 'tiere-welt',
   name: 'Tiere der Welt',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'Bird',
   match: [
     {

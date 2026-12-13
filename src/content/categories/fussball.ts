@@ -4,6 +4,7 @@ const category: Category = {
   id: 'fussball',
   name: 'Fussball',
   group: 'Sport',
+  scope: 'welt',
   icon: 'Trophy',
   match: [
     {

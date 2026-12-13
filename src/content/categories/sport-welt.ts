@@ -4,6 +4,7 @@ const category: Category = {
   id: 'sport-welt',
   name: 'Sport weltweit',
   group: 'Sport',
+  scope: 'welt',
   icon: 'Volleyball',
   match: [
     {

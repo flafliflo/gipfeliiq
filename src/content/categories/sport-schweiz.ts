@@ -4,6 +4,7 @@ const category: Category = {
   id: 'sport-schweiz',
   name: 'Schweizer Sport',
   group: 'Sport',
+  scope: 'schweiz',
   icon: 'Flag',
   match: [
     {

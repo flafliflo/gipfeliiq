@@ -4,6 +4,7 @@ const category: Category = {
   id: 'paesse-tunnel',
   name: 'Pässe & Tunnel',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'TrainFront',
   match: [
     {

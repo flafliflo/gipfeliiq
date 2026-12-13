@@ -27,6 +27,7 @@ const category: Category = {
   id: 'kunst-architektur',
   name: 'Kunst & Architektur Welt',
   group: 'Kultur',
+  scope: 'welt',
   icon: 'Palette',
   match: [
     m(1, 'Wer hat das Werk geschaffen?', [

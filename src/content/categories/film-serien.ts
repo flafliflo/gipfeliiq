@@ -29,6 +29,7 @@ const category: Category = {
   id: 'film-serien',
   name: 'Filme & Serien',
   group: 'Freizeit',
+  scope: 'welt',
   icon: 'Clapperboard',
   match: [
     match(1, 'Wer führte bei welchem Film Regie?', [

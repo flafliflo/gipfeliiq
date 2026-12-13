@@ -29,6 +29,7 @@ const category: Category = {
   id: 'musik-welt',
   name: 'Musik weltweit',
   group: 'Freizeit',
+  scope: 'welt',
   icon: 'Music',
   match: [
     match(1, 'Aus welchem Land stammt die Band?', [

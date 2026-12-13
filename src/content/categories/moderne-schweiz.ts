@@ -4,6 +4,7 @@ const category: Category = {
   id: 'moderne-schweiz',
   name: 'Schweiz seit 1848',
   group: 'Geschichte',
+  scope: 'schweiz',
   icon: 'Flag',
   match: [
     {

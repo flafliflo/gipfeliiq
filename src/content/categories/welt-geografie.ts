@@ -4,6 +4,7 @@ const category: Category = {
   id: 'welt-geografie',
   name: 'Welt-Geografie',
   group: 'Welt',
+  scope: 'welt',
   icon: 'Earth',
   match: [
     {

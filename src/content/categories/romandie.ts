@@ -30,6 +30,7 @@ const category: Category = {
   id: 'romandie',
   name: 'Französisch & Romandie',
   group: 'Sprache',
+  scope: 'schweiz',
   icon: 'Wine',
   match: [
     m(1, FR, [['bonjour', 'Guten Tag'], ['merci', 'Danke'], ['s’il vous plaît', 'bitte'], ['au revoir', 'Auf Wiedersehen']], 'Entschuldigung'),

@@ -29,6 +29,7 @@ const category: Category = {
   id: 'literatur-welt',
   name: 'Weltliteratur',
   group: 'Kultur',
+  scope: 'welt',
   icon: 'Library',
   match: [
     match(1, 'Wer hat das Werk geschrieben?', [

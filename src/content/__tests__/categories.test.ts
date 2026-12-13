@@ -24,6 +24,12 @@ describe('Kategorien insgesamt', () => {
     expect(world.length).toBeGreaterThanOrEqual(2)
   })
 
+  it('hat mehr Welt- als Schweiz-Kategorien (Schweiz höchstens 45 %)', () => {
+    for (const c of categories) expect(['schweiz', 'welt'], c.id).toContain(c.scope)
+    const swiss = categories.filter((c) => c.scope === 'schweiz').length
+    expect(swiss / categories.length).toBeLessThanOrEqual(0.45)
+  })
+
   it(`hat mindestens ${MIN_CATEGORIES} Kategorien`, () => {
     expect(categories.length).toBeGreaterThanOrEqual(MIN_CATEGORIES)
   })

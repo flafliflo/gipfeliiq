@@ -36,12 +36,16 @@ export interface OrderQuestion {
 
 export type CategoryGroup = 'Schweiz' | 'Sprache' | 'Geschichte' | 'Kultur' | 'Sport' | 'Wissen' | 'Welt' | 'Freizeit'
 
+export type CategoryScope = 'schweiz' | 'welt'
+
 export interface Category {
   /** Kurz, klein, mit Bindestrich, gleich wie der Dateiname, z. B. „kantone“ */
   id: string
   /** Anzeigename, z. B. „Kantone & Hauptorte“ */
   name: string
   group: CategoryGroup
+  /** Schweiz-Thema oder Weltwissen (für den Filter Schweiz / Welt / Gemischt) */
+  scope: CategoryScope
   /** Name eines Icons aus lucide-react, z. B. „Mountain“ */
   icon: string
   match: MatchQuestion[]

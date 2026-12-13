@@ -4,6 +4,7 @@ const category: Category = {
   id: 'alte-eidgenossenschaft',
   name: 'Alte Eidgenossenschaft',
   group: 'Geschichte',
+  scope: 'schweiz',
   icon: 'Castle',
   match: [
     {

@@ -4,6 +4,7 @@ const category: Category = {
   id: 'seen-fluesse',
   name: 'Seen & Flüsse',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'Waves',
   match: [
     {

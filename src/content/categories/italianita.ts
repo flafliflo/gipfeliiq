@@ -30,6 +30,7 @@ const category: Category = {
   id: 'italianita',
   name: 'Tessin & Rätoromanisch',
   group: 'Sprache',
+  scope: 'schweiz',
   icon: 'Mountain',
   match: [
     m(1, IT, [['buongiorno', 'Guten Tag'], ['grazie', 'Danke'], ['per favore', 'bitte'], ['arrivederci', 'Auf Wiedersehen']], 'Entschuldigung'),

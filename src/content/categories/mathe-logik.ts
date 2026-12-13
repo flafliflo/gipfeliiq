@@ -4,6 +4,7 @@ const category: Category = {
   id: 'mathe-logik',
   name: 'Mathe & Logik',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'Sigma',
   match: [
     {

@@ -11,6 +11,7 @@ const category: Category = {
   id: 'flaggen-welt',
   name: 'Flaggen der Welt',
   group: 'Welt',
+  scope: 'welt',
   icon: 'Flag',
   match: [
     m(1, 'Wie sieht die Flagge des Landes aus?', [

@@ -4,6 +4,7 @@ const category: Category = {
   id: 'olympia',
   name: 'Olympische Spiele',
   group: 'Sport',
+  scope: 'welt',
   icon: 'Medal',
   match: [
     {

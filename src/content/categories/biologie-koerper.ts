@@ -4,6 +4,7 @@ const category: Category = {
   id: 'biologie-koerper',
   name: 'Biologie & Körper',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'HeartPulse',
   match: [
     {

@@ -4,6 +4,7 @@ const category: Category = {
   id: 'weltraum',
   name: 'Weltraum',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'Rocket',
   match: [
     {

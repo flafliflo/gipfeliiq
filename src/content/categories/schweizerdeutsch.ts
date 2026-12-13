@@ -15,6 +15,7 @@ const category: Category = {
   id: 'schweizerdeutsch',
   name: 'Schweizerdeutsch',
   group: 'Sprache',
+  scope: 'schweiz',
   icon: 'Languages',
   match: [
     m(1, HD, [['Chuchichäschtli', 'Küchenschrank'], ['Rüebli', 'Karotte'], ['Velo', 'Fahrrad'], ['Härdöpfel', 'Kartoffel']], 'Zwiebel'),

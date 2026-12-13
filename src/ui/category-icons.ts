@@ -37,6 +37,14 @@ import {
   Volleyball,
   Waves,
   Wine,
+  Coins,
+  Euro,
+  MapPinned,
+  Sailboat,
+  Ship,
+  Sparkles,
+  Sun,
+  Sunrise,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -83,4 +91,12 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   Volleyball,
   Waves,
   Wine,
+  Coins,
+  Euro,
+  MapPinned,
+  Sailboat,
+  Ship,
+  Sparkles,
+  Sun,
+  Sunrise,
 }

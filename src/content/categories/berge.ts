@@ -4,6 +4,7 @@ const category: Category = {
   id: 'berge',
   name: 'Berge & Gipfel',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'Mountain',
   match: [
     {

@@ -29,6 +29,7 @@ const category: Category = {
   id: 'essen-welt',
   name: 'Essen & Trinken Welt',
   group: 'Kultur',
+  scope: 'welt',
   icon: 'Utensils',
   match: [
     match(1, 'Aus welchem Land stammt das Gericht?', [

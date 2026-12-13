@@ -4,6 +4,7 @@ const category: Category = {
   id: 'weltkarte-staedte',
   name: 'Weltkarte: Städte',
   group: 'Welt',
+  scope: 'welt',
   icon: 'Plane',
   match: [],
   order: [],

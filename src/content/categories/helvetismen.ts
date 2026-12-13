@@ -15,6 +15,7 @@ const category: Category = {
   id: 'helvetismen',
   name: 'Helvetismen',
   group: 'Sprache',
+  scope: 'schweiz',
   icon: 'Flag',
   match: [
     m(1, DE, [['Trottoir', 'Gehsteig'], ['parkieren', 'parken'], ['Estrich', 'Dachboden'], ['Billett', 'Fahrkarte']], 'Keller'),

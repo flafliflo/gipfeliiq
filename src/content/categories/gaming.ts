@@ -29,6 +29,7 @@ const category: Category = {
   id: 'gaming',
   name: 'Gaming',
   group: 'Freizeit',
+  scope: 'welt',
   icon: 'Gamepad2',
   match: [
     match(1, 'In welchem Spiel oder welcher Reihe spielt die Figur mit?', [

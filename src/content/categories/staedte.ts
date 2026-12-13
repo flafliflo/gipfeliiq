@@ -4,6 +4,7 @@ const category: Category = {
   id: 'staedte',
   name: 'Städte & Gemeinden',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'Building2',
   match: [
     {

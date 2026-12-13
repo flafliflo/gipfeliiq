@@ -27,6 +27,7 @@ const category: Category = {
   id: 'wahrzeichen-welt',
   name: 'Wahrzeichen der Welt',
   group: 'Welt',
+  scope: 'welt',
   icon: 'Map',
   match: [
     m(1, 'In welcher Stadt steht das Wahrzeichen?', [

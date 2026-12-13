@@ -4,6 +4,7 @@ const category: Category = {
   id: 'karte-natur',
   name: 'Karte: Berge, Seen & Pässe',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'Mountain',
   match: [],
   order: [],

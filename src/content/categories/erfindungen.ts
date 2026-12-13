@@ -4,6 +4,7 @@ const category: Category = {
   id: 'erfindungen',
   name: 'Erfindungen & Pioniere',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'Lightbulb',
   match: [
     {

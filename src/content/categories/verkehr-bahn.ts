@@ -29,6 +29,7 @@ const category: Category = {
   id: 'verkehr-bahn',
   name: 'Verkehr & Bahn',
   group: 'Schweiz',
+  scope: 'schweiz',
   icon: 'TrainFront',
   match: [
     match(1, 'Auf welcher Strecke fährt die Bahn?', [

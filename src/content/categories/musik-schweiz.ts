@@ -27,6 +27,7 @@ const category: Category = {
   id: 'musik-schweiz',
   name: 'Musik & Volkskultur',
   group: 'Kultur',
+  scope: 'schweiz',
   icon: 'Music',
   match: [
     m(1, 'Was für ein Instrument ist das?', [

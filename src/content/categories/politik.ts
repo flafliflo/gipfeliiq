@@ -4,6 +4,7 @@ const category: Category = {
   id: 'politik',
   name: 'Politik & Staat',
   group: 'Geschichte',
+  scope: 'schweiz',
   icon: 'Scale',
   match: [
     {

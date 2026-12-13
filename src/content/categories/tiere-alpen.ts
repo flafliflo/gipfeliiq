@@ -4,6 +4,7 @@ const category: Category = {
   id: 'tiere-alpen',
   name: 'Tiere der Alpen',
   group: 'Wissen',
+  scope: 'schweiz',
   icon: 'PawPrint',
   match: [
     {

@@ -27,6 +27,7 @@ const category: Category = {
   id: 'literatur-kunst-schweiz',
   name: 'Schweizer Literatur & Kunst',
   group: 'Kultur',
+  scope: 'schweiz',
   icon: 'BookOpen',
   match: [
     m(1, 'Welches Werk stammt von welcher Autorin oder welchem Autor?', [

@@ -4,6 +4,7 @@ const category: Category = {
   id: 'laender-hauptstaedte',
   name: 'Länder & Hauptstädte',
   group: 'Welt',
+  scope: 'welt',
   icon: 'Flag',
   match: [
     {

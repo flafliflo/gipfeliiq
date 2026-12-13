@@ -29,6 +29,7 @@ const category: Category = {
   id: 'marken-welt',
   name: 'Marken & Firmen der Welt',
   group: 'Wissen',
+  scope: 'welt',
   icon: 'Briefcase',
   match: [
     match(1, 'Aus welchem Land stammt die Marke?', [

@@ -846,8 +846,49 @@ h3,
 .map-land {
   fill: #1d2f50;
   stroke: #8fb3d9;
-  stroke-width: 2.5;
+  stroke-width: 1.5;
   stroke-linejoin: round;
+}
+
+/* Linien bleiben beim Zoomen gleich dick */
+.map path,
+.map line,
+.map circle {
+  vector-effect: non-scaling-stroke;
+}
+
+.map-border {
+  fill: none;
+  stroke: #8fb3d9;
+  stroke-opacity: 0.45;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.map-frame {
+  position: relative;
+}
+
+.map-zoom {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-zoom .icon-btn {
+  background: rgb(11 20 36 / 0.85);
+}
+
+.map-static {
+  cursor: default;
+}
+
+.map-pin {
+  stroke: var(--night);
+  stroke-width: 2;
 }
 
 .map-lake {
@@ -858,25 +899,25 @@ h3,
 
 .map-cursor line {
   stroke: var(--snow);
-  stroke-width: 3;
+  stroke-width: 2;
 }
 
 .map-guess {
   fill: var(--gold);
   stroke: var(--night);
-  stroke-width: 4;
+  stroke-width: 2;
 }
 
 .map-solution {
   fill: var(--right);
   stroke: var(--night);
-  stroke-width: 4;
+  stroke-width: 2;
 }
 
 .map-distance {
   stroke: var(--snow);
-  stroke-width: 3;
-  stroke-dasharray: 10 8;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
 }
 
 /* ---------- Reihenfolge ---------- */
@@ -1423,4 +1464,95 @@ h3,
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------- Bildfragen ---------- */
+.country-shape path {
+  fill: var(--glacier);
+  fill-opacity: 0.18;
+  stroke: var(--glacier);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.target-country .target-name,
+.target-emoji .target-name {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+}
+
+.target-emoji .target-name {
+  font-size: 2.4rem;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+.target-solution.is-right {
+  color: var(--right);
+}
+
+/* ---------- Antworten aller Spieler ---------- */
+.answer-board {
+  display: grid;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.answer-board table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.answer-board th,
+.answer-board td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.answer-board thead th {
+  color: var(--mist);
+  font-weight: 600;
+}
+
+.answer-board td.is-right {
+  color: var(--right);
+}
+
+.answer-board td.is-wrong {
+  color: var(--wrong);
+}
+
+.answer-solution {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.mark-right,
+.mark-wrong {
+  vertical-align: -3px;
+  margin-left: 6px;
+}
+
+.answer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--mist);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: -1px;
 }

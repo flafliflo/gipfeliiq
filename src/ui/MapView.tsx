@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { GameMap } from '../content/maps'
 import type { PlaceQuestion } from '../content/types'
 import { distanceKm, pointsForDistance, type Point } from '../domain/geo'
@@ -62,10 +62,25 @@ export function MapView({ question, map, onDone, categoryName, live, onChecked, 
     setView((v) => zoomView(v, factor, at, width, height))
   }
 
-  function onWheel(e: WheelEvent<SVGSVGElement>) {
-    const at = fromClient(e.clientX, e.clientY)
-    if (at) zoomBy(e.deltaY < 0 ? 1.25 : 1 / 1.25, at)
-  }
+  // Mausrad zoomt zur Mausposition. Eigener Listener (nicht passiv), damit die Seite nicht mitscrollt.
+  const viewRef = useRef(view)
+  useEffect(() => {
+    viewRef.current = view
+  }, [view])
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    function onWheel(e: globalThis.WheelEvent) {
+      const rect = svg!.getBoundingClientRect()
+      if (rect.width === 0) return
+      e.preventDefault()
+      const at = toMapPoint(viewRef.current, (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height)
+      const factor = e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP
+      setView((v) => zoomView(v, factor, at, width, height))
+    }
+    svg.addEventListener('wheel', onWheel, { passive: false })
+    return () => svg.removeEventListener('wheel', onWheel)
+  }, [width, height])
 
   function onPointerDown(e: PointerEvent<SVGSVGElement>) {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -166,7 +181,6 @@ export function MapView({ question, map, onDone, categoryName, live, onChecked, 
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
-          onWheel={onWheel}
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

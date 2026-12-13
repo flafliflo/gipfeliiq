@@ -102,6 +102,9 @@ docs/           Analyse, Design-Spezifikation, Entscheide (ADR)
   direkt von Wikimedia geladen (dabei sieht Wikimedia die IP-Adresse der Spielenden). Unter jedem Foto stehen
   Urheber und Lizenz, der Link zur Quelle erscheint nach dem Prüfen (der Dateiname verrät oft die Lösung).
   Nach jedem Lauf alle Fotos ansehen: Hauptbilder sind manchmal Zeichnungen oder Pläne.
+- **Startseite:** Neue Besucher sehen zuerst eine Startseite (`src/ui/Landing.tsx`): Bergkamm mit aufgehender Sonne,
+  ein Beispiel, das die Fragetypen selbst vorspielt, Kategorien-Laufband und Zahlen. Mit Einladungslink geht es
+  direkt zur Anmeldung. Bei «Bewegung reduzieren» im System stehen alle Animationen still.
 - **Ladeseite:** steht direkt in `index.html` (Logo, Bergkamm), damit sie sofort erscheint, solange das Spiel lädt.
 
 ## Gestaltung: Alpennacht

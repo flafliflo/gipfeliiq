@@ -1,9 +1,9 @@
 # gipfeliIQ
 
 Das Wissensspiel aus der Schweiz im Browser: allein trainieren oder mit Freunden live in einem Raum spielen.
-59 Kategorien mit je rund 30 Fragen: etwa 40 % zur Schweiz, der Rest Weltwissen
+62 Kategorien mit je rund 30 Fragen: etwa 40 % zur Schweiz, der Rest Weltwissen
 (Kontinente, Flaggen, Geschichte, Wissenschaft, Sport, Musik, Film, Mythen, Währungen …). Schweizer Schreibweise.
-Mit Bildfragen: Länder-Umrisse erkennen und Emoji-Rätsel lösen.
+Mit Bildfragen: Wahrzeichen, Schweizer Orte und Tiere auf Fotos erkennen, Länder-Umrisse und Emoji-Rätsel.
 
 **Spielen:** https://flafliflo.github.io/gipfeliiq/
 
@@ -96,8 +96,13 @@ docs/           Analyse, Design-Spezifikation, Entscheide (ADR)
   `src/content/world.ts` umgewandelt. So braucht das Spiel zur Laufzeit keine Kartenbibliothek.
   Die Länder-Umrisse für Bildfragen kommen aus derselben Quelle (`node scripts/build-shapes.mjs`).
   Länder mit umstrittenen Grenzen in den Daten sind bei den Umrissen bewusst weggelassen.
-- **Keine fremden Bilder:** Fotos und Memes sind meist urheberrechtlich geschützt. Darum bestehen
-  die Bildfragen aus gemeinfreien Umrissen und Emojis.
+- **Fotos nur mit freier Lizenz:** Die Fotos stammen von Wikimedia Commons (CC0, gemeinfrei, CC BY, CC BY-SA).
+  `node scripts/build-photos.mjs` nimmt das Hauptbild des deutschen Wikipedia-Artikels, prüft die Lizenz und
+  schreibt Urheber und Lizenz nach `src/content/photos.ts`. Die Bilder liegen nicht im Repo, sondern werden
+  direkt von Wikimedia geladen (dabei sieht Wikimedia die IP-Adresse der Spielenden). Unter jedem Foto stehen
+  Urheber und Lizenz, der Link zur Quelle erscheint nach dem Prüfen (der Dateiname verrät oft die Lösung).
+  Nach jedem Lauf alle Fotos ansehen: Hauptbilder sind manchmal Zeichnungen oder Pläne.
+- **Ladeseite:** steht direkt in `index.html` (Logo, Bergkamm), damit sie sofort erscheint, solange das Spiel lädt.
 
 ## Gestaltung: Alpennacht
 

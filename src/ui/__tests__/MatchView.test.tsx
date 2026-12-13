@@ -81,8 +81,22 @@ describe('MatchView live (Multiplayer)', () => {
       await user.click(screen.getByRole('button', { name: `Ziel ${pair.target}, leer` }))
     }
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
-    expect(onChecked).toHaveBeenCalledWith(100)
+    expect(onChecked).toHaveBeenCalledWith(100, expect.objectContaining({ kind: 'match' }))
     expect(screen.queryByRole('button', { name: 'Weiter' })).not.toBeInTheDocument()
     expect(screen.getByText('Warte auf die anderen …')).toBeInTheDocument()
+  })
+
+  it('meldet Zwischenstände und beim Prüfen die Zuordnung mit', async () => {
+    const user = userEvent.setup()
+    const onDraft = vi.fn()
+    const onChecked = vi.fn()
+    render(<MatchView categoryName="T" question={matchFixture} rng={createRng(1)} onDone={vi.fn()} live onDraft={onDraft} onChecked={onChecked} />)
+    for (const { target, answer } of matchFixture.pairs) {
+      await user.click(screen.getByRole('button', { name: `Antwort ${answer}` }))
+      await user.click(screen.getByRole('button', { name: `Ziel ${target}, leer` }))
+    }
+    expect(onDraft).toHaveBeenLastCalledWith({ kind: 'match', assignment: expect.objectContaining({ Graubünden: 'Chur' }) })
+    await user.click(screen.getByRole('button', { name: 'Prüfen' }))
+    expect(onChecked).toHaveBeenCalledWith(100, { kind: 'match', assignment: expect.objectContaining({ Graubünden: 'Chur' }) })
   })
 })

@@ -3,6 +3,12 @@
 import type { QuestionKind } from '../content/types'
 import type { Rng } from './random'
 
+/** Was ein Spieler geantwortet hat; alle sehen es in der Auflösung. */
+export type AnswerDetail =
+  | { kind: 'match'; assignment: Record<string, string> }
+  | { kind: 'order'; order: string[] }
+  | { kind: 'place'; lat: number; lon: number }
+
 export interface Player {
   id: string
   name: string
@@ -13,6 +19,8 @@ export interface RoomPlayer extends Player {
   score: number
   /** Punkte der aktuellen Frage; null = noch nicht geantwortet */
   lastPoints: number | null
+  /** Antwort zur aktuellen Frage (falls mitgeschickt) */
+  lastAnswer: AnswerDetail | null
   connected: boolean
 }
 
@@ -26,6 +34,8 @@ export interface RoomSettings {
   categoryIds: string[]
   count: number
   seconds: number
+  /** together: alle beantworten jede Frage; turns: reihum, die anderen schauen zu */
+  mode?: 'together' | 'turns'
 }
 
 export type Phase = 'lobby' | 'question' | 'reveal' | 'finished'
@@ -40,6 +50,8 @@ export interface RoomState {
   index: number
   /** Zeitpunkt (ms), an dem die aktuelle Frage endet */
   deadline: number | null
+  /** Im Modus „abwechselnd“: wer die aktuelle Frage beantwortet */
+  turnPlayerId: string | null
   /** Steigt bei jeder Änderung, damit Mitspieler alte Nachrichten verwerfen können */
   version: number
 }
@@ -49,7 +61,7 @@ export type RoomEvent =
   | { type: 'leave'; playerId: string }
   | { type: 'settings'; settings: RoomSettings }
   | { type: 'start'; questions: QuestionRef[]; now: number }
-  | { type: 'answer'; playerId: string; index: number; points: number }
+  | { type: 'answer'; playerId: string; index: number; points: number; detail?: AnswerDetail }
   | { type: 'reveal' }
   | { type: 'next'; now: number }
 
@@ -59,7 +71,17 @@ export function createRoomCode(rng: Rng): string {
   return Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(rng() * CODE_LETTERS.length)]).join('')
 }
 
-const newPlayer = (p: Player): RoomPlayer => ({ ...p, score: 0, lastPoints: null, connected: true })
+const newPlayer = (p: Player): RoomPlayer => ({ ...p, score: 0, lastPoints: null, lastAnswer: null, connected: true })
+
+const isTurns = (state: RoomState) => state.settings.mode === 'turns'
+
+/** Reihum: Spieler in Beitrittsreihenfolge, nicht verbundene werden übersprungen. */
+function turnPlayerFor(players: RoomPlayer[], index: number): string | null {
+  const active = players.filter((p) => p.connected)
+  return active.length === 0 ? null : active[index % active.length].id
+}
+
+const clearAnswers = (players: RoomPlayer[]) => players.map((p) => ({ ...p, lastPoints: null, lastAnswer: null }))
 
 export function createRoom(code: string, host: Player, settings: RoomSettings): RoomState {
   return {
@@ -71,11 +93,17 @@ export function createRoom(code: string, host: Player, settings: RoomSettings): 
     questions: [],
     index: 0,
     deadline: null,
+    turnPlayerId: null,
     version: 1,
   }
 }
 
-function allAnswered(players: RoomPlayer[]): boolean {
+/** Frage fertig? Gemeinsam: alle verbundenen haben geantwortet. Abwechselnd: der Spieler, der dran ist. */
+function questionDone(state: RoomState, players: RoomPlayer[]): boolean {
+  if (isTurns(state)) {
+    const turn = players.find((p) => p.id === state.turnPlayerId)
+    return !turn || !turn.connected || turn.lastPoints !== null
+  }
   return players.every((p) => !p.connected || p.lastPoints !== null)
 }
 
@@ -95,46 +123,58 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       if (!state.players.some((p) => p.id === event.playerId && p.connected)) return null
       const players = state.players.map((p) => (p.id === event.playerId ? { ...p, connected: false } : p))
       const next = { ...state, players }
-      return state.phase === 'question' && allAnswered(players) ? { ...next, phase: 'reveal' } : next
+      return state.phase === 'question' && questionDone(state, players) ? { ...next, phase: 'reveal' } : next
     }
     case 'settings':
       return state.phase === 'lobby' ? { ...state, settings: event.settings } : null
-    case 'start':
+    case 'start': {
       if (state.phase !== 'lobby' && state.phase !== 'finished') return null
+      const players = clearAnswers(state.players).map((p) => ({ ...p, score: 0 }))
       return {
         ...state,
         phase: 'question',
         questions: event.questions,
         index: 0,
         deadline: event.now + state.settings.seconds * 1000,
-        players: state.players.map((p) => ({ ...p, score: 0, lastPoints: null })),
+        turnPlayerId: isTurns(state) ? turnPlayerFor(players, 0) : null,
+        players,
       }
+    }
     case 'answer': {
       if (state.phase !== 'question' || event.index !== state.index) return null
       const player = state.players.find((p) => p.id === event.playerId)
       if (!player || player.lastPoints !== null) return null
+      if (isTurns(state) && event.playerId !== state.turnPlayerId) return null
       const points = Math.max(0, Math.min(100, Math.round(event.points)))
       const players = state.players.map((p) =>
-        p.id === event.playerId ? { ...p, lastPoints: points, score: p.score + points } : p,
+        p.id === event.playerId
+          ? { ...p, lastPoints: points, lastAnswer: event.detail ?? null, score: p.score + points }
+          : p,
       )
-      return { ...state, players, phase: allAnswered(players) ? 'reveal' : 'question' }
+      return { ...state, players, phase: questionDone(state, players) ? 'reveal' : 'question' }
     }
     case 'reveal':
       if (state.phase !== 'question') return null
       return {
         ...state,
         phase: 'reveal',
-        players: state.players.map((p) => ({ ...p, lastPoints: p.lastPoints ?? 0 })),
+        // Abwechselnd: nur wer dran war, bekommt eine Wertung (ggf. 0)
+        players: state.players.map((p) =>
+          isTurns(state) && p.id !== state.turnPlayerId ? p : { ...p, lastPoints: p.lastPoints ?? 0 },
+        ),
       }
     case 'next': {
       if (state.phase !== 'reveal') return null
       if (state.index + 1 >= state.questions.length) return { ...state, phase: 'finished', deadline: null }
+      const index = state.index + 1
+      const players = clearAnswers(state.players)
       return {
         ...state,
         phase: 'question',
-        index: state.index + 1,
+        index,
         deadline: event.now + state.settings.seconds * 1000,
-        players: state.players.map((p) => ({ ...p, lastPoints: null })),
+        turnPlayerId: isTurns(state) ? turnPlayerFor(players, index) : null,
+        players,
       }
     }
   }

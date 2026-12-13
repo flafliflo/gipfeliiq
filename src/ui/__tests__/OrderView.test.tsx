@@ -52,4 +52,16 @@ describe('OrderView Lösung', () => {
     if (rigiPlace) expect(rigiPlace).toBeInTheDocument()
     expect(screen.getAllByText(/gehört auf Platz \d/)).toHaveLength(wrong.length)
   })
+
+  it('meldet die Reihenfolge als Zwischenstand und beim Prüfen', async () => {
+    const user = userEvent.setup()
+    const onDraft = vi.fn()
+    const onChecked = vi.fn()
+    render(<OrderView categoryName="T" question={orderFixture} rng={createRng(2)} onDone={vi.fn()} live onDraft={onDraft} onChecked={onChecked} />)
+    const before = labels()
+    await user.click(screen.getByRole('button', { name: `${before[1]} nach oben` }))
+    expect(onDraft).toHaveBeenLastCalledWith({ kind: 'order', order: labels() })
+    await user.click(screen.getByRole('button', { name: 'Prüfen' }))
+    expect(onChecked).toHaveBeenCalledWith(expect.any(Number), { kind: 'order', order: labels() })
+  })
 })

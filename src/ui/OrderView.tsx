@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { OrderQuestion } from '../content/types'
 import { createOrder, moveItem, scoreOrder } from '../domain/ordering'
 import type { Rng } from '../domain/random'
+import type { AnswerDetail } from '../domain/room'
 import { Feedback } from './Feedback'
 import { formatValue } from './format'
 
@@ -13,13 +14,22 @@ interface Props {
   categoryName: string
   /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
   live?: boolean
-  onChecked?: (points: number) => void
+  onChecked?: (points: number, detail: AnswerDetail) => void
+  /** Zwischenstand bei jeder Änderung (Zuschauer im Modus „abwechselnd“) */
+  onDraft?: (detail: AnswerDetail) => void
 }
 
-export function OrderView({ question, rng, onDone, categoryName, live, onChecked }: Props) {
+export function OrderView({ question, rng, onDone, categoryName, live, onChecked, onDraft }: Props) {
   const initial = useMemo(() => createOrder(question, rng), [question, rng])
   const [items, setItems] = useState(initial)
   const [checked, setChecked] = useState(false)
+  const detail = (list: typeof items): AnswerDetail => ({ kind: 'order', order: list.map((i) => i.label) })
+
+  function move(index: number, by: -1 | 1) {
+    const next = moveItem(items, index, by)
+    setItems(next)
+    onDraft?.(detail(next))
+  }
   const score = checked ? scoreOrder(items) : null
   // Richtiger Platz (1-basiert) pro Eintrag, für die Lösung nach dem Prüfen
   const rank = new Map([...items].sort((a, b) => a.value - b.value).map((item, i) => [item.label, i + 1]))
@@ -63,7 +73,7 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
                       className="icon-btn"
                       aria-label={`${item.label} nach oben`}
                       disabled={index === 0}
-                      onClick={() => setItems((list) => moveItem(list, index, -1))}
+                      onClick={() => move(index, -1)}
                     >
                       <ArrowUp aria-hidden size={20} />
                     </button>
@@ -72,7 +82,7 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
                       className="icon-btn"
                       aria-label={`${item.label} nach unten`}
                       disabled={index === items.length - 1}
-                      onClick={() => setItems((list) => moveItem(list, index, 1))}
+                      onClick={() => move(index, 1)}
                     >
                       <ArrowDown aria-hidden size={20} />
                     </button>
@@ -96,7 +106,7 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
           <p className="hint">Mit den Pfeilen umsortieren: oben {question.lowLabel}, unten {question.highLabel}.</p>
           <button type="button" className="btn btn-primary" onClick={() => {
               setChecked(true)
-              onChecked?.(scoreOrder(items).points)
+              onChecked?.(scoreOrder(items).points, detail(items))
             }}>
             Prüfen
           </button>

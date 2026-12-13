@@ -120,3 +120,57 @@ describe('ranking', () => {
     expect(ranking(s).map((p) => p.name)).toEqual(['Ben', 'Aaron', 'Anna'])
   })
 })
+
+describe('Antworten sichtbar machen', () => {
+  it('speichert die Antwort jedes Spielers, damit alle sie in der Auflösung sehen', () => {
+    const detail = { kind: 'place' as const, lat: 46.9, lon: 7.4 }
+    let s = roomReducer(started(), { type: 'answer', playerId: 'a', index: 0, points: 80, detail })
+    expect(s.players.find((p) => p.id === 'a')?.lastAnswer).toEqual(detail)
+    s = roomReducer(s, { type: 'answer', playerId: 'b', index: 0, points: 20 })
+    expect(s.phase).toBe('reveal')
+    s = roomReducer(s, { type: 'next', now: 2000 })
+    expect(s.players.every((p) => p.lastAnswer === null)).toBe(true)
+  })
+})
+
+describe('Modus abwechselnd', () => {
+  function turns(): RoomState {
+    let s = createRoom('ABCD', anna, { ...settings, mode: 'turns' })
+    s = roomReducer(s, { type: 'join', player: ben })
+    return roomReducer(s, { type: 'start', questions, now: 1000 })
+  }
+
+  it('gibt jede Frage reihum einem Spieler', () => {
+    let s = turns()
+    expect(s.turnPlayerId).toBe('a')
+    s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 50 })
+    s = roomReducer(s, { type: 'next', now: 2000 })
+    expect(s.turnPlayerId).toBe('b')
+  })
+
+  it('wertet nur die Antwort des Spielers, der dran ist, und löst danach sofort auf', () => {
+    let s = turns()
+    s = roomReducer(s, { type: 'answer', playerId: 'b', index: 0, points: 100 })
+    expect(s.players.find((p) => p.id === 'b')?.score).toBe(0)
+    s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 75 })
+    expect(s.phase).toBe('reveal')
+    expect(s.players.find((p) => p.id === 'a')?.score).toBe(75)
+    // Zuschauer bekommen keine 0, sondern gar keine Wertung
+    s = roomReducer(s, { type: 'reveal' })
+    expect(s.players.find((p) => p.id === 'b')?.lastPoints).toBeNull()
+  })
+
+  it('überspringt Spieler, die nicht mehr verbunden sind', () => {
+    let s = turns()
+    s = roomReducer(s, { type: 'leave', playerId: 'b' })
+    s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 10 })
+    s = roomReducer(s, { type: 'next', now: 2000 })
+    expect(s.turnPlayerId).toBe('a')
+  })
+
+  it('löst auf, wenn der Spieler, der dran ist, den Raum verlässt', () => {
+    let s = turns()
+    s = roomReducer(s, { type: 'leave', playerId: 'a' })
+    expect(s.phase).toBe('reveal')
+  })
+})

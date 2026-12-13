@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { MatchQuestion } from '../content/types'
 import { clearTarget, correctAnswer, createMatch, isComplete, place, scoreMatch, unplacedAnswers } from '../domain/matching'
 import type { Rng } from '../domain/random'
+import type { AnswerDetail } from '../domain/room'
 import { Feedback } from './Feedback'
 
 interface Props {
@@ -12,10 +13,17 @@ interface Props {
   categoryName: string
   /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
   live?: boolean
-  onChecked?: (points: number) => void
+  onChecked?: (points: number, detail: AnswerDetail) => void
+  /** Zwischenstand bei jeder Änderung (Zuschauer im Modus „abwechselnd“) */
+  onDraft?: (detail: AnswerDetail) => void
 }
 
-export function MatchView({ question, rng, onDone, categoryName, live, onChecked }: Props) {
+const toDetail = (placements: Record<string, string | null>): AnswerDetail => ({
+  kind: 'match',
+  assignment: Object.fromEntries(Object.entries(placements).filter((e): e is [string, string] => Boolean(e[1]))),
+})
+
+export function MatchView({ question, rng, onDone, categoryName, live, onChecked, onDraft }: Props) {
   // Mischen nur einmal pro Frage
   const initial = useMemo(() => createMatch(question, rng), [question, rng])
   const [state, setState] = useState(initial)
@@ -23,15 +31,20 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
   const [checked, setChecked] = useState(false)
   const score = checked ? scoreMatch(question, state) : null
 
+  function update(next: typeof state) {
+    setState(next)
+    onDraft?.(toDetail(next.placements))
+  }
+
   function drop(answer: string, target: string) {
-    setState((s) => place(s, answer, target))
+    update(place(state, answer, target))
     setSelected(null)
   }
 
   function onTarget(target: string) {
     if (checked) return
     if (selected) drop(selected, target)
-    else if (state.placements[target]) setState((s) => clearTarget(s, target))
+    else if (state.placements[target]) update(clearTarget(state, target))
   }
 
   const pool = unplacedAnswers(state)
@@ -104,7 +117,7 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
           </p>
           <button type="button" className="btn btn-primary" disabled={!isComplete(state)} onClick={() => {
               setChecked(true)
-              onChecked?.(scoreMatch(question, state).points)
+              onChecked?.(scoreMatch(question, state).points, toDetail(state.placements))
             }}>
             Prüfen
           </button>

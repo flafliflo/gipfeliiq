@@ -1,6 +1,6 @@
 // Verbindet einen Raum-Zustand mit einem Transport.
 // Host: wendet Ereignisse an (roomReducer) und verteilt den Zustand. Gast: zeigt den Zustand und meldet Antworten.
-import { createRoom, roomReducer, type Player, type QuestionRef, type RoomEvent, type RoomSettings, type RoomState } from '../domain/room'
+import { createRoom, roomReducer, type AnswerDetail, type Player, type QuestionRef, type RoomEvent, type RoomSettings, type RoomState } from '../domain/room'
 import type { RoomConnection, RoomMessage, RoomTransport } from './transport'
 
 interface BaseOptions {
@@ -12,9 +12,16 @@ interface BaseOptions {
 
 type Listener = () => void
 
+export interface Draft {
+  playerId: string
+  index: number
+  detail: AnswerDetail
+}
+
 export class RoomSession {
   state: RoomState | null = null
   present: Player[] = []
+  private latestDraft: Draft | null = null
   readonly isHost: boolean
   readonly me: Player
   readonly code: string
@@ -75,8 +82,19 @@ export class RoomSession {
     this.dispatch({ type: 'next', now: this.now() })
   }
 
-  answer(index: number, points: number) {
-    const event = { type: 'answer' as const, playerId: this.me.id, index, points }
+  /** Zwischenstand der aktuellen Frage (nur gültig, solange diese Frage läuft) */
+  get draft(): Draft | null {
+    const d = this.latestDraft
+    return d && this.state?.phase === 'question' && d.index === this.state.index ? d : null
+  }
+
+  sendDraft(index: number, detail: AnswerDetail) {
+    this.latestDraft = { playerId: this.me.id, index, detail }
+    this.send({ type: 'draft', ...this.latestDraft })
+  }
+
+  answer(index: number, points: number, detail?: AnswerDetail) {
+    const event = { type: 'answer' as const, playerId: this.me.id, index, points, detail }
     if (this.isHost) this.dispatch(event)
     else this.send(event)
   }
@@ -120,6 +138,11 @@ export class RoomSession {
   private onMessage(message: RoomMessage) {
     if (message.type === 'answer') {
       if (this.isHost) this.dispatch(message)
+      return
+    }
+    if (message.type === 'draft') {
+      this.latestDraft = { playerId: message.playerId, index: message.index, detail: message.detail }
+      this.notify()
       return
     }
     if (this.isHost || message.state.code !== this.code) return

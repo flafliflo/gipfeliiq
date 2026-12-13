@@ -1,5 +1,6 @@
 import type { ResolvedQuestion } from '../domain/pick'
 import type { Rng } from '../domain/random'
+import type { AnswerDetail } from '../domain/room'
 import { mapFor, type GameMaps } from '../content/maps'
 import { MapView } from './MapView'
 import { MatchView } from './MatchView'
@@ -11,12 +12,13 @@ interface Props {
   maps: GameMaps
   onDone: (points: number) => void
   live?: boolean
-  onChecked?: (points: number) => void
+  onChecked?: (points: number, detail: AnswerDetail) => void
+  onDraft?: (detail: AnswerDetail) => void
 }
 
 /** Zeigt eine Frage im passenden Modus. */
-export function QuestionView({ resolved, rng, maps, onDone, live, onChecked }: Props) {
-  const common = { categoryName: resolved.category.name, onDone, live, onChecked }
+export function QuestionView({ resolved, rng, maps, onDone, live, onChecked, onDraft }: Props) {
+  const common = { categoryName: resolved.category.name, onDone, live, onChecked, onDraft }
   switch (resolved.kind) {
     case 'match':
       return <MatchView question={resolved.question} rng={rng} {...common} />

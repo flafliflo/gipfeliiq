@@ -108,3 +108,35 @@ describe('RoomSession mit synchronem Transport', () => {
     expect(() => RoomSession.host({ transport: syncTransport, me: anna, code: 'ABCD', settings })).not.toThrow()
   })
 })
+
+describe('RoomSession: Antworten und Zuschauen', () => {
+  it('schickt die Antwort eines Gasts mit, sodass alle sie sehen', async () => {
+    const { host, guest } = setup()
+    await flush()
+    host.start(questions)
+    await flush()
+    guest.answer(0, 40, { kind: 'order', order: ['A', 'B'] })
+    await flush()
+    expect(host.state?.players.find((p) => p.id === 'b')?.lastAnswer).toEqual({ kind: 'order', order: ['A', 'B'] })
+    expect(guest.state?.players.find((p) => p.id === 'b')?.lastAnswer).toEqual({ kind: 'order', order: ['A', 'B'] })
+  })
+
+  it('zeigt Zuschauern den Zwischenstand des Spielers, der gerade dran ist', async () => {
+    const hub = createMemoryHub()
+    const host = RoomSession.host({ transport: hub.transport(), me: anna, code: 'ABCD', settings: { ...settings, mode: 'turns' } })
+    const guest = RoomSession.guest({ transport: hub.transport(), me: ben, code: 'ABCD' })
+    await flush()
+    host.start(questions)
+    await flush()
+    const draft = { kind: 'place' as const, lat: 46, lon: 7 }
+    host.sendDraft(0, draft)
+    await flush()
+    expect(guest.draft).toEqual({ playerId: 'a', index: 0, detail: draft })
+    // Nach der nächsten Frage gilt der alte Zwischenstand nicht mehr
+    host.answer(0, 10)
+    await flush()
+    host.next()
+    await flush()
+    expect(guest.draft).toBeNull()
+  })
+})

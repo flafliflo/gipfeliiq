@@ -2,9 +2,10 @@ import { Check, Copy, Crown, LogOut } from 'lucide-react'
 import { useEffect, useReducer, useState } from 'react'
 import type { Category } from '../content/types'
 import { pickQuestions, resolveQuestion } from '../domain/pick'
-import type { Rng } from '../domain/random'
+import { createRng, seedFrom, type Rng } from '../domain/random'
 import { ranking } from '../domain/room'
 import type { RoomSession } from '../multiplayer/session'
+import { AnswerBoard } from './AnswerBoard'
 import { Avatar } from './Avatar'
 import { CategoryIcon } from './CategoryIcon'
 import { CategoryPicker } from './CategoryPicker'
@@ -22,8 +23,12 @@ interface Props {
   onLeave: () => void
 }
 
-const COUNTS = [5, 10, 15, 20]
-const SECONDS = [20, 30, 45, 60]
+const MODES = [
+  { value: 'together', label: 'Alle gleichzeitig' },
+  { value: 'turns', label: 'Abwechselnd' },
+] as const
+const COUNTS = [5, 10, 15, 20].map((n) => ({ value: n, label: String(n) }))
+const SECONDS = [20, 30, 45, 60].map((n) => ({ value: n, label: String(n) }))
 const NOT_FOUND_AFTER_MS = 8000
 
 /** Hört auf Änderungen der Sitzung und rendert neu. */
@@ -129,6 +134,12 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
                 onChange={(categoryIds) => session.updateSettings({ ...state.settings, categoryIds })}
               />
               <Segmented
+                label="Spielart"
+                options={MODES}
+                value={state.settings.mode ?? 'together'}
+                onChange={(mode) => session.updateSettings({ ...state.settings, mode })}
+              />
+              <Segmented
                 label="Anzahl Fragen"
                 options={COUNTS}
                 value={state.settings.count}
@@ -175,6 +186,8 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
 
   const ref = state.questions[state.index]
   const resolved = ref ? resolveQuestion(categories, ref) : null
+  // Gleicher Seed für alle im Raum: alle sehen die Antworten in derselben Reihenfolge
+  const questionRng = createRng(seedFrom(`${state.code}:${state.index}:${ref?.id ?? ''}`))
   const progress = (
     <div className="game-progress">
       <span>
@@ -187,6 +200,10 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
   if (state.phase === 'question') {
     const answered = state.players.filter((p) => p.connected && p.lastPoints !== null).length
     const connected = state.players.filter((p) => p.connected).length
+    const turns = state.settings.mode === 'turns'
+    const turnPlayer = turns ? state.players.find((p) => p.id === state.turnPlayerId) : undefined
+    const myTurn = !turns || state.turnPlayerId === me.id
+    const draft = session.draft
     return (
       <main className="room">
         {header}
@@ -195,17 +212,32 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
           {progress}
           {state.deadline && <Timer deadline={state.deadline} total={state.settings.seconds} />}
           <p className="muted live-answered">
-            {answered} von {connected} haben geantwortet
+            {turns ? (myTurn ? 'Du bist dran' : `${turnPlayer?.name ?? 'Jemand'} ist dran`) : `${answered} von ${connected} haben geantwortet`}
           </p>
         </div>
-        {resolved ? (
+        {resolved && !myTurn ? (
+          <section className="question" aria-labelledby="q-title">
+            <p className="question-category">{resolved.category.name}</p>
+            <h2 id="q-title" className="question-title">
+              {questionTitle(resolved)}
+            </h2>
+            {turnPlayer && (
+              <AnswerBoard
+                resolved={resolved}
+                maps={maps}
+                entries={[{ player: turnPlayer, detail: draft?.playerId === turnPlayer.id ? draft.detail : null }]}
+              />
+            )}
+          </section>
+        ) : resolved ? (
           <QuestionView
             key={`${state.index}-${ref.id}`}
             resolved={resolved}
-            rng={rng}
+            rng={questionRng}
             maps={maps}
             live
-            onChecked={(points) => session.answer(state.index, points)}
+            onDraft={turns ? (detail) => session.sendDraft(state.index, detail) : undefined}
+            onChecked={(points, detail) => session.answer(state.index, points, detail)}
             onDone={() => {}}
           />
         ) : (
@@ -227,7 +259,20 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
           <h1 id="reveal-title" className="section-title">
             Zwischenstand
           </h1>
-          {mine && <p className="reveal-mine">Du: +{mine.lastPoints ?? 0} Punkte</p>}
+          {mine && mine.lastPoints !== null && <p className="reveal-mine">Du: +{mine.lastPoints} Punkte</p>}
+          {resolved && (
+            <>
+              <h2 className="question-title">{questionTitle(resolved)}</h2>
+              <AnswerBoard
+                resolved={resolved}
+                maps={maps}
+                showSolution
+                entries={state.players
+                  .filter((p) => p.lastPoints !== null)
+                  .map((p) => ({ player: p, detail: p.lastAnswer }))}
+              />
+            </>
+          )}
           <Scoreboard state={state} meId={me.id} />
           {session.isHost ? (
             <button type="button" className="btn btn-gold btn-large" onClick={() => session.next()} autoFocus>
@@ -280,30 +325,35 @@ export function RoomScreen({ session, categories, maps, rng, onLeave }: Props) {
   )
 }
 
-function Segmented({
+function Segmented<T extends string | number>({
   label,
   options,
   value,
   onChange,
 }: {
   label: string
-  options: number[]
-  value: number
-  onChange: (v: number) => void
+  options: readonly { value: T; label: string }[]
+  value: T
+  onChange: (v: T) => void
 }) {
   return (
     <fieldset className="segmented">
       <legend className="field-label">{label}</legend>
       <div className="segmented-row">
         {options.map((o) => (
-          <label key={o} className={`segment${o === value ? ' is-on' : ''}`}>
-            <input type="radio" name={label} checked={o === value} onChange={() => onChange(o)} />
-            {o}
+          <label key={o.value} className={`segment${o.value === value ? ' is-on' : ''}`}>
+            <input type="radio" name={label} checked={o.value === value} onChange={() => onChange(o.value)} />
+            {o.label}
           </label>
         ))}
       </div>
     </fieldset>
   )
+}
+
+/** Überschrift einer Frage, auch für Zuschauer und die Auflösung. */
+function questionTitle(resolved: NonNullable<ReturnType<typeof resolveQuestion>>): string {
+  return resolved.kind === 'place' ? `Wo liegt «${resolved.question.name}»?` : resolved.question.prompt
 }
 
 function InviteButton({ code }: { code: string }) {

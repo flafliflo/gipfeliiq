@@ -1,0 +1,139 @@
+import { Check, X } from 'lucide-react'
+import { useMemo } from 'react'
+import { mapFor, type GameMaps } from '../content/maps'
+import { distanceKm } from '../domain/geo'
+import type { ResolvedQuestion } from '../domain/pick'
+import type { AnswerDetail, Player } from '../domain/room'
+import { fitView } from '../domain/viewport'
+import { mapGeometry } from './map-geometry'
+
+export interface AnswerEntry {
+  player: Player
+  detail: AnswerDetail | null
+}
+
+interface Props {
+  resolved: ResolvedQuestion
+  maps: GameMaps
+  entries: AnswerEntry[]
+  /** Auflösung: Lösung und richtig/falsch zeigen. Sonst Zuschauen (nur Zwischenstand). */
+  showSolution?: boolean
+}
+
+const colorOf = (p: Player) => `var(--player-${p.color}, var(--glacier))`
+
+function Mark({ ok }: { ok: boolean }) {
+  return ok ? <Check aria-hidden size={16} className="mark-right" /> : <X aria-hidden size={16} className="mark-wrong" />
+}
+
+/** Zeigt, was die Spieler geantwortet haben: Karte mit allen Tipps oder Tabelle pro Spieler. */
+export function AnswerBoard({ resolved, maps, entries, showSolution = false }: Props) {
+  if (resolved.kind === 'place') return <PlaceBoard resolved={resolved} maps={maps} entries={entries} showSolution={showSolution} />
+
+  const head = (
+    <tr>
+      <th scope="col">{resolved.kind === 'match' ? 'Ziel' : 'Platz'}</th>
+      {showSolution && <th scope="col">Lösung</th>}
+      {entries.map(({ player }) => (
+        <th key={player.id} scope="col">
+          {player.name}
+        </th>
+      ))}
+    </tr>
+  )
+
+  let rows: { key: string; label: string; solution: string; cells: { text: string; ok: boolean }[] }[]
+  if (resolved.kind === 'match') {
+    rows = resolved.question.pairs.map((pair) => ({
+      key: pair.target,
+      label: pair.target,
+      solution: pair.answer,
+      cells: entries.map(({ detail }) => {
+        const text = detail?.kind === 'match' ? (detail.assignment[pair.target] ?? '–') : '–'
+        return { text, ok: text === pair.answer }
+      }),
+    }))
+  } else {
+    const sorted = [...resolved.question.items].sort((a, b) => a.value - b.value)
+    rows = sorted.map((item, i) => ({
+      key: item.label,
+      label: String(i + 1),
+      solution: item.label,
+      cells: entries.map(({ detail }) => {
+        const text = detail?.kind === 'order' ? (detail.order[i] ?? '–') : '–'
+        return { text, ok: text === item.label }
+      }),
+    }))
+  }
+
+  return (
+    <div className="answer-board">
+      <table aria-label="Antworten der Spieler">
+        <thead>{head}</thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key}>
+              <th scope="row">{row.label}</th>
+              {showSolution && <td className="answer-solution">{row.solution}</td>}
+              {row.cells.map((cell, i) => {
+                const name = entries[i].player.name
+                const label = showSolution ? `${name}: ${cell.text}, ${cell.ok ? 'richtig' : 'falsch'}` : `${name}: ${cell.text}`
+                return (
+                  <td key={entries[i].player.id} aria-label={label} className={showSolution ? (cell.ok ? 'is-right' : 'is-wrong') : undefined}>
+                    <span aria-hidden>{cell.text}</span>
+                    {showSolution && <Mark ok={cell.ok} />}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function PlaceBoard({ resolved, maps, entries, showSolution }: Props & { resolved: Extract<ResolvedQuestion, { kind: 'place' }> }) {
+  const map = mapFor(maps, resolved.question)
+  const geo = useMemo(() => mapGeometry(map), [map])
+  const solution = geo.projection.toXY(resolved.question)
+  const tips = entries.flatMap(({ player, detail }) =>
+    detail?.kind === 'place'
+      ? [{ player, point: geo.projection.toXY(detail), km: Math.round(distanceKm(detail, resolved.question)) }]
+      : [],
+  )
+
+  // Ausschnitt mit allen Tipps (und der Lösung), damit nahe Tipps unterscheidbar sind
+  const shown = [...tips.map((t) => t.point), ...(showSolution || tips.length === 0 ? [solution] : [])]
+  const view = fitView(shown, geo.projection.width, geo.projection.height, 70)
+  const r = 10 * (view.w / geo.projection.width)
+
+  return (
+    <div className="answer-board">
+      <svg className="map map-static" viewBox={`${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`} role="img" aria-label={`${map.label} mit den Tipps aller Spieler`}>
+        <path d={geo.land} className="map-land" />
+        {geo.borders && <path d={geo.borders} className="map-border" />}
+        {geo.lakes.map((lake) => (
+          <path key={lake.name} d={lake.d} className="map-lake" />
+        ))}
+        {showSolution &&
+          tips.map((t) => (
+            <line key={`l-${t.player.id}`} x1={t.point.x} y1={t.point.y} x2={solution.x} y2={solution.y} className="map-distance" />
+          ))}
+        {tips.map((t) => (
+          <circle key={t.player.id} cx={t.point.x} cy={t.point.y} r={r} className="map-pin" style={{ fill: colorOf(t.player) }} />
+        ))}
+        {showSolution && <circle cx={solution.x} cy={solution.y} r={r * 1.1} className="map-solution" />}
+      </svg>
+      <ul className="answer-legend">
+        {tips.map((t) => (
+          <li key={t.player.id}>
+            <span className="legend-dot" style={{ background: colorOf(t.player) }} aria-hidden />
+            <span>{t.player.name}</span>
+            {showSolution && <span className="legend-km">{t.km} km</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

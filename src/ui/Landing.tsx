@@ -1,11 +1,10 @@
-import { Check, Share2, Trophy, Users } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { createGameMaps } from '../content/maps'
 import { questionCount, type Category } from '../content/types'
-import { distanceKm, pointsForDistance } from '../domain/geo'
 import { CategoryIcon } from './CategoryIcon'
-import { CountryShape } from './CountryShape'
-import { mapGeometry } from './map-geometry'
+import { useReveal, useScrolled } from './landing/hooks'
+import { Multiplayer } from './landing/Multiplayer'
+import { PlayModes } from './landing/PlayModes'
+import { SceneView, type Scene } from './landing/scenes'
 import './landing.css'
 
 interface Props {
@@ -16,6 +15,9 @@ interface Props {
 /** Startseite für neue Besucher: Titel, Live-Beispiel, Kategorien-Laufband, Zahlen. */
 export function Landing({ categories, onStart }: Props) {
   const heroRef = useRef<HTMLElement>(null)
+  const statsRef = useReveal<HTMLElement>()
+  const finalRef = useReveal<HTMLElement>()
+  const scrolled = useScrolled(8)
   const questions = categories.reduce((sum, c) => sum + questionCount(c), 0)
 
   // Leichte Tiefenwirkung: Bergschichten folgen der Maus ein wenig
@@ -29,7 +31,7 @@ export function Landing({ categories, onStart }: Props) {
 
   return (
     <div className="landing">
-      <header className="landing-top">
+      <header className={`landing-top${scrolled ? ' is-scrolled' : ''}`}>
         <span className="logo logo-small">
           gipfeli<span className="logo-iq">IQ</span>
         </span>
@@ -44,8 +46,11 @@ export function Landing({ categories, onStart }: Props) {
           <h1 id="landing-title" className="landing-title">
             {['Wer', 'weiss', 'mehr?'].map((word, i) => (
               <Fragment key={word}>
-                <span className="landing-word" style={{ animationDelay: `${150 + i * 110}ms` }}>
-                  {word}
+                {/* Maske: das Wort gleitet von unten herein, bleibt aber immer deckend (gut für LCP) */}
+                <span className="landing-word">
+                  <span className="landing-word-in" style={{ animationDelay: `${150 + i * 110}ms` }}>
+                    {word}
+                  </span>
                 </span>{' '}
               </Fragment>
             ))}
@@ -68,36 +73,17 @@ export function Landing({ categories, onStart }: Props) {
         <Marquee categories={categories} />
       </section>
 
-      <section className="landing-stats" aria-label="In Zahlen">
+      <section ref={statsRef} className="landing-stats" aria-label="In Zahlen">
         <Stat value={categories.length} label="Kategorien" />
         <Stat value={questions} label="Fragen" />
         <Stat value={4} label="Fragetypen" />
       </section>
 
-      <section className="landing-steps" aria-labelledby="steps-title">
-        <h2 id="steps-title" className="landing-h2">
-          Mit Freunden in drei Schritten
-        </h2>
-        <ol className="steps">
-          <li>
-            <Users aria-hidden size={26} />
-            <strong>Raum erstellen</strong>
-            <span>Kategorien und Spielart wählen.</span>
-          </li>
-          <li>
-            <Share2 aria-hidden size={26} />
-            <strong>Code teilen</strong>
-            <span>4 Buchstaben oder ein Link.</span>
-          </li>
-          <li>
-            <Trophy aria-hidden size={26} />
-            <strong>Zusammen rätseln</strong>
-            <span>Live-Rangliste und Podest.</span>
-          </li>
-        </ol>
-      </section>
+      <PlayModes />
 
-      <section className="landing-final" aria-labelledby="final-title">
+      <Multiplayer />
+
+      <section ref={finalRef} className="landing-final" aria-labelledby="final-title">
         <h2 id="final-title" className="landing-h2">
           Bereit für den Gipfel?
         </h2>
@@ -148,8 +134,7 @@ function Ridge() {
   )
 }
 
-const SCENES = ['map', 'shape', 'emoji', 'order'] as const
-type Scene = (typeof SCENES)[number]
+const SCENES: Scene[] = ['map', 'shape', 'emoji', 'order']
 const SCENE_MS = 4200
 
 /** Spielt selbständig kurze Beispiele der Fragetypen vor */
@@ -172,92 +157,6 @@ function DemoCard() {
       <div key={scene} className="demo-scene">
         <SceneView scene={scene} />
       </div>
-    </div>
-  )
-}
-
-function SceneView({ scene }: { scene: Scene }) {
-  if (scene === 'map') return <MapScene />
-  if (scene === 'shape') {
-    return (
-      <div className="scene" role="img" aria-label="Beispiel: Welches Land ist das? Italien, richtig.">
-        <p className="scene-q">Welches Land ist das?</p>
-        <div className="scene-shape">
-          <CountryShape country="Italien" label="Umriss" size={130} />
-        </div>
-        <div className="scene-chips">
-          <span className="demo-chip">Spanien</span>
-          <span className="demo-chip is-pick">
-            Italien <Check aria-hidden size={16} />
-          </span>
-          <span className="demo-chip">Griechenland</span>
-        </div>
-      </div>
-    )
-  }
-  if (scene === 'emoji') {
-    return (
-      <div className="scene" role="img" aria-label="Beispiel: Emoji-Rätsel Käse und Caquelon ist Fondue, richtig.">
-        <p className="scene-q">Welche Spezialität?</p>
-        <p className="scene-emoji">🧀🫕</p>
-        <div className="scene-chips">
-          <span className="demo-chip">Raclette</span>
-          <span className="demo-chip is-pick">
-            Fondue <Check aria-hidden size={16} />
-          </span>
-          <span className="demo-chip">Rösti</span>
-        </div>
-      </div>
-    )
-  }
-  const peaks = [
-    { name: 'Rigi', m: 1798 },
-    { name: 'Pilatus', m: 2128 },
-    { name: 'Säntis', m: 2502 },
-    { name: 'Eiger', m: 3967 },
-  ]
-  return (
-    <div className="scene" role="img" aria-label="Beispiel: Berge nach Höhe sortieren: Rigi, Pilatus, Säntis, Eiger.">
-      <p className="scene-q">Sortiere nach Höhe</p>
-      <ol className="scene-order">
-        {peaks.map((p, i) => (
-          <li key={p.name} style={{ ['--h' as string]: p.m / 3967, animationDelay: `${300 + i * 140}ms` }}>
-            <span>{p.name}</span>
-            <span className="scene-bar" />
-            <span className="scene-m">{p.m} m</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  )
-}
-
-const BERN = { lat: 46.948, lon: 7.447 }
-const TIP = { lat: 47.02, lon: 7.25 }
-
-function MapScene() {
-  const geo = useMemo(() => mapGeometry(createGameMaps().switzerland), [])
-  const target = geo.projection.toXY(BERN)
-  const tip = geo.projection.toXY(TIP)
-  const km = Math.round(distanceKm(TIP, BERN))
-  const points = pointsForDistance(km, 150)
-  return (
-    <div className="scene" role="img" aria-label={`Beispiel: Wo liegt Bern? Tipp ${km} km daneben, ${points} Punkte.`}>
-      <p className="scene-q">Wo liegt «Bern»?</p>
-      <svg className="scene-map" viewBox={`0 0 ${geo.projection.width} ${geo.projection.height.toFixed(0)}`}>
-        <path d={geo.land} className="scene-land" />
-        {geo.lakes.map((l) => (
-          <path key={l.name} d={l.d} className="scene-lake" />
-        ))}
-        <line x1={tip.x} y1={tip.y} x2={target.x} y2={target.y} className="scene-line" />
-        <circle cx={target.x} cy={target.y} r={22} className="scene-target" />
-        <g className="scene-pin" style={{ transformOrigin: `${tip.x}px ${tip.y}px` }}>
-          <circle cx={tip.x} cy={tip.y} r={20} />
-        </g>
-      </svg>
-      <p className="scene-score">
-        {km} km daneben <strong>+{points}</strong>
-      </p>
     </div>
   )
 }

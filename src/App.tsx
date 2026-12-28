@@ -69,7 +69,14 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
           me: player,
           code,
           // Oft gespielte Kategorien sind schon gewählt
-          settings: { categoryIds: defaultSelection(categories, stats.favorites(DEFAULT_PICKS)), count: 10, seconds: 30 },
+          settings: {
+            categoryIds: defaultSelection(categories, stats.favorites(DEFAULT_PICKS)),
+            count: 10,
+            seconds: 30,
+            speedBonus: true,
+            jokers: true,
+            teams: false,
+          },
         })
       : RoomSession.guest({ transport, me: player, code })
     setRoomInUrl(code)

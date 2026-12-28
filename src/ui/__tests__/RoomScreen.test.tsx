@@ -1,11 +1,13 @@
 import { act, render, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { useEffect } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 import { createRng } from '../../domain/random'
+import { createRoom } from '../../domain/room'
 import { createMemoryHub } from '../../multiplayer/memory-transport'
 import { RoomSession } from '../../multiplayer/session'
 import { RoomScreen } from '../RoomScreen'
-import { categoriesFixture, mapsFixture } from './fixtures'
+import { categoriesFixture, mapsFixture, matchFixture } from './fixtures'
 
 const anna = { id: 'a', name: 'Anna', color: 'gold' }
 const ben = { id: 'b', name: 'Ben', color: 'rose' }
@@ -17,6 +19,34 @@ async function settle() {
 }
 
 describe('RoomScreen', () => {
+  it('zeigt den Raum, auch wenn der Zustand vor dem Abonnieren ankommt', () => {
+    let deliver = () => {}
+    const session = RoomSession.guest({
+      me: ben,
+      code: 'ABCD',
+      transport: {
+        online: true,
+        join: (code, _me, handlers) => {
+          const state = createRoom(code, anna, { categoryIds: [], count: 5, seconds: 30 })
+          deliver = () => handlers.onMessage({ type: 'state', state })
+          return { send: () => {}, leave: () => {} }
+        },
+      },
+    })
+    // Effekte früherer Geschwister laufen zuerst: Der Zustand kommt nach dem Rendern, aber vor dem Abonnieren.
+    function ArrivesEarly() {
+      useEffect(() => deliver(), [])
+      return null
+    }
+    const { getByText } = render(
+      <>
+        <ArrivesEarly />
+        <RoomScreen session={session} categories={categoriesFixture} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />
+      </>,
+    )
+    expect(getByText(/Warte, bis Anna startet/)).toBeInTheDocument()
+  })
+
   it('Lobby, Start, Frage und Rangliste für Host und Gast', async () => {
     const user = userEvent.setup()
     const hub = createMemoryHub()
@@ -35,9 +65,13 @@ describe('RoomScreen', () => {
     expect(h.getByRole('button', { name: 'Spiel starten' })).toBeDisabled()
 
     await user.click(h.getByRole('checkbox', { name: /Kantone/ }))
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     await user.click(h.getByRole('button', { name: 'Spiel starten' }))
     await settle()
 
+    // Uhr und Joker stehen oben, die Lobby ist aber oft nach unten gescrollt
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    scrollTo.mockRestore()
     expect(h.getByText(/Frage 1 von 2/)).toBeInTheDocument()
     expect(g.getByText(/Frage 1 von 2/)).toBeInTheDocument()
     expect(g.getByRole('timer')).toBeInTheDocument()
@@ -84,4 +118,80 @@ describe('RoomScreen', () => {
     host.leave()
     guest.leave()
   })
+})
+
+it('zeigt Optionen, Joker, Teamwertung und Gipfel', async () => {
+  const user = userEvent.setup()
+  const hub = createMemoryHub()
+  const transport = hub.transport()
+  const settings = { categoryIds: [categoriesFixture[0].id], seconds: 30, count: 1 }
+  const host = RoomSession.host({ transport, me: anna, code: 'ABCD', settings })
+  const view = render(
+    <RoomScreen session={host} categories={categoriesFixture} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />,
+  )
+  const h = within(view.container)
+  for (const name of ['Tempo-Bonus', 'Joker', 'Teams']) {
+    const option = h.getByRole('switch', { name })
+    expect(option).not.toBeChecked()
+    await user.click(option)
+  }
+  const start = h.getByRole('button', { name: 'Spiel starten' })
+  expect(start).toBeDisabled()
+  const guest = RoomSession.guest({ transport: hub.transport(), me: ben, code: 'ABCD' })
+  await settle()
+  await user.click(h.getByRole('button', { name: 'Teams mischen' }))
+  await user.click(start)
+  const joker = h.getByRole('button', { name: 'Joker: doppelte Punkte' })
+  await user.click(joker)
+  expect(joker).toHaveAttribute('aria-pressed', 'true')
+  await user.click(joker)
+  expect(joker).toHaveAttribute('aria-pressed', 'false')
+  await user.click(joker)
+  for (const { answer, target } of matchFixture.pairs) {
+    await user.click(h.getByRole('button', { name: 'Antwort ' + answer }))
+    await user.click(h.getByRole('button', { name: new RegExp('^Ziel ' + target) }))
+  }
+  await user.click(h.getByRole('button', { name: 'Prüfen' }))
+  expect(h.queryByRole('button', { name: /Joker/ })).not.toBeInTheDocument()
+  expect(h.getByText(/Dein Joker zählt/)).toBeInTheDocument()
+  act(() => host.reveal())
+  expect(h.getByRole('list', { name: 'Rangliste' })).toHaveTextContent(/Tempo .*Joker x2/)
+  expect(h.getByRole('group', { name: 'Teamwertung' })).toHaveTextContent('Steinböcke')
+  await user.click(h.getByRole('button', { name: 'Zum Ergebnis' }))
+  const winner = h.getByRole('heading', { name: /Die .* stehen auf dem Gipfel!/ }).textContent
+  await user.click(h.getByRole('button', { name: /wechseln/ }))
+  expect(h.getByRole('button', { name: 'Neue Runde' })).toBeDisabled()
+  expect(h.getByRole('heading', { name: winner! })).toBeInTheDocument()
+  await user.click(h.getByRole('button', { name: /wechseln/ }))
+  await user.click(h.getByRole('button', { name: 'Neue Runde' }))
+  act(() => host.reveal())
+  await user.click(h.getByRole('button', { name: 'Zum Ergebnis' }))
+  expect(h.getByRole('heading', { name: 'Beide Teams stehen auf dem Gipfel!' })).toBeInTheDocument()
+  host.leave()
+  guest.leave()
+})
+
+it('zeigt Gästen die Optionen und den Joker nur im eigenen Zug', async () => {
+  const hub = createMemoryHub()
+  const settings = { categoryIds: ['kantone'], count: 2, seconds: 30, mode: 'turns' as const, jokers: true, teams: true }
+  const host = RoomSession.host({ transport: hub.transport(), me: anna, code: 'ABCD', settings })
+  const guest = RoomSession.guest({ transport: hub.transport(), me: ben, code: 'ABCD' })
+  const view = render(
+    <RoomScreen session={guest} categories={categoriesFixture} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />,
+  )
+  const g = within(view.container)
+  await settle()
+  expect(g.queryByRole('switch')).not.toBeInTheDocument()
+  expect(g.getByText('Joker')).toBeInTheDocument()
+  expect(g.getByRole('heading', { name: 'Murmeltiere (1)' })).toBeInTheDocument()
+  const ref = { categoryId: 'kantone', kind: 'match' as const, id: matchFixture.id }
+  host.start([ref, ref])
+  await settle()
+  expect(g.queryByRole('button', { name: /Joker/ })).not.toBeInTheDocument()
+  host.reveal()
+  host.next()
+  await settle()
+  expect(g.getByRole('button', { name: /Joker/ })).toBeInTheDocument()
+  host.leave()
+  guest.leave()
 })

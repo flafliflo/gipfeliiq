@@ -26,9 +26,16 @@ export function Scoreboard({ state, meId }: Props) {
             {p.name}
             {p.id === meId ? ' (du)' : ''}
             {!p.connected && <span className="board-away"> getrennt</span>}
+            {state.settings.teams && <small>{p.roundTeam ?? p.team}</small>}
           </span>
           {showDelta && p.lastPoints !== null && <span className="board-delta">+{p.lastPoints}</span>}
           <span className="board-score">{p.score}</span>
+          {state.phase === 'reveal' && p.lastBase !== undefined && (state.settings.speedBonus || p.lastJoker) && (
+            <small className="point-parts">
+              +{p.lastBase} {state.settings.speedBonus && <span>Tempo +{p.lastBonus}</span>}
+              {p.lastJoker && <span>Joker x2</span>}
+            </small>
+          )}
         </li>
       ))}
     </ol>

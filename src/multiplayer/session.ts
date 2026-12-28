@@ -1,6 +1,10 @@
 // Verbindet einen Raum-Zustand mit einem Transport.
 // Host: wendet Ereignisse an (roomReducer) und verteilt den Zustand. Gast: zeigt den Zustand und meldet Antworten.
-import { createRoom, roomReducer, type AnswerDetail, type Player, type QuestionRef, type RoomEvent, type RoomSettings, type RoomState } from '../domain/room'
+import { shuffle, type Rng } from '../domain/random'
+import {
+  createRoom, roomReducer, validDetail, validPlayer,
+  type AnswerDetail, type Player, type QuestionRef, type RoomEvent, type RoomSettings, type RoomState, type Team,
+} from '../domain/room'
 import type { RoomConnection, RoomMessage, RoomTransport } from './transport'
 
 interface BaseOptions {
@@ -21,6 +25,8 @@ export interface Draft {
 export class RoomSession {
   state: RoomState | null = null
   present: Player[] = []
+  /** Zählt jede Änderung; daran erkennt die Ansicht, ob sie etwas verpasst hat. */
+  revision = 0
   private latestDraft: Draft | null = null
   readonly isHost: boolean
   readonly me: Player
@@ -93,8 +99,20 @@ export class RoomSession {
     this.send({ type: 'draft', ...this.latestDraft })
   }
 
-  answer(index: number, points: number, detail?: AnswerDetail) {
-    const event = { type: 'answer' as const, playerId: this.me.id, index, points, detail }
+  switchTeam(team: Team) {
+    const event = { type: 'team' as const, playerId: this.me.id, team }
+    if (this.isHost) this.dispatch(event)
+    else this.send(event)
+  }
+
+  shuffleTeams(rng: Rng) {
+    if (!this.isHost || !this.state) return
+    const ids = this.state.players.filter((p) => p.connected).map((p) => p.id)
+    this.dispatch({ type: 'shuffle', ids: shuffle(ids, rng) })
+  }
+
+  answer(index: number, points: number, detail?: AnswerDetail, joker?: boolean) {
+    const event = { type: 'answer' as const, playerId: this.me.id, index, points, detail, joker }
     if (this.isHost) this.dispatch(event)
     else this.send(event)
   }
@@ -106,13 +124,14 @@ export class RoomSession {
   }
 
   private notify() {
+    this.revision++
     this.listeners.forEach((l) => l())
   }
 
   /** Nur der Host verändert den Zustand. */
   private dispatch(event: RoomEvent) {
     if (!this.isHost || !this.state) return
-    const next = roomReducer(this.state, event)
+    const next = roomReducer(this.state, event.type === 'answer' ? { ...event, now: this.now() } : event)
     if (next === this.state) return
     this.state = next
     this.scheduleReveal()
@@ -136,22 +155,28 @@ export class RoomSession {
   }
 
   private onMessage(message: RoomMessage) {
-    if (message.type === 'answer') {
+    if (!message) return
+    if (message.type === 'answer' || message.type === 'team') {
       if (this.isHost) this.dispatch(message)
       return
     }
     if (message.type === 'draft') {
+      if (!validDetail(message.detail) || !this.state?.players.some((p) => p.id === message.playerId)) return
       this.latestDraft = { playerId: message.playerId, index: message.index, detail: message.detail }
       this.notify()
       return
     }
-    if (this.isHost || message.state.code !== this.code) return
+    if (this.isHost || message.type !== 'state' || message.state?.code !== this.code) return
+    const { players, settings, questions, version } = message.state
+    if (!Array.isArray(players) || !players.every(validPlayer) || !Array.isArray(settings?.categoryIds)
+      || !Array.isArray(questions) || !Number.isFinite(version)) return
     if (this.state && message.state.version <= this.state.version) return
     this.state = message.state
     this.notify()
   }
 
   private onPresence(players: Player[]) {
+    players = players.filter(validPlayer)
     this.present = players
     if (this.isHost && this.state) {
       const ids = new Set(players.map((p) => p.id))

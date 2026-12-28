@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRoom, createRoomCode, ranking, roomReducer, type RoomState } from '../room'
+import { createRoom, createRoomCode, ranking, teamScores, roomReducer, type RoomState } from '../room'
 import { createRng } from '../random'
 
 const anna = { id: 'a', name: 'Anna', color: 'gold' }
@@ -172,5 +172,60 @@ describe('Modus abwechselnd', () => {
     let s = turns()
     s = roomReducer(s, { type: 'leave', playerId: 'a' })
     expect(s.phase).toBe('reveal')
+  })
+})
+
+describe('Raumoptionen', () => {
+  const options = { ...settings, speedBonus: true, jokers: true, teams: true }
+  const start = { type: 'start', questions, now: 0 } as const
+  const answer = { type: 'answer', index: 0, playerId: 'a', points: 100, now: 15000 } as const
+  const ready = roomReducer(lobby(), { type: 'settings', settings: options })
+  const game = roomReducer(ready, start)
+
+  it.each([[0, 150], [15000, 125], [30000, 100], [35000, 100], [-1, 150]])('Tempo bei %i ms', (now, score) => {
+    expect(roomReducer(game, { ...answer, now }).players[0].score).toBe(score)
+  })
+
+  it.each([0, 100])('Joker bei %i Punkten, Verbrauch und Neustart', (points) => {
+    let s = roomReducer(game, { ...answer, points, joker: true })
+    expect(s.players[0].score).toBe(points * 2.5)
+    s = roomReducer(roomReducer(s, { type: 'reveal' }), { type: 'next', now: 0 })
+    s = roomReducer(s, { ...answer, index: 1, joker: true })
+    expect(s.players[0].lastPoints).toBe(125)
+    s = roomReducer(roomReducer(s, { type: 'reveal' }), { type: 'next', now: 0 })
+    expect(roomReducer(s, start).players[0].jokerUsed).toBe(false)
+  })
+
+  it('behält den Joker bei Zeitablauf, verdoppelt auch ohne Tempo', () => {
+    const s = createRoom('ABCD', anna, { ...settings, jokers: true })
+    const next = roomReducer(roomReducer(roomReducer(s, start), { type: 'reveal' }), { type: 'next', now: 0 })
+    expect(roomReducer(next, { ...answer, index: 1, joker: true }).players[0].score).toBe(200)
+  })
+
+  it('verteilt Nachzügler und zählt getrennte Spieler nur mit Punkten', () => {
+    let s = roomReducer(game, { ...answer, points: 81, now: 30000 })
+    s = roomReducer(s, { type: 'join', player: { ...ben, id: 'c' } })
+    expect(s.players.map((p) => p.team)).toEqual(['Steinböcke', 'Murmeltiere', 'Steinböcke'])
+    s = roomReducer(s, { type: 'leave', playerId: 'a' })
+    expect(teamScores(s)).toEqual([41, 0])
+    expect(teamScores(roomReducer(s, { type: 'leave', playerId: 'c' }))).toEqual([81, 0])
+    expect(roomReducer(s, { type: 'team', playerId: 'b', team: 'Steinböcke' })).toBe(s)
+  })
+
+  it('blockiert leere Teams und mischt gleichmässig', () => {
+    const s = roomReducer(ready, { type: 'team', playerId: 'b', team: 'Steinböcke' })
+    expect(roomReducer(s, start)).toBe(s)
+    const mixed = roomReducer(s, { type: 'shuffle', ids: ['b', 'a'] })
+    expect(mixed.players.map((p) => p.team)).toEqual(['Murmeltiere', 'Steinböcke'])
+    expect(roomReducer(mixed, start).phase).toBe('question')
+  })
+
+  it('verwirft ungültige Eingaben', () => {
+    for (const points of [NaN, Infinity, '80', null]) {
+      expect(roomReducer(game, { ...answer, points: points as number })).toBe(game)
+    }
+    expect(roomReducer(game, { ...answer, playerId: 'x' })).toBe(game)
+    expect(roomReducer(game, { ...answer, joker: 1 as never }).players[0].score).toBe(125)
+    expect(roomReducer(ready, { type: 'team', playerId: 'a', team: 'x' as never })).toBe(ready)
   })
 })

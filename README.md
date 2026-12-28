@@ -142,3 +142,7 @@ Der Browser speichert Fortschritt, Bestwerte und bis zu 200 offene Fragen lokal.
 ## Höhenmeter und Abzeichen
 
 Unter «Dein Weg» steigst du vom Lago Maggiore (193 m) bis zur Dufourspitze (4'634 m). Je 10 Punkte aus geprüften Soloantworten bringen dir einen Höhenmeter. Restpunkte zählen über Runden hinweg, auch nach einem Abbruch. Nach dem Gipfel sammelst du weiter Höhenmeter. Für Serien, fehlerfreie Antworten und weitere Ziele erhältst du dauerhafte Abzeichen mit Datum. Dein Profil bleibt in diesem Browser.
+
+### Raumoptionen
+
+In der Lobby kannst du drei Optionen frei kombinieren. Der **Tempo-Bonus** bringt bis zu 50 % mehr Punkte für schnelle Antworten. Mit dem **Joker** verdoppelst du einmal pro Runde deine Punkte für eine Frage inklusive Bonus. Bei **Teams** spielen Steinböcke gegen Murmeltiere. Der höhere gerundete Punktedurchschnitt gewinnt.

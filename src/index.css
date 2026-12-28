@@ -1585,10 +1585,6 @@ h3,
   box-shadow: inset 3px 0 0 var(--glacier);
 }
 
-.board-row.is-away {
-  opacity: 0.55;
-}
-
 .board-rank {
   width: 1.6em;
   font-weight: 800;
@@ -1607,13 +1603,13 @@ h3,
 
 .board-away {
   font-weight: 500;
-  color: var(--faint);
+  color: var(--mist);
 }
 
 .board-delta {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: var(--right);
+  color: var(--gold);
 }
 
 .board-score {
@@ -1853,4 +1849,124 @@ h3,
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: 6px;
+}
+
+/* Raumoptionen und Teamwertung */
+.room-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 8px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.room-option input {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--mist);
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.room-option input::before {
+  content: '';
+  display: block;
+  margin: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mist);
+}
+
+.room-option input:checked {
+  border-color: var(--glacier);
+}
+
+.room-option input:checked::before {
+  transform: translateX(18px);
+  background: var(--glacier);
+}
+
+.room-option small,
+.board-name small {
+  display: block;
+  color: var(--mist);
+  font-weight: 500;
+}
+
+.team-name {
+  margin: 16px 0 0;
+  font-size: 1rem;
+}
+
+.team-actions,
+.team-bar,
+.point-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.team-actions {
+  margin-top: 18px;
+}
+
+.room .btn {
+  transition-property: transform;
+  white-space: normal;
+}
+
+.room .btn-small {
+  min-height: 44px;
+}
+
+.team-bar {
+  justify-content: space-around;
+  padding: 12px;
+  border-radius: var(--r-control);
+  background: var(--surface-strong);
+}
+
+.team-bar strong {
+  display: block;
+  font-size: 1.35rem;
+  text-align: center;
+}
+
+.team-bar strong,
+.board-score,
+.point-parts {
+  color: var(--gold);
+}
+
+.board-row {
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.board-name,
+.player {
+  overflow-wrap: anywhere;
+}
+
+.point-parts {
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+
+.joker {
+  margin-bottom: 14px;
+  border: 2px solid var(--glacier);
+  color: var(--glacier);
+  background: var(--night);
+}
+
+.joker[aria-pressed='true'] {
+  color: var(--night);
+  background: var(--glacier);
 }

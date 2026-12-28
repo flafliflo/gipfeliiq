@@ -1,9 +1,9 @@
 import { Check, Copy, Crown, LogOut } from 'lucide-react'
-import { useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Category } from '../content/types'
 import { pickQuestions, resolveQuestion } from '../domain/pick'
 import { createRng, seedFrom, type Rng } from '../domain/random'
-import { ranking } from '../domain/room'
+import { ranking, teamNames, teamScores, teamsReady, type RoomState } from '../domain/room'
 import type { RoomSession } from '../multiplayer/session'
 import { AnswerBoard } from './AnswerBoard'
 import { Avatar } from './Avatar'
@@ -28,6 +28,12 @@ interface Props {
   onLeave: () => void
 }
 
+const OPTIONS = [
+  ['speedBonus', 'Tempo-Bonus', 'Bis zu 50 % mehr für Tempo.'],
+  ['jokers', 'Joker', 'Einmal pro Runde doppelt punkten.'],
+  ['teams', 'Teams', 'Der höhere Punkteschnitt gewinnt.'],
+] as const
+
 const MODES = [
   { value: 'together', label: 'Alle gleichzeitig' },
   { value: 'turns', label: 'Abwechselnd' },
@@ -36,10 +42,13 @@ const COUNTS = [5, 10, 15, 20].map((n) => ({ value: n, label: String(n) }))
 const SECONDS = [20, 30, 45, 60].map((n) => ({ value: n, label: String(n) }))
 const NOT_FOUND_AFTER_MS = 8000
 
-/** Hört auf Änderungen der Sitzung und rendert neu. */
+/**
+ * Hört auf Änderungen der Sitzung und rendert neu. Der Zähler wird nach dem Abonnieren nochmals verglichen,
+ * damit ein Zustand nicht verloren geht, der zwischen dem ersten Rendern und dem Abonnieren ankommt.
+ */
 function useSession(session: RoomSession) {
-  const [, rerender] = useReducer((n: number) => n + 1, 0)
-  useEffect(() => session.subscribe(rerender), [session])
+  const subscribe = useCallback((listener: () => void) => session.subscribe(listener), [session])
+  useSyncExternalStore(subscribe, () => session.revision)
   return session
 }
 
@@ -58,6 +67,15 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
     const id = setTimeout(() => setNotFound(true), NOT_FOUND_AFTER_MS)
     return () => clearTimeout(id)
   }, [state])
+
+  // Jede neue Ansicht (Frage, Auflösung, Ziel) beginnt oben
+  const view = state ? `${state.phase}-${state.index}` : ''
+  const shownView = useRef(view)
+  useEffect(() => {
+    if (shownView.current === view) return
+    shownView.current = view
+    window.scrollTo(0, 0)
+  }, [view])
 
   const header = (
     <header className="room-bar">
@@ -101,6 +119,16 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
     </p>
   )
 
+  const mine = state.players.find((p) => p.id === me.id)
+  const blocked = !teamsReady(state)
+  const reason = blocked && <p className="muted">Jedes Team braucht mindestens eine Person.</p>
+  const otherTeam = mine?.team === teamNames[0] ? teamNames[1] : teamNames[0]
+  const changeTeam = state.settings.teams && mine && (
+    <button type="button" className="btn btn-glacier" onClick={() => session.switchTeam(otherTeam)}>
+      Zu den {otherTeam === 'Steinböcke' ? 'Steinböcken' : 'Murmeltieren'} wechseln
+    </button>
+  )
+
   if (state.phase === 'lobby') {
     const chosen = categories.filter((c) => state.settings.categoryIds.includes(c.id))
     return (
@@ -116,24 +144,40 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
 
           <div className="lobby-players">
             <h2 className="panel-title">Spieler ({state.players.filter((p) => p.connected).length})</h2>
-            <ul className="player-list">
-              {state.players
-                .filter((p) => p.connected)
-                .map((p) => (
-                  <li key={p.id} className="player">
-                    <Avatar player={p} size={34} />
-                    <span>
-                      {p.name}
-                      {p.id === me.id ? ' (du)' : ''}
-                    </span>
-                    {p.id === state.hostId && (
-                      <span className="badge">
-                        <Crown aria-hidden size={14} /> Host
-                      </span>
-                    )}
-                  </li>
-                ))}
-            </ul>
+            {(state.settings.teams ? teamNames : [undefined]).map((team) => {
+              const members = state.players.filter((p) => p.connected && (!team || p.team === team))
+              return (
+                <div key={team ?? 'all'}>
+                  {team && <h3 className="team-name">{team} ({members.length})</h3>}
+                  <ul className="player-list">
+                    {members.map((p) => (
+                      <li key={p.id} className="player">
+                        <Avatar player={p} size={34} />
+                        <span>
+                          {p.name}
+                          {p.id === me.id ? ' (du)' : ''}
+                        </span>
+                        {p.id === state.hostId && (
+                          <span className="badge">
+                            <Crown aria-hidden size={14} /> Host
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            })}
+            {state.settings.teams && (
+              <div className="team-actions">
+                {changeTeam}
+                {session.isHost && (
+                  <button type="button" className="btn btn-ghost" onClick={() => session.shuffleTeams(rng)}>
+                    Teams mischen
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {session.isHost ? (
@@ -162,10 +206,25 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
                 value={state.settings.seconds}
                 onChange={(seconds) => session.updateSettings({ ...state.settings, seconds })}
               />
+              <div>
+                {OPTIONS.map(([key, name, hint]) => (
+                  <label key={key} className="room-option">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      aria-label={name}
+                      checked={!!state.settings[key]}
+                      onChange={(e) => session.updateSettings({ ...state.settings, [key]: e.target.checked })}
+                    />
+                    <span>{name}<small>{hint}</small></span>
+                  </label>
+                ))}
+              </div>
+              {reason}
               <button
                 type="button"
                 className="btn btn-gold btn-large"
-                disabled={state.settings.categoryIds.length === 0}
+                disabled={blocked || state.settings.categoryIds.length === 0}
                 onClick={() => startRound(state.settings)}
               >
                 Spiel starten
@@ -175,6 +234,9 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
           ) : (
             <div className="lobby-settings">
               <p className="pulse">Warte, bis {host?.name ?? 'der Host'} startet …</p>
+              {OPTIONS.filter(([key]) => state.settings[key]).map(([, name, hint]) => (
+                <p key={name}><strong>{name}</strong> {hint}</p>
+              ))}
               {chosen.length > 0 && (
                 <ul className="chosen-list" aria-label="Gewählte Kategorien">
                   {chosen.map((c) => (
@@ -238,15 +300,13 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
             )}
           </section>
         ) : resolved ? (
-          <QuestionView
+          <RoomQuestion
+            session={session}
+            state={state}
             key={`${state.index}-${ref.id}`}
             resolved={resolved}
             rng={questionRng}
             maps={maps}
-            live
-            onDraft={turns ? (detail) => session.sendDraft(state.index, detail) : undefined}
-            onChecked={(points, detail) => session.answer(state.index, points, detail)}
-            onDone={() => {}}
           />
         ) : (
           <p className="muted">Diese Frage fehlt in deiner Version. Bitte Seite neu laden.</p>
@@ -257,7 +317,6 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
 
   const isLast = state.index + 1 >= state.questions.length
   if (state.phase === 'reveal') {
-    const mine = state.players.find((p) => p.id === me.id)
     return (
       <main className="room">
         {header}
@@ -281,6 +340,7 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
               />
             </>
           )}
+          {state.settings.teams && <TeamBar state={state} />}
           <Scoreboard state={state} meId={me.id} />
           {session.isHost ? (
             <button type="button" className="btn btn-gold btn-large" onClick={() => session.next()} autoFocus>
@@ -295,6 +355,8 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
   }
 
   // Ziel: Podest und Rangliste
+  const [first, second] = teamScores(state)
+  const winners = first === second ? 'Beide Teams' : first > second ? 'Die Steinböcke' : 'Die Murmeltiere'
   const podium = ranking(state).slice(0, 3)
   return (
     <main className="room">
@@ -302,8 +364,9 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
       {banner}
       <section className="finish" aria-labelledby="finish-title">
         <h1 id="finish-title" className="hero-title">
-          {podium[0] ? `${podium[0].name} steht auf dem Gipfel!` : 'Fertig!'}
+          {state.settings.teams ? winners + ' stehen auf dem Gipfel!' : podium[0] ? `${podium[0].name} steht auf dem Gipfel!` : 'Fertig!'}
         </h1>
+        {state.settings.teams && <TeamBar state={state} />}
         <ol className="podium" aria-label="Podest">
           {podium.map((p, i) => (
             <li key={p.id} className={`podium-step podium-${i + 1}`}>
@@ -317,8 +380,12 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
           ))}
         </ol>
         <Scoreboard state={state} meId={me.id} />
+        {state.settings.teams && <p>Nächste Runde: {mine?.team}</p>}
+        {changeTeam}
+        {reason}
         {session.isHost ? (
           <button
+            disabled={blocked}
             type="button"
             className="btn btn-gold btn-large"
             onClick={() => startRound(state.settings)}
@@ -355,5 +422,51 @@ function InviteButton({ code }: { code: string }) {
       {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />}
       {copied ? 'Link kopiert' : 'Einladungslink kopieren'}
     </button>
+  )
+}
+
+function TeamBar({ state }: { state: RoomState }) {
+  const scores = teamScores(state)
+  return (
+    <div className="team-bar" role="group" aria-label="Teamwertung">
+      {teamNames.map((name, i) => (
+        <span key={name}>{name} <strong>{scores[i]}</strong></span>
+      ))}
+    </div>
+  )
+}
+
+interface RoomQuestionProps extends Pick<Props, 'session' | 'maps' | 'rng'> {
+  state: RoomState
+  resolved: NonNullable<ReturnType<typeof resolveQuestion>>
+}
+
+function RoomQuestion({ session, state, resolved, maps, rng }: RoomQuestionProps) {
+  const [joker, setJoker] = useState(false)
+  const [checked, setChecked] = useState(false)
+  const mine = state.players.find((p) => p.id === session.me.id)
+  const available = state.settings.jokers && mine && !mine.jokerUsed && mine.lastPoints === null && !checked
+  return (
+    <>
+      {available && (
+        <button type="button" className="btn joker" aria-pressed={joker} onClick={() => setJoker(!joker)}>
+          {joker && <Check aria-hidden size={18} />}
+          Joker: doppelte Punkte
+        </button>
+      )}
+      <QuestionView
+        resolved={resolved}
+        rng={rng}
+        maps={maps}
+        live
+        onDraft={state.settings.mode === 'turns' ? (detail) => session.sendDraft(state.index, detail) : undefined}
+        onChecked={(points, detail) => {
+          setChecked(true)
+          session.answer(state.index, points, detail, !!available && joker)
+        }}
+        onDone={() => {}}
+      />
+      {mine?.lastJoker && <p role="status" className="reveal-mine">Dein Joker zählt! Insgesamt +{mine.lastPoints} Punkte</p>}
+    </>
   )
 }

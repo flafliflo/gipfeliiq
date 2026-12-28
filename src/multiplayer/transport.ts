@@ -1,9 +1,10 @@
 // Port für Echtzeit-Räume. Die App kennt nur dieses Interface; Adapter: Supabase, BroadcastChannel, Speicher (Tests).
-import type { AnswerDetail, Player, RoomState } from '../domain/room'
+import type { AnswerDetail, Player, RoomState, Team } from '../domain/room'
 
 export type RoomMessage =
   | { type: 'state'; state: RoomState }
-  | { type: 'answer'; playerId: string; index: number; points: number; detail?: AnswerDetail }
+  | { type: 'team'; playerId: string; team: Team }
+  | { type: 'answer'; joker?: boolean; playerId: string; index: number; points: number; detail?: AnswerDetail }
   /** Zwischenstand beim Spielen; im Modus „abwechselnd“ schauen die anderen live zu */
   | { type: 'draft'; playerId: string; index: number; detail: AnswerDetail }
 

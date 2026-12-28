@@ -1,6 +1,6 @@
 import {
   Award, Binoculars, CalendarCheck, CalendarDays, Check, CircleCheck, Compass, Crown,
-  Flag, Flame, Gem, Medal, Mountain, MountainSnow, Sparkles, Zap, type LucideIcon,
+  Flag, Flame, Gem, Medal, Mountain, MountainSnow, Sparkles, Users, Zap, type LucideIcon,
 } from 'lucide-react'
 import {
   BADGES, BADGE_IDS, STATIONS, altitude, metresClimbed, type BadgeId, type Gains, type Profile,
@@ -8,6 +8,7 @@ import {
 
 const icons: Record<BadgeId, LucideIcon> = {
   first: Flag,
+  seilschaft: Users,
   perfect: Gem,
   run: Flame,
   steady: CalendarCheck,

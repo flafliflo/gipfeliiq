@@ -103,6 +103,11 @@ describe('RoomScreen', () => {
     await settle()
 
     // Anna ist dran, Ben schaut zu
+    expect(g.getByRole('button', { name: 'Käse' })).toBeInTheDocument()
+    await user.click(g.getByRole('button', { name: 'Käse' }))
+    await settle()
+    expect(hostView.querySelector('.reaction-feed')).toHaveTextContent('🧀 Ben')
+    expect(guestView.querySelector('.reaction-feed')).toHaveTextContent('🧀 Ben')
     expect(g.getByText('Anna ist dran')).toBeInTheDocument()
     expect(g.queryByRole('button', { name: 'Prüfen' })).not.toBeInTheDocument()
     const target = h.getAllByRole('button', { name: /^Ziel / })[0]
@@ -135,12 +140,14 @@ it('zeigt Optionen, Joker, Teamwertung und Gipfel', async () => {
     expect(option).not.toBeChecked()
     await user.click(option)
   }
+  expect(h.getByRole('button', { name: 'Feuer' })).toBeInTheDocument()
   const start = h.getByRole('button', { name: 'Spiel starten' })
   expect(start).toBeDisabled()
   const guest = RoomSession.guest({ transport: hub.transport(), me: ben, code: 'ABCD' })
   await settle()
   await user.click(h.getByRole('button', { name: 'Teams mischen' }))
   await user.click(start)
+  expect(h.queryByRole('button', { name: 'Feuer' })).toBeNull()
   const joker = h.getByRole('button', { name: 'Joker: doppelte Punkte' })
   await user.click(joker)
   expect(joker).toHaveAttribute('aria-pressed', 'true')
@@ -153,11 +160,14 @@ it('zeigt Optionen, Joker, Teamwertung und Gipfel', async () => {
   }
   await user.click(h.getByRole('button', { name: 'Prüfen' }))
   expect(h.queryByRole('button', { name: /Joker/ })).not.toBeInTheDocument()
+  expect(h.getByRole('button', { name: 'Feuer' })).toBeInTheDocument()
   expect(h.getByText(/Dein Joker zählt/)).toBeInTheDocument()
   act(() => host.reveal())
   expect(h.getByRole('list', { name: 'Rangliste' })).toHaveTextContent(/Tempo .*Joker x2/)
+  expect(h.getByRole('button', { name: 'Feuer' })).toBeInTheDocument()
   expect(h.getByRole('group', { name: 'Teamwertung' })).toHaveTextContent('Steinböcke')
   await user.click(h.getByRole('button', { name: 'Zum Ergebnis' }))
+  expect(h.getByRole('button', { name: 'Feuer' })).toBeInTheDocument()
   const winner = h.getByRole('heading', { name: /Die .* stehen auf dem Gipfel!/ }).textContent
   await user.click(h.getByRole('button', { name: /wechseln/ }))
   expect(h.getByRole('button', { name: 'Neue Runde' })).toBeDisabled()

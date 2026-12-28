@@ -77,6 +77,27 @@ describe('RoomSession', () => {
     expect(host.state?.players.find((p) => p.id === 'b')?.connected).toBe(false)
   })
 
+  it('hält sich als Host nie selbst für getrennt', async () => {
+    // Der eigene Einladungslink in einem zweiten Tab meldet beim Schliessen dieselbe Spieler-ID ab.
+    let report = (_players: (typeof anna)[]) => {}
+    const host = RoomSession.host({
+      me: anna,
+      code: 'ABCD',
+      settings,
+      transport: {
+        online: true,
+        join: (_code, _me, handlers) => {
+          report = handlers.onPresence
+          return { send: () => {}, leave: () => {} }
+        },
+      },
+    })
+    report([anna, ben])
+    report([ben])
+    expect(host.state?.players.map((p) => p.connected)).toEqual([true, true])
+    host.leave()
+  })
+
   it('merkt, wenn der Host weg ist', async () => {
     const { host, guest } = setup()
     await flush()

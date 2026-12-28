@@ -146,3 +146,11 @@ Unter «Dein Weg» steigst du vom Lago Maggiore (193 m) bis zur Dufourspitze (4'
 ### Raumoptionen
 
 In der Lobby kannst du drei Optionen frei kombinieren. Der **Tempo-Bonus** bringt bis zu 50 % mehr Punkte für schnelle Antworten. Mit dem **Joker** verdoppelst du einmal pro Runde deine Punkte für eine Frage inklusive Bonus. Bei **Teams** spielen Steinböcke gegen Murmeltiere. Der höhere gerundete Punktedurchschnitt gewinnt.
+
+## Gemeinsam im Raum
+
+Reagiere in der Lobby, beim Zuschauen, nach deiner Antwort und am Ziel mit einem Emoji.
+Als Host kannst du die Seite im selben Tab innerhalb von zwei Stunden seit der letzten Änderung neu laden.
+Die Uhr läuft weiter. «Raum verlassen» löscht den gespeicherten Raum.
+Für «Dein Weg» und «Fehler üben» zählen deine Grundpunkte ohne Tempo-Bonus und Joker.
+Wenn mindestens zwei Personen antworten, erhalten sie am Ziel das Abzeichen «Seilschaft».

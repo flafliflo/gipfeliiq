@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Category } from './content/types'
+import { createHostRoom } from './storage/host-room'
 import { createLocalProfile } from './storage/profile'
 import { ProfilePage } from './ui/Profile'
 import { createSoloStore } from './storage/solo'
@@ -62,12 +63,12 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
   const pendingRoom = useRef(initialRoom ?? null)
   const { categories, maps } = content
 
-  function joinRoom(player: Player, code: string, asHost: boolean) {
-    const session = asHost
+  function joinRoom(player: Player, code: string, role: 'host' | 'join') {
+    const options = { transport, me: player, code }
+    const session = role === 'host'
       ? RoomSession.host({
-          transport,
-          me: player,
-          code,
+          ...options,
+          store: createHostRoom(),
           // Oft gespielte Kategorien sind schon gewählt
           settings: {
             categoryIds: defaultSelection(categories, stats.favorites(DEFAULT_PICKS)),
@@ -78,7 +79,8 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
             teams: false,
           },
         })
-      : RoomSession.guest({ transport, me: player, code })
+      // Wer den Raum in diesem Tab selbst eröffnet hat, führt ihn weiter; alle anderen sind Gäste.
+      : RoomSession.resume({ ...options, store: createHostRoom() })
     setRoomInUrl(code)
     setScreen({ name: 'room', session })
   }
@@ -94,7 +96,7 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
     const code = pendingRoom.current
     if (me && code) {
       pendingRoom.current = null
-      joinRoom(me, code, false)
+      joinRoom(me, code, 'join')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me])
@@ -120,6 +122,8 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
   if (screen.name === 'room') {
     return (
       <RoomScreen
+        profile={profile}
+        solo={solo}
         key={screen.session.code}
         session={screen.session}
         categories={categories}
@@ -161,8 +165,8 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
       best={(id) => store.get(id)}
       favorites={stats.favorites(DEFAULT_PICKS)}
       onEditName={() => setEditing(true)}
-      onCreateRoom={() => joinRoom(me, createRoomCode(rng), true)}
-      onJoinRoom={(code) => joinRoom(me, code, false)}
+      onCreateRoom={() => joinRoom(me, createRoomCode(rng), 'host')}
+      onJoinRoom={(code) => joinRoom(me, code, 'join')}
       onTrain={(categoryId) => play({ mode: 'training', categoryId })}
       journey={{ profile: profile.get(), onOpen: () => setScreen({ name: 'profile' }) }}
       modes={{ solo, now, play: (mode) => play({ mode }) }}

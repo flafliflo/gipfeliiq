@@ -1278,6 +1278,72 @@ h3,
 }
 
 /* ---------- Raum ---------- */
+.room-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 16px 0;
+}
+
+.room-reactions button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.room-reactions button:hover,
+.room-reactions button:focus-visible {
+  border-color: var(--glacier);
+}
+
+/* Über den Karten sichtbar; Klicks gehen durch die Blasen hindurch. */
+.reaction-feed {
+  position: fixed;
+  z-index: 5;
+  right: 8px;
+  bottom: 18vh;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.reaction-feed span {
+  padding: 4px 10px;
+  max-width: min(45vw, 14rem);
+  border: 1px solid var(--line-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 20px;
+  background: var(--raised);
+  color: var(--snow);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.reaction-feed b {
+  font-size: 1.6rem;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reaction-feed span {
+    animation: reaction-rise 2.5s linear forwards;
+  }
+
+  @keyframes reaction-rise {
+    0% { transform: translateY(16px); opacity: 0; }
+    12%, 75% { opacity: 1; }
+    100% { transform: translateY(-64px); opacity: 0; }
+  }
+}
+
 .room-bar {
   display: flex;
   align-items: center;

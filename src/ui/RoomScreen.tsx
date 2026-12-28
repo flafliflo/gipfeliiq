@@ -5,6 +5,11 @@ import { pickQuestions, resolveQuestion } from '../domain/pick'
 import { createRng, seedFrom, type Rng } from '../domain/random'
 import { ranking, teamNames, teamScores, teamsReady, type RoomState } from '../domain/room'
 import type { RoomSession } from '../multiplayer/session'
+import type { ProfileStore } from '../storage/profile'
+import type { SoloStore } from '../storage/solo'
+import { RoundGains } from './Profile'
+import { RoomReactions } from './RoomReactions'
+import { useRoomProgress } from './useRoomProgress'
 import { AnswerBoard } from './AnswerBoard'
 import { Avatar } from './Avatar'
 import { CategoryIcon } from './CategoryIcon'
@@ -17,6 +22,8 @@ import { Trail } from './SoloGame'
 import { Timer } from './Timer'
 
 interface Props {
+  profile?: ProfileStore
+  solo?: SoloStore
   session: RoomSession
   categories: Category[]
   maps: GameMaps
@@ -52,7 +59,7 @@ function useSession(session: RoomSession) {
   return session
 }
 
-export function RoomScreen({ session, categories, maps, rng, favorites = [], onStart, onLeave }: Props) {
+export function RoomScreen({ session, profile, solo, categories, maps, rng, favorites = [], onStart, onLeave }: Props) {
   function startRound(settings: { categoryIds: string[]; count: number }) {
     onStart?.(settings.categoryIds)
     session.start(pickQuestions(categories, settings.categoryIds, settings.count, rng))
@@ -61,6 +68,7 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
   useSession(session)
   const [notFound, setNotFound] = useState(false)
   const state = session.state
+  const { check, gains } = useRoomProgress(state, session.me.id, profile, solo)
 
   useEffect(() => {
     if (state) return
@@ -135,6 +143,7 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
       <main className="room">
         {header}
         {banner}
+        <RoomReactions session={session} />
         <section className="lobby">
           <div className="lobby-code-card">
             <p className="field-label">Raumcode</p>
@@ -303,6 +312,7 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
           <RoomQuestion
             session={session}
             state={state}
+            check={check}
             key={`${state.index}-${ref.id}`}
             resolved={resolved}
             rng={questionRng}
@@ -311,6 +321,7 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
         ) : (
           <p className="muted">Diese Frage fehlt in deiner Version. Bitte Seite neu laden.</p>
         )}
+        <RoomReactions session={session} />
       </main>
     )
   }
@@ -321,6 +332,7 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
       <main className="room">
         {header}
         {banner}
+        <RoomReactions session={session} />
         <div className="live-bar">{progress}</div>
         <section className="reveal" aria-labelledby="reveal-title">
           <h1 id="reveal-title" className="section-title">
@@ -362,6 +374,7 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
     <main className="room">
       {header}
       {banner}
+      <RoomReactions session={session} />
       <section className="finish" aria-labelledby="finish-title">
         <h1 id="finish-title" className="hero-title">
           {state.settings.teams ? winners + ' stehen auf dem Gipfel!' : podium[0] ? `${podium[0].name} steht auf dem Gipfel!` : 'Fertig!'}
@@ -379,6 +392,7 @@ export function RoomScreen({ session, categories, maps, rng, favorites = [], onS
             </li>
           ))}
         </ol>
+        {profile && <RoundGains gains={gains} />}
         <Scoreboard state={state} meId={me.id} />
         {state.settings.teams && <p>Nächste Runde: {mine?.team}</p>}
         {changeTeam}
@@ -438,13 +452,17 @@ function TeamBar({ state }: { state: RoomState }) {
 
 interface RoomQuestionProps extends Pick<Props, 'session' | 'maps' | 'rng'> {
   state: RoomState
+  check: (points: number) => void
   resolved: NonNullable<ReturnType<typeof resolveQuestion>>
 }
 
-function RoomQuestion({ session, state, resolved, maps, rng }: RoomQuestionProps) {
+function RoomQuestion({ session, state, check, resolved, maps, rng }: RoomQuestionProps) {
   const [joker, setJoker] = useState(false)
   const [checked, setChecked] = useState(false)
   const mine = state.players.find((p) => p.id === session.me.id)
+  if (!checked && mine?.lastPoints != null) {
+    return <p role="status">Deine Antwort zählt schon. Warte auf die Auflösung.</p>
+  }
   const available = state.settings.jokers && mine && !mine.jokerUsed && mine.lastPoints === null && !checked
   return (
     <>
@@ -461,6 +479,7 @@ function RoomQuestion({ session, state, resolved, maps, rng }: RoomQuestionProps
         live
         onDraft={state.settings.mode === 'turns' ? (detail) => session.sendDraft(state.index, detail) : undefined}
         onChecked={(points, detail) => {
+          check(points)
           setChecked(true)
           session.answer(state.index, points, detail, !!available && joker)
         }}

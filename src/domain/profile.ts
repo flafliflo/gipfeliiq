@@ -15,6 +15,7 @@ export const STATIONS = [
 
 export const BADGES = {
   first: ['Erste Tour', 'Schliesse eine Runde ab.'],
+  seilschaft: ['Seilschaft', 'Beende eine Runde im Raum mit mindestens einer weiteren Person.'],
   perfect: ['Makellos', 'Hole 1000 Punkte in einer Runde mit 10 Fragen.'],
   run: ['Lauf', 'Hole in einer Runde 5-mal in Folge 100 Punkte.'],
   steady: ['Dranbleiben', 'Schliesse die Tagestour 3 Tage in Folge ab.'],
@@ -47,6 +48,7 @@ export function emptyProfile(): Profile {
 export interface ProfileEvent {
   day: string
   points: number
+  roomParticipants?: number
   finished?: boolean
   roundSize?: number
   roundPoints?: number
@@ -81,6 +83,7 @@ export function advanceProfile(previous: Profile, event: ProfileEvent): Gains & 
 
   const earned: Record<BadgeId, boolean> = {
     first: !!event.finished,
+    seilschaft: !!event.finished && (event.roomParticipants ?? 0) >= 2,
     perfect: !!event.finished && event.roundSize === 10 && event.roundPoints === 1000,
     run: (event.perfectRun ?? 0) >= 5,
     steady: (event.dailyStreak ?? 0) >= 3,

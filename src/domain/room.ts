@@ -22,6 +22,9 @@ export interface RoomPlayer extends Player {
   team?: Team
   /** Bleibt nach dem Ziel für die Wertung erhalten, auch bei einem Teamwechsel. */
   roundTeam?: Team
+  /** Mindestens eine echte Antwort in dieser Runde, auch mit null Punkten. */
+  answered?: boolean
+  perfectRun?: number
   jokerUsed?: boolean
   lastJoker?: boolean
   lastBonus?: number
@@ -65,6 +68,7 @@ export interface RoomState {
   deadline: number | null
   /** Im Modus „abwechselnd“: wer die aktuelle Frage beantwortet */
   turnPlayerId: string | null
+  roundId?: string
   /** Steigt bei jeder Änderung, damit Mitspieler alte Nachrichten verwerfen können */
   version: number
 }
@@ -164,6 +168,14 @@ function questionDone(state: RoomState, players: RoomPlayer[]): boolean {
   return players.every((p) => !p.connected || p.lastPoints !== null)
 }
 
+export function basePoints(points: number) {
+  return Math.max(0, Math.min(100, Math.round(points)))
+}
+
+export function nextPerfectRun(player: RoomPlayer, base: number) {
+  return base === 100 ? (player.perfectRun ?? 0) + 1 : 0
+}
+
 function apply(state: RoomState, event: RoomEvent): RoomState | null {
   switch (event.type) {
     case 'join': {
@@ -205,11 +217,12 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       if (state.phase !== 'lobby' && state.phase !== 'finished') return null
       if (!teamsReady(state)) return null
       const players = clearAnswers(state.players).map((p) => ({
-        ...p, score: 0, jokerUsed: false, roundTeam: p.team,
+        ...p, score: 0, answered: false, perfectRun: 0, jokerUsed: false, roundTeam: p.team,
       }))
       return {
         ...state,
         phase: 'question',
+        roundId: event.now + '-' + state.version,
         questions: event.questions,
         index: 0,
         deadline: event.now + state.settings.seconds * 1000,
@@ -223,7 +236,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       if (!player || player.lastPoints !== null) return null
       if (isTurns(state) && event.playerId !== state.turnPlayerId) return null
       if (!Number.isFinite(event.points)) return null
-      const base = Math.max(0, Math.min(100, Math.round(event.points)))
+      const base = basePoints(event.points)
       const total = state.settings.seconds * 1000
       const remaining = state.deadline !== null && event.now !== undefined && Number.isFinite(event.now)
         ? Math.max(0, Math.min(total, state.deadline - event.now))
@@ -237,6 +250,8 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
           ? {
               ...p,
               lastPoints: points,
+              answered: true,
+              perfectRun: nextPerfectRun(p, base),
               lastBase: base,
               lastBonus: bonus,
               lastJoker: joker,
@@ -255,7 +270,9 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
         phase: 'reveal',
         // Abwechselnd: nur wer dran war, bekommt eine Wertung (ggf. 0)
         players: state.players.map((p) =>
-          isTurns(state) && p.id !== state.turnPlayerId ? p : { ...p, lastPoints: p.lastPoints ?? 0 },
+          p.lastPoints !== null || (isTurns(state) && p.id !== state.turnPlayerId)
+            ? p
+            : { ...p, lastPoints: 0, perfectRun: 0 },
         ),
       }
     case 'next': {

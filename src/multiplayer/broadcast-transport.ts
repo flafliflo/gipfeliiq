@@ -22,10 +22,9 @@ export function createBroadcastTransport(
       channel.onmessage = (event: MessageEvent<Envelope> | { data: Envelope }) => {
         const data = event.data
         if (data.kind === 'hello') {
-          const isNew = !members.has(data.player.id)
           members.set(data.player.id, data.player)
           // Neue Tabs bekommen eine Antwort, damit sie uns auch kennen (ohne Endlosschleife)
-          if (isNew && !data.reply) post({ kind: 'hello', player: me, reply: true })
+          if (!data.reply) post({ kind: 'hello', player: me, reply: true })
           emit()
         } else if (data.kind === 'bye') {
           members.delete(data.playerId)

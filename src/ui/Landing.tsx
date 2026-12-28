@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { questionCount, type Category } from '../content/types'
 import { CategoryIcon } from './CategoryIcon'
-import { useReveal, useScrolled } from './landing/hooks'
+import { prefersReducedMotion, useInView, useReveal, useScrolled } from './landing/hooks'
 import { Multiplayer } from './landing/Multiplayer'
 import { PlayModes } from './landing/PlayModes'
 import { SceneView, type Scene } from './landing/scenes'
@@ -139,18 +139,23 @@ const SCENE_MS = 4200
 
 /** Spielt selbständig kurze Beispiele der Fragetypen vor */
 function DemoCard() {
+  const ref = useRef<HTMLDivElement>(null)
+  const inView = useInView(ref)
+  const [reduce] = useState(prefersReducedMotion)
+  const running = inView && !reduce
   const [index, setIndex] = useState(0)
   useEffect(() => {
+    if (!running) return
     const id = window.setInterval(() => setIndex((i) => (i + 1) % SCENES.length), SCENE_MS)
     return () => window.clearInterval(id)
-  }, [])
+  }, [running])
   const scene = SCENES[index]
 
   return (
-    <div className="demo">
+    <div ref={ref} className="demo">
       <div className="demo-tabs" aria-hidden>
         {SCENES.map((s, i) => (
-          <span key={s} className={i === index ? 'is-on' : undefined} />
+          <span key={s} className={(running || reduce) && i === index ? 'is-on' : undefined} />
         ))}
       </div>
       {/* key: bei jedem Wechsel starten die Animationen neu */}
@@ -196,7 +201,7 @@ function Stat({ value, label }: { value: number; label: string }) {
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') return
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduce = prefersReducedMotion()
     let frame = 0
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return

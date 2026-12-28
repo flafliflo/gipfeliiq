@@ -6,7 +6,7 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * Blendet ein Element einmal ein, sobald es ins Bild scrollt (Klasse `reveal`, dann `is-in`).
+ * Blendet ein Element einmal ein, sobald es ins Bild scrollt (Klasse `scroll-reveal`, dann `is-in`).
  * Ohne IntersectionObserver oder bei reduzierter Bewegung bleibt alles sofort sichtbar:
  * versteckt wird erst, wenn sicher ist, dass es auch wieder erscheint.
  */
@@ -16,7 +16,7 @@ export function useReveal<T extends HTMLElement>(): RefObject<T | null> {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined' || prefersReducedMotion()) return
-    el.classList.add('reveal')
+    el.classList.add('scroll-reveal')
     const observer = new IntersectionObserver(
       (entries) => {
         // Auch einblenden, wenn das Element schon oberhalb liegt (z. B. nach einem Neuladen weiter unten)
@@ -35,7 +35,7 @@ export function useReveal<T extends HTMLElement>(): RefObject<T | null> {
 
 /** Ist das Element gerade sichtbar? Ohne IntersectionObserver: immer ja. */
 export function useInView(ref: RefObject<Element | null>): boolean {
-  const [inView, setInView] = useState(true)
+  const [inView, setInView] = useState(typeof IntersectionObserver === 'undefined')
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') return

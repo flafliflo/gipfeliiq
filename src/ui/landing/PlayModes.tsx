@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useReveal } from './hooks'
 import { SceneView, type Scene } from './scenes'
 
@@ -21,12 +21,24 @@ export function PlayModes() {
   const mode = MODES[index]
 
   // Markierung unter dem gewählten Reiter: Position und Breite messen (auch nach Schrift-Laden)
+  const currentIndex = useRef(index)
+  const lastBar = useRef(bar)
+  const measure = useCallback(() => {
+    const tab = tabs.current[currentIndex.current]
+    if (!tab) return
+    const x = tab.offsetLeft
+    const w = tab.offsetWidth
+    if (x === lastBar.current.x && w === lastBar.current.w) return
+    lastBar.current = { x, w }
+    setBar(lastBar.current)
+  }, [])
+
   useLayoutEffect(() => {
-    const measure = () => {
-      const t = tabs.current[index]
-      if (t) setBar({ x: t.offsetLeft, w: t.offsetWidth })
-    }
+    currentIndex.current = index
     measure()
+  }, [index, measure])
+
+  useLayoutEffect(() => {
     window.addEventListener('resize', measure)
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     for (const t of tabs.current) if (t) observer?.observe(t)
@@ -34,7 +46,7 @@ export function PlayModes() {
       window.removeEventListener('resize', measure)
       observer?.disconnect()
     }
-  }, [index])
+  }, [measure])
 
   function select(i: number) {
     setIndex(i)
@@ -67,7 +79,7 @@ export function PlayModes() {
         <span
           className="modes-bar"
           aria-hidden
-          style={{ transform: `translateX(${bar.x}px) scaleX(${bar.w / 100})`, opacity: bar.w ? 1 : 0 }}
+          style={{ transform: `translateX(${bar.x}px)`, width: bar.w, opacity: bar.w ? 1 : 0 }}
         />
         {MODES.map((m, i) => (
           <button

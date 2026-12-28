@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import landingCss from '../landing.css?raw'
 import { Landing } from '../Landing'
 import { categoriesFixture } from './fixtures'
 
@@ -10,6 +11,10 @@ afterEach(() => {
 })
 
 describe('Landing', () => {
+  it('verwendet die Klasse der Antwortansicht im Raum nicht', () => {
+    expect(landingCss).not.toMatch(/\.reveal(?![\w-])/)
+  })
+
   it('zeigt Titel, Zahlen und startet mit «Jetzt spielen»', async () => {
     const onStart = vi.fn()
     render(<Landing categories={categoriesFixture} onStart={onStart} />)
@@ -32,6 +37,34 @@ describe('Landing', () => {
     const first = within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')
     act(() => vi.advanceTimersByTime(5000))
     expect(within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')).not.toBe(first)
+  })
+
+  it('hält das Beispiel bei reduzierter Bewegung an', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList)
+    render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+    const hero = screen.getByRole('region', { name: /Wer weiss mehr/ })
+    const first = within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')
+    act(() => vi.advanceTimersByTime(9000))
+    expect(within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')).toBe(first)
+  })
+
+  it('hält das Beispiel an, solange es nicht sichtbar ist', () => {
+    vi.useFakeTimers()
+    // Beobachter, der nie «sichtbar» meldet
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+    const hero = screen.getByRole('region', { name: /Wer weiss mehr/ })
+    const first = within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')
+    act(() => vi.advanceTimersByTime(9000))
+    expect(within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')).toBe(first)
   })
 
   describe('Spielarten', () => {
@@ -100,6 +133,20 @@ describe('Landing', () => {
       expect(screen.getByText(/die anderen schauen live zu/)).toBeInTheDocument()
     })
 
+    it('zeigt in beiden Spielarten den Fortschritt der Runde', () => {
+      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      expect(screen.getByText(/Frage \d+ von 10/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('radio', { name: 'Abwechselnd' }))
+      expect(screen.getByText(/Frage \d+ von 10/)).toBeInTheDocument()
+    })
+
+    it('zeigt bei reduzierter Bewegung ein fertiges Standbild', () => {
+      vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList)
+      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      fireEvent.click(screen.getByRole('radio', { name: 'Abwechselnd' }))
+      expect(screen.getAllByText('Altdorf')).toHaveLength(3)
+    })
+
     it('gibt den Zug im Wechselmodus weiter', () => {
       vi.useFakeTimers()
       render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
@@ -114,7 +161,7 @@ describe('Landing', () => {
     it('zeigt ohne IntersectionObserver alles sofort', () => {
       vi.stubGlobal('IntersectionObserver', undefined)
       const { container } = render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
-      expect(container.querySelectorAll('.reveal:not(.is-in)')).toHaveLength(0)
+      expect(container.querySelectorAll('.scroll-reveal:not(.is-in)')).toHaveLength(0)
       expect(screen.getByRole('heading', { name: 'Vier Arten zu rätseln' })).toBeInTheDocument()
     })
 
@@ -135,10 +182,10 @@ describe('Landing', () => {
         },
       )
       const { container } = render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
-      const pending = container.querySelectorAll('.reveal:not(.is-in)')
+      const pending = container.querySelectorAll('.scroll-reveal:not(.is-in)')
       expect(pending.length).toBeGreaterThan(0)
       // Der Hero wird nie versteckt
-      expect(screen.getByRole('region', { name: /Wer weiss mehr/ })).not.toHaveClass('reveal')
+      expect(screen.getByRole('region', { name: /Wer weiss mehr/ })).not.toHaveClass('scroll-reveal')
 
       act(() => {
         for (const o of observers) {
@@ -148,13 +195,13 @@ describe('Landing', () => {
           )
         }
       })
-      expect(container.querySelectorAll('.reveal:not(.is-in)')).toHaveLength(0)
+      expect(container.querySelectorAll('.scroll-reveal:not(.is-in)')).toHaveLength(0)
     })
 
     it('zeigt bei reduzierter Bewegung alles sofort', () => {
       vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList)
       const { container } = render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
-      expect(container.querySelectorAll('.reveal:not(.is-in)')).toHaveLength(0)
+      expect(container.querySelectorAll('.scroll-reveal:not(.is-in)')).toHaveLength(0)
     })
   })
 

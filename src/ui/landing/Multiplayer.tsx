@@ -20,7 +20,7 @@ const PLAYERS = [
 /** Takt und Länge einer Runde der Vorschau */
 const LOOP = {
   together: { ms: 900, steps: 9, still: 6 },
-  turns: { ms: 650, steps: 15, still: 3 },
+  turns: { ms: 650, steps: 15, still: 4 },
 } as const
 
 /** Mit Freunden: drei Schritte und eine Vorschau der beiden Spielarten */
@@ -96,6 +96,7 @@ function Showcase({ style }: { style: PlayStyle }) {
   const shown = reduce ? loop.still : step
   return (
     <div ref={ref} className={`mp-stage is-${style}`} aria-hidden>
+      <span className="mp-progress">{`Frage ${style === 'turns' ? Math.floor(shown / 5) + 1 : 1} von 10`}</span>
       {style === 'together' ? <Together step={shown} /> : <Turns step={shown} />}
     </div>
   )

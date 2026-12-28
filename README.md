@@ -80,7 +80,10 @@ src/
   content/      Kategorien in categories/*.ts, Karten (Schweiz, Welt)
   storage/      Bestwerte (localStorage / In-Memory)
   ui/           Login, Startseite, Raum (Lobby, Frage, Rangliste, Podest), Training, drei Fragetypen
-  main.tsx      Composition Root: wählt Transport, Zufall und Speicher
+  main.tsx      Einstieg, liest den Raumcode aus dem Link
+  Root.tsx      Startseite mit kleinem Katalog, lädt das Spiel bei Leerlauf oder direkt bei Bedarf
+  game.tsx      Lädt Fragen und Karten, wählt Transport, Zufall und Speicher
+  App.tsx       Anmeldung und Spielablauf
 docs/           Analyse, Design-Spezifikation, Entscheide (ADR)
 ```
 
@@ -117,7 +120,9 @@ Kein Schweizerkreuz im Logo (Wappenschutzgesetz).
 ## Neue Fragen hinzufügen
 
 Jede Kategorie ist eine Datei in `src/content/categories/` (Vorlage: `_example.md`, Typen in
-`src/content/types.ts`). Neue Datei anlegen, fertig: sie wird automatisch geladen.
+`src/content/types.ts`). Neue Dateien werden automatisch geladen. Nach Änderungen an Kategorien
+oder Fragen mit Node 24 `npm run catalog` ausführen und `src/content/catalog.ts` mit einchecken.
+So kennt die Startseite Namen, Symbole und Fragenzahlen, bevor das Spiel geladen ist.
 Der Test `src/content/__tests__/categories.test.ts` prüft alles (mind. 25 Fragen, 4 Paare + Köder,
 eindeutige Werte, Koordinaten innerhalb der Karte, keine „ß“). Für Orte auf der Weltkarte
 `map: 'world'` setzen.

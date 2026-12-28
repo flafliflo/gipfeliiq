@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import landingCss from '../landing.css?raw'
 import { Landing } from '../Landing'
+import { questionCount } from '../../content/types'
 import { categoriesFixture } from './fixtures'
+
+const catalog = categoriesFixture.map(category => ({ ...category, questions: questionCount(category) }))
 
 afterEach(() => {
   vi.useRealTimers()
@@ -17,7 +20,7 @@ describe('Landing', () => {
 
   it('zeigt Titel, Zahlen und startet mit «Jetzt spielen»', async () => {
     const onStart = vi.fn()
-    render(<Landing categories={categoriesFixture} onStart={onStart} />)
+    render(<Landing categories={catalog} onStart={onStart} />)
     expect(screen.getByRole('heading', { level: 1, name: /Wer weiss mehr\?/ })).toBeInTheDocument()
     expect(screen.getByText('Kategorien')).toBeInTheDocument()
     await userEvent.setup().click(screen.getAllByRole('button', { name: 'Jetzt spielen' })[0])
@@ -25,14 +28,14 @@ describe('Landing', () => {
   })
 
   it('zeigt alle Kategorien im Laufband', () => {
-    render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+    render(<Landing categories={catalog} onStart={vi.fn()} />)
     const band = screen.getByRole('list', { name: 'Alle Kategorien' })
-    for (const c of categoriesFixture) expect(band).toHaveTextContent(c.name)
+    for (const c of catalog) expect(band).toHaveTextContent(c.name)
   })
 
   it('spielt im Beispiel nacheinander verschiedene Fragetypen vor', () => {
     vi.useFakeTimers()
-    render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+    render(<Landing categories={catalog} onStart={vi.fn()} />)
     const hero = screen.getByRole('region', { name: /Wer weiss mehr/ })
     const first = within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')
     act(() => vi.advanceTimersByTime(5000))
@@ -42,7 +45,7 @@ describe('Landing', () => {
   it('hält das Beispiel bei reduzierter Bewegung an', () => {
     vi.useFakeTimers()
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList)
-    render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+    render(<Landing categories={catalog} onStart={vi.fn()} />)
     const hero = screen.getByRole('region', { name: /Wer weiss mehr/ })
     const first = within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')
     act(() => vi.advanceTimersByTime(9000))
@@ -60,7 +63,7 @@ describe('Landing', () => {
         disconnect() {}
       },
     )
-    render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+    render(<Landing categories={catalog} onStart={vi.fn()} />)
     const hero = screen.getByRole('region', { name: /Wer weiss mehr/ })
     const first = within(hero).getByRole('img', { name: /^Beispiel:/ }).getAttribute('aria-label')
     act(() => vi.advanceTimersByTime(9000))
@@ -69,7 +72,7 @@ describe('Landing', () => {
 
   describe('Spielarten', () => {
     it('wechselt die Spielart per Klick', async () => {
-      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      render(<Landing categories={catalog} onStart={vi.fn()} />)
       const tabs = screen.getByRole('tablist', { name: 'Spielarten' })
       expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual([
         'Zuordnen',
@@ -89,7 +92,7 @@ describe('Landing', () => {
 
     it('lässt sich mit den Pfeiltasten, Home und End bedienen', async () => {
       const user = userEvent.setup()
-      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      render(<Landing categories={catalog} onStart={vi.fn()} />)
       await user.click(screen.getByRole('tab', { name: 'Zuordnen' }))
       await user.keyboard('{ArrowRight}')
       expect(screen.getByRole('tab', { name: 'Karte' })).toHaveAttribute('aria-selected', 'true')
@@ -115,14 +118,14 @@ describe('Landing', () => {
 
   describe('Mit Freunden', () => {
     it('zeigt die drei Schritte als Reihenfolge', () => {
-      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      render(<Landing categories={catalog} onStart={vi.fn()} />)
       const steps = screen.getByRole('list', { name: 'Drei Schritte' })
       expect(within(steps).getAllByRole('listitem')).toHaveLength(3)
       expect(steps).toHaveTextContent('Raum erstellen')
     })
 
     it('zeigt je nach Spielart gleichzeitige Antworten oder wer dran ist', async () => {
-      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      render(<Landing categories={catalog} onStart={vi.fn()} />)
       expect(screen.getByRole('radio', { name: 'Alle gleichzeitig' })).toBeChecked()
       expect(screen.queryByText('Du bist dran')).not.toBeInTheDocument()
       expect(screen.getByText(/Alle antworten gleichzeitig/)).toBeInTheDocument()
@@ -134,7 +137,7 @@ describe('Landing', () => {
     })
 
     it('zeigt in beiden Spielarten den Fortschritt der Runde', () => {
-      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      render(<Landing categories={catalog} onStart={vi.fn()} />)
       expect(screen.getByText(/Frage \d+ von 10/)).toBeInTheDocument()
       fireEvent.click(screen.getByRole('radio', { name: 'Abwechselnd' }))
       expect(screen.getByText(/Frage \d+ von 10/)).toBeInTheDocument()
@@ -142,14 +145,14 @@ describe('Landing', () => {
 
     it('zeigt bei reduzierter Bewegung ein fertiges Standbild', () => {
       vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList)
-      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      render(<Landing categories={catalog} onStart={vi.fn()} />)
       fireEvent.click(screen.getByRole('radio', { name: 'Abwechselnd' }))
       expect(screen.getAllByText('Altdorf')).toHaveLength(3)
     })
 
     it('gibt den Zug im Wechselmodus weiter', () => {
       vi.useFakeTimers()
-      render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      render(<Landing categories={catalog} onStart={vi.fn()} />)
       fireEvent.click(screen.getByRole('radio', { name: 'Abwechselnd' }))
       expect(screen.getAllByText('Lea ist dran').length).toBeGreaterThan(0)
       act(() => vi.advanceTimersByTime(8000))
@@ -160,7 +163,7 @@ describe('Landing', () => {
   describe('Einblenden beim Scrollen', () => {
     it('zeigt ohne IntersectionObserver alles sofort', () => {
       vi.stubGlobal('IntersectionObserver', undefined)
-      const { container } = render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      const { container } = render(<Landing categories={catalog} onStart={vi.fn()} />)
       expect(container.querySelectorAll('.scroll-reveal:not(.is-in)')).toHaveLength(0)
       expect(screen.getByRole('heading', { name: 'Vier Arten zu rätseln' })).toBeInTheDocument()
     })
@@ -181,7 +184,7 @@ describe('Landing', () => {
           disconnect() {}
         },
       )
-      const { container } = render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      const { container } = render(<Landing categories={catalog} onStart={vi.fn()} />)
       const pending = container.querySelectorAll('.scroll-reveal:not(.is-in)')
       expect(pending.length).toBeGreaterThan(0)
       // Der Hero wird nie versteckt
@@ -200,13 +203,13 @@ describe('Landing', () => {
 
     it('zeigt bei reduzierter Bewegung alles sofort', () => {
       vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList)
-      const { container } = render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+      const { container } = render(<Landing categories={catalog} onStart={vi.fn()} />)
       expect(container.querySelectorAll('.scroll-reveal:not(.is-in)')).toHaveLength(0)
     })
   })
 
   it('macht die Kopfzeile beim Scrollen zu einem festen Balken', () => {
-    render(<Landing categories={categoriesFixture} onStart={vi.fn()} />)
+    render(<Landing categories={catalog} onStart={vi.fn()} />)
     const header = screen.getByRole('banner')
     expect(header).not.toHaveClass('is-scrolled')
     act(() => {

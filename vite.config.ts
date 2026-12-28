@@ -6,10 +6,28 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/gipfeliiq/',
   plugins: [react()],
-  // Alle ~1840 Fragen, Weltkarte, Länder-Umrisse und Foto-Angaben stecken bewusst im Bundle (gzip ~270 kB)
   build: { chunkSizeWarningLimit: 1000 },
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test-setup.ts'],
+    maxWorkers: '50%',
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          exclude: ['src/**/identity.test.ts', 'src/**/best-scores.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'jsdom',
+          environment: 'jsdom',
+          include: ['src/**/*.test.tsx', 'src/**/identity.test.ts', 'src/**/best-scores.test.ts'],
+          setupFiles: ['./src/test-setup.ts'],
+        },
+      },
+    ],
   },
 })

@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react'
 import { useMemo } from 'react'
-import { createGameMaps } from '../../content/maps'
+import { italy } from '../../content/italy'
+import { swissMap } from '../../content/swiss-map'
 import { distanceKm, pointsForDistance } from '../../domain/geo'
-import { CountryShape } from '../CountryShape'
+import { Outline } from '../Outline'
 import { mapGeometry } from '../map-geometry'
 
 /** Kleine, selbst ablaufende Beispiele der Fragetypen (Hero-Karte und Spielarten) */
@@ -29,7 +30,7 @@ function ShapeScene() {
     <div className="scene" role="img" aria-label="Beispiel: Welches Land ist das? Italien, richtig.">
       <p className="scene-q">Welches Land ist das?</p>
       <div className="scene-shape">
-        <CountryShape country="Italien" label="Umriss" size={130} />
+        <Outline rings={italy} label="Umriss" size={130} />
       </div>
       <div className="scene-chips">
         <span className="demo-chip">Spanien</span>
@@ -116,7 +117,7 @@ const BERN = { lat: 46.948, lon: 7.447 }
 const TIP = { lat: 47.02, lon: 7.25 }
 
 function MapScene() {
-  const geo = useMemo(() => mapGeometry(createGameMaps().switzerland), [])
+  const geo = useMemo(() => mapGeometry(swissMap), [])
   const target = geo.projection.toXY(BERN)
   const tip = geo.projection.toXY(TIP)
   const km = Math.round(distanceKm(TIP, BERN))

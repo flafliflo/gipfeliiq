@@ -1,5 +1,5 @@
-import { MAX_DISTANCE_KM, WORLD_MAX_DISTANCE_KM } from '../domain/geo'
-import { swissLakes, switzerlandOutline } from './switzerland'
+import { WORLD_MAX_DISTANCE_KM } from '../domain/geo'
+import { swissMap } from './swiss-map'
 import type { PlaceQuestion } from './types'
 import { worldBorders, worldLand } from './world'
 
@@ -30,14 +30,7 @@ export interface GameMaps {
 
 export function createGameMaps(): GameMaps {
   return {
-    switzerland: {
-      label: 'Karte der Schweiz',
-      land: [switzerlandOutline],
-      borders: [],
-      lakes: swissLakes,
-      bounds: switzerlandOutline,
-      maxKm: MAX_DISTANCE_KM,
-    },
+    switzerland: swissMap,
     world: {
       label: 'Weltkarte',
       land: worldLand,

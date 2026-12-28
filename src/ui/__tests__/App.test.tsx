@@ -24,7 +24,6 @@ function renderApp(initialRoom?: string) {
 }
 
 async function login(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getAllByRole('button', { name: 'Jetzt spielen' })[0])
   await user.type(screen.getByLabelText('Dein Name'), 'Flavio')
   await user.click(screen.getByRole('button', { name: 'Los geht’s' }))
 }

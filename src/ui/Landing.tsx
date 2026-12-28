@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { questionCount, type Category } from '../content/types'
+import type { CatalogEntry } from '../content/catalog'
 import { CategoryIcon } from './CategoryIcon'
 import { prefersReducedMotion, useInView, useReveal, useScrolled } from './landing/hooks'
 import { Multiplayer } from './landing/Multiplayer'
@@ -8,7 +8,7 @@ import { SceneView, type Scene } from './landing/scenes'
 import './landing.css'
 
 interface Props {
-  categories: Category[]
+  categories: CatalogEntry[]
   onStart: () => void
 }
 
@@ -18,7 +18,7 @@ export function Landing({ categories, onStart }: Props) {
   const statsRef = useReveal<HTMLElement>()
   const finalRef = useReveal<HTMLElement>()
   const scrolled = useScrolled(8)
-  const questions = categories.reduce((sum, c) => sum + questionCount(c), 0)
+  const questions = categories.reduce((sum, c) => sum + c.questions, 0)
 
   // Leichte Tiefenwirkung: Bergschichten folgen der Maus ein wenig
   function onPointerMove(e: PointerEvent<HTMLElement>) {
@@ -167,7 +167,7 @@ function DemoCard() {
 }
 
 /** Kategorien laufen endlos durch (zweite Kopie nur für die nahtlose Schleife) */
-function Marquee({ categories }: { categories: Category[] }) {
+function Marquee({ categories }: { categories: CatalogEntry[] }) {
   const half = Math.ceil(categories.length / 2)
   const rows = [categories.slice(0, half), categories.slice(half)]
   return (

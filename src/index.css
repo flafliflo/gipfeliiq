@@ -556,7 +556,12 @@ h3,
   font-size: 0.9rem;
 }
 
-.solo-tile:enabled span:last-child {
+.solo-tile small {
+  grid-column: 2;
+  color: var(--snow);
+}
+
+.solo-tile:enabled span:last-of-type {
   color: var(--glacier);
   font-weight: 700;
 }
@@ -586,6 +591,157 @@ h3,
 @keyframes lose-life {
   30% { transform: translateX(-5px); }
   65% { transform: translateX(4px); }
+}
+
+/* ---------- Höhenweg ---------- */
+.journey-strip {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  width: 100%;
+  margin-top: 28px;
+  padding: 18px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--mist);
+  text-align: left;
+  cursor: pointer;
+}
+
+.journey-strip:hover {
+  border-color: var(--glacier);
+}
+
+.journey-strip strong,
+.round-gains span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.journey-strip strong {
+  color: var(--snow);
+  font-size: 1.1rem;
+}
+
+.journey-strip b,
+.journey-strip svg,
+.journey .reached,
+.round-gains {
+  color: var(--glacier);
+}
+
+.journey-track {
+  grid-column: 1 / -1;
+  height: 8px;
+  margin-top: 6px;
+  background: var(--raised);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.journey-track span {
+  display: block;
+  height: 100%;
+  background: var(--glacier);
+}
+
+.journey h2 {
+  margin: 28px 0 12px;
+}
+
+.journey p {
+  margin: 4px 0;
+}
+
+.journey-route,
+.badge-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.journey-route {
+  align-items: center;
+  margin-top: 24px;
+}
+
+.journey-map {
+  width: 100%;
+  border-radius: var(--r-card);
+}
+
+.journey ol {
+  padding: 0;
+  margin: 0;
+}
+
+.journey li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  color: var(--mist);
+  border-bottom: 1px solid var(--line);
+}
+
+.journey li span:last-child {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-grid article {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  align-content: start;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-card);
+  color: var(--mist);
+}
+
+.badge-grid h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.badge-grid :is(p, time, span) {
+  grid-column: 2;
+  font-size: 0.95rem;
+}
+
+.badge-grid .earned :is(svg, h3, time),
+.round-gains .earned {
+  color: var(--gold);
+}
+
+.round-gains {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 24px 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .round-gains {
+    animation: show-gains 320ms var(--ease) both;
+  }
+}
+
+@keyframes show-gains {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (max-width: 700px) {
+  .journey-strip,
+  .journey-route,
+  .badge-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .cat-group {

@@ -138,3 +138,7 @@ Fehler bitte als Issue melden.
 - **Fehler üben** – Wiederhole bis zu zehn der ältesten offenen Fragen. Mit 100 Punkten verschwindet die Frage aus der Liste.
 
 Der Browser speichert Fortschritt, Bestwerte und bis zu 200 offene Fragen lokal. Auch Fehler aus dem Kategorietraining zählen.
+
+## Höhenmeter und Abzeichen
+
+Unter «Dein Weg» steigst du vom Lago Maggiore (193 m) bis zur Dufourspitze (4'634 m). Je 10 Punkte aus geprüften Soloantworten bringen dir einen Höhenmeter. Restpunkte zählen über Runden hinweg, auch nach einem Abbruch. Nach dem Gipfel sammelst du weiter Höhenmeter. Für Serien, fehlerfreie Antworten und weitere Ziele erhältst du dauerhafte Abzeichen mit Datum. Dein Profil bleibt in diesem Browser.

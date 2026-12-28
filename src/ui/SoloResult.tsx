@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { shareText, sum } from '../domain/solo'
-
+import { shareText, sumPoints } from '../domain/solo'
+import { RoundGains } from './Profile'
+import type { Gains } from '../domain/profile'
 import { share } from './share'
 
 interface Props {
+  gains: Gains
   title: string
   scores: number[]
   day?: string
@@ -14,9 +16,9 @@ interface Props {
   onHome: () => void
 }
 
-export function SoloResult({ title, scores, day, solved, best, record, onAgain, onHome }: Props) {
+export function SoloResult({ gains, title, scores, day, solved, best, record, onAgain, onHome }: Props) {
   const [message, setMessage] = useState('')
-  const points = sum(scores) + ' Punkte'
+  const points = sumPoints(scores) + ' Punkte'
   return (
     <main className="result">
       <p className="question-category">{title} {day?.split('-').reverse().join('.')}</p>
@@ -26,12 +28,22 @@ export function SoloResult({ title, scores, day, solved, best, record, onAgain, 
       </h1>
       {solved !== undefined && <p className="result-verdict">{points}</p>}
       {best !== undefined && <p className="result-best">{record ? 'Neuer Bestwert!' : 'Bestwert: ' + best}</p>}
+      <RoundGains gains={gains} />
       <div className="result-actions">
-        {day && <button className="btn btn-glacier" onClick={async () =>
-          setMessage(await share(shareText(day, scores, window.location.href), navigator))
-        }>Ergebnis teilen</button>}
-        {onAgain && <button className="btn btn-gold" onClick={onAgain}>Nochmal spielen</button>}
-        <button className="btn btn-ghost" onClick={onHome}>Zur Übersicht</button>
+        {day && (
+          <button
+            type="button"
+            className="btn btn-glacier"
+            onClick={async () => {
+              const text = shareText(day, scores, window.location.href)
+              setMessage(await share(text, navigator))
+            }}
+          >
+            Ergebnis teilen
+          </button>
+        )}
+        {onAgain && <button type="button" className="btn btn-gold" onClick={onAgain}>Nochmal spielen</button>}
+        <button type="button" className="btn btn-ghost" onClick={onHome}>Zur Übersicht</button>
       </div>
       <p role="status">{message}</p>
     </main>

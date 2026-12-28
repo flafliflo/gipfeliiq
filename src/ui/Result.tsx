@@ -1,6 +1,10 @@
 import { RotateCcw } from 'lucide-react'
 
+import type { Gains } from '../domain/profile'
+import { RoundGains } from './Profile'
+
 interface Props {
+  gains?: Gains
   title: string
   total: number
   max: number
@@ -17,7 +21,7 @@ function verdict(ratio: number): string {
   return 'Erst mal ein Gipfeli. Dann nochmals los.'
 }
 
-export function Result({ title, total, max, isNewBest, best, onAgain, onHome }: Props) {
+export function Result({ gains, title, total, max, isNewBest, best, onAgain, onHome }: Props) {
   return (
     <main className="result">
       <p className="question-category">{title}</p>
@@ -26,6 +30,7 @@ export function Result({ title, total, max, isNewBest, best, onAgain, onHome }: 
       </h1>
       <p className="result-verdict">{verdict(max ? total / max : 0)}</p>
       {isNewBest ? <p className="result-best is-new">Neuer Bestwert!</p> : <p className="result-best">Bestwert: {best}</p>}
+      {gains && <RoundGains gains={gains} />}
       <div className="result-actions">
         <button type="button" className="btn btn-gold" onClick={onAgain} autoFocus>
           <RotateCcw aria-hidden size={18} />

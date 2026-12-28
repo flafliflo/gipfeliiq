@@ -7,10 +7,11 @@ import { Avatar } from './Avatar'
 import { CategoryIcon } from './CategoryIcon'
 import { GROUP_ORDER, SCOPE_OPTIONS } from './groups'
 import { Segmented } from './Segmented'
-
+import { ProfileStrip } from './Profile'
 import { SoloTiles } from './SoloTiles'
 
 interface Props {
+  journey?: Parameters<typeof ProfileStrip>[0]
   modes?: Omit<Parameters<typeof SoloTiles>[0], 'best'>
   me: Player
   categories: Category[]
@@ -24,7 +25,7 @@ interface Props {
   onEditName: () => void
 }
 
-export function Home({ modes, me, categories, online, best, favorites, onCreateRoom, onJoinRoom, onTrain, onEditName }: Props) {
+export function Home({ journey, modes, me, categories, online, best, favorites, onCreateRoom, onJoinRoom, onTrain, onEditName }: Props) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [scope, setScope] = useState<ScopeFilter>('alle')
@@ -97,6 +98,7 @@ export function Home({ modes, me, categories, online, best, favorites, onCreateR
         {!online && <p className="offline-note">Noch kein Online-Server: Multiplayer geht nur zwischen Tabs in diesem Browser.</p>}
       </section>
 
+      {journey && <ProfileStrip {...journey} />}
       {modes && <SoloTiles {...modes} best={best} />}
 
       <section className="train" aria-labelledby="train-title">

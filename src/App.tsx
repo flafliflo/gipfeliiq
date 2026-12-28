@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Category } from './content/types'
+import { createLocalProfile } from './storage/profile'
+import { ProfilePage } from './ui/Profile'
 import { createSoloStore } from './storage/solo'
 import type { Rng } from './domain/random'
 import { createRoomCode, type Player } from './domain/room'
@@ -13,7 +15,8 @@ import { Home } from './ui/Home'
 import { LoginScreen } from './ui/LoginScreen'
 import type { GameMaps } from './content/maps'
 import { RoomScreen } from './ui/RoomScreen'
-import { SoloGame, type Choice } from './ui/SoloGame'
+import { SoloGame } from './ui/SoloGame'
+import type { Choice } from './ui/useSoloRound'
 
 export interface Content {
   categories: Category[]
@@ -32,10 +35,11 @@ interface Props {
   initialRoom?: string
 }
 
-export { SIZE as SOLO_SIZE } from './domain/solo'
+export { ROUND_SIZE as SOLO_SIZE } from './domain/solo'
 
 type Screen =
   | { name: 'home' }
+  | { name: 'profile' }
   | { name: 'solo'; choice: Choice; id: number }
   | { name: 'room'; session: RoomSession }
 
@@ -48,6 +52,7 @@ function setRoomInUrl(code: string | null) {
 }
 
 export function App({ content, rng, store, stats, transport, storage, initialRoom, now = Date.now }: Props) {
+  const [profile] = useState(() => createLocalProfile(storage))
   const [solo] = useState(() => createSoloStore(storage, content.categories))
   const run = useRef(0)
   const [me, setMe] = useState<Player | null>(() => loadIdentity(storage))
@@ -120,11 +125,24 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
     )
   }
 
+  if (screen.name === 'profile') {
+    return <ProfilePage profile={profile.get()} onBack={() => setScreen({ name: 'home' })} />
+  }
+
   if (screen.name === 'solo') {
     return (
-      <SoloGame key={screen.id} choice={screen.choice} content={content} solo={solo}
-        rng={rng} store={store} now={now} onAgain={() => play(screen.choice)}
-        onCancel={() => setScreen({ name: 'home' })} />
+      <SoloGame
+        key={screen.id}
+        choice={screen.choice}
+        content={content}
+        solo={solo}
+        profile={profile}
+        rng={rng}
+        store={store}
+        now={now}
+        onAgain={() => play(screen.choice)}
+        onCancel={() => setScreen({ name: 'home' })}
+      />
     )
   }
 
@@ -139,6 +157,7 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
       onCreateRoom={() => joinRoom(me, createRoomCode(rng), true)}
       onJoinRoom={(code) => joinRoom(me, code, false)}
       onTrain={(categoryId) => play({ mode: 'training', categoryId })}
+      journey={{ profile: profile.get(), onOpen: () => setScreen({ name: 'profile' }) }}
       modes={{ solo, now, play: (mode) => play({ mode }) }}
     />
   )

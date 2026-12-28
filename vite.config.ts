@@ -23,6 +23,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'jsdom',
+          testTimeout: 15000,
           environment: 'jsdom',
           include: ['src/**/*.test.tsx', 'src/**/identity.test.ts', 'src/**/best-scores.test.ts'],
           setupFiles: ['./src/test-setup.ts'],

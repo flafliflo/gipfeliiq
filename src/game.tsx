@@ -5,6 +5,7 @@ import { createGameMaps } from './content/maps'
 import { createRng } from './domain/random'
 import { createBroadcastTransport } from './multiplayer/broadcast-transport'
 import { createSupabaseTransport } from './multiplayer/supabase-transport'
+import { browserStorage } from './storage/browser-storage'
 import { createLocalBestScores } from './storage/best-scores'
 import { createLocalPlayStats } from './storage/play-stats'
 
@@ -16,22 +17,6 @@ const transport = url && key ? createSupabaseTransport(createClient(url, key)) :
 
 const content = { categories, maps: createGameMaps() }
 const rng = createRng(Date.now())
-function browserStorage(): Storage {
-  try {
-    return globalThis.localStorage
-  } catch {
-    // Auch wenn bereits der Zugriff gesperrt ist, bleibt die Sitzung spielbar.
-    const data = new Map<string, string>()
-    return {
-      get length() { return data.size },
-      key: i => [...data.keys()][i] ?? null,
-      getItem: key => data.get(key) ?? null,
-      setItem: (key, value) => { data.set(key, value) },
-      removeItem: key => { data.delete(key) },
-      clear: () => data.clear(),
-    }
-  }
-}
 const storage = browserStorage()
 const store = createLocalBestScores(storage)
 const stats = createLocalPlayStats(storage)

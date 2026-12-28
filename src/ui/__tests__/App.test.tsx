@@ -86,3 +86,29 @@ describe('App', () => {
     expect(screen.getByRole('checkbox', { name: /Kantone/ })).not.toBeChecked()
   })
 })
+
+it('zeigt die Tagestour mit identischer Antwortreihenfolge trotz verschiedener Zufallsquellen', () => {
+  const category = {
+    ...categoriesFixture[0],
+    match: Array.from({ length: 10 }, (_, i) => ({ ...matchFixture, id: String(i) })),
+  }
+  localStorage.setItem('gipfeliiq.player', JSON.stringify({ id: 'a', name: 'Anna', color: 'gold' }))
+  function answers(seed: number) {
+    const app = render(
+      <App
+        content={{ categories: [category], maps: mapsFixture }}
+        rng={createRng(seed)}
+        now={() => Date.parse('2026-12-28T12:00Z')}
+        store={createMemoryBestScores()}
+        stats={createMemoryPlayStats()}
+        transport={createMemoryHub().transport()}
+        storage={localStorage}
+      />,
+    )
+    act(() => screen.getByRole('button', { name: /Tagestour/ }).click())
+    const labels = screen.getAllByRole('button', { name: /^Antwort / }).map(button => button.textContent)
+    app.unmount()
+    return labels
+  }
+  expect(answers(7)).toEqual(answers(42))
+})

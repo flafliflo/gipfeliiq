@@ -16,8 +16,25 @@ const transport = url && key ? createSupabaseTransport(createClient(url, key)) :
 
 const content = { categories, maps: createGameMaps() }
 const rng = createRng(Date.now())
-const store = createLocalBestScores()
-const stats = createLocalPlayStats()
+function browserStorage(): Storage {
+  try {
+    return globalThis.localStorage
+  } catch {
+    // Auch wenn bereits der Zugriff gesperrt ist, bleibt die Sitzung spielbar.
+    const data = new Map<string, string>()
+    return {
+      get length() { return data.size },
+      key: i => [...data.keys()][i] ?? null,
+      getItem: key => data.get(key) ?? null,
+      setItem: (key, value) => { data.set(key, value) },
+      removeItem: key => { data.delete(key) },
+      clear: () => data.clear(),
+    }
+  }
+}
+const storage = browserStorage()
+const store = createLocalBestScores(storage)
+const stats = createLocalPlayStats(storage)
 
 export default function Game({ initialRoom }: { initialRoom?: string }) {
   return (
@@ -27,7 +44,7 @@ export default function Game({ initialRoom }: { initialRoom?: string }) {
       store={store}
       stats={stats}
       transport={transport}
-      storage={globalThis.localStorage}
+      storage={storage}
       initialRoom={initialRoom}
     />
   )

@@ -515,6 +515,79 @@ h3,
   padding-top: 40px;
 }
 
+.solo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.solo-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-content: start;
+  padding: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-card);
+  text-align: left;
+  background: var(--surface);
+  color: var(--snow);
+}
+
+.solo-tile:first-child {
+  border-color: var(--glacier-deep);
+  background: linear-gradient(115deg, rgb(92 225 230 / 0.14), transparent), var(--surface);
+}
+
+.solo-tile:enabled:hover {
+  border-color: var(--glacier);
+  background-color: var(--raised);
+}
+
+.solo-tile svg {
+  margin-top: 2px;
+  color: var(--glacier);
+}
+
+.solo-tile span {
+  grid-column: 2;
+  color: var(--mist);
+  font-size: 0.9rem;
+}
+
+.solo-tile:enabled span:last-child {
+  color: var(--glacier);
+  font-weight: 700;
+}
+
+.solo-lives span {
+  display: flex;
+  gap: 4px;
+  color: var(--wrong);
+}
+
+.game-bar + .timer {
+  margin-bottom: 20px;
+}
+
+@media (max-width: 640px) {
+  .solo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .life-lost {
+    animation: lose-life 260ms ease-out;
+  }
+}
+
+@keyframes lose-life {
+  30% { transform: translateX(-5px); }
+  65% { transform: translateX(4px); }
+}
+
 .cat-group {
   margin-top: 28px;
 }

@@ -129,3 +129,12 @@ eindeutige Werte, Koordinaten innerhalb der Karte, keine „ß“). Für Orte au
 
 Die Fragen wurden mit KI geschrieben und von einer zweiten KI gegengeprüft, nicht mit Quellen.
 Fehler bitte als Issue melden.
+
+## Allein spielen
+
+- **Tagestour** – Jeden Schweizer Kalendertag warten zehn neue Fragen auf dich. Jede Antwort zählt sofort. Schliesse die Tour täglich ab, um deine Serie zu verlängern.
+- **Gipfelsturm** – Du startest mit drei Leben. Unter 50 Punkten verlierst du eines. Wie viele Fragen löst du?
+- **Blitz** – Sammle in 90 Sekunden möglichst viele Punkte. Beim Lesen der Auflösung pausiert die Uhr.
+- **Fehler üben** – Wiederhole bis zu zehn der ältesten offenen Fragen. Mit 100 Punkten verschwindet die Frage aus der Liste.
+
+Der Browser speichert Fortschritt, Bestwerte und bis zu 200 offene Fragen lokal. Auch Fehler aus dem Kategorietraining zählen.

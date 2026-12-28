@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Category } from './content/types'
-import { pickQuestions, resolveQuestion, type ResolvedQuestion } from './domain/pick'
+import { createSoloStore } from './storage/solo'
 import type { Rng } from './domain/random'
 import { createRoomCode, type Player } from './domain/room'
 import { loadIdentity, saveIdentity } from './multiplayer/identity'
@@ -12,9 +12,8 @@ import { DEFAULT_PICKS, defaultSelection } from './domain/selection'
 import { Home } from './ui/Home'
 import { LoginScreen } from './ui/LoginScreen'
 import type { GameMaps } from './content/maps'
-import { Result } from './ui/Result'
 import { RoomScreen } from './ui/RoomScreen'
-import { SoloGame } from './ui/SoloGame'
+import { SoloGame, type Choice } from './ui/SoloGame'
 
 export interface Content {
   categories: Category[]
@@ -22,6 +21,7 @@ export interface Content {
 }
 
 interface Props {
+  now?: () => number
   content: Content
   rng: Rng
   store: BestScoreStore
@@ -32,13 +32,11 @@ interface Props {
   initialRoom?: string
 }
 
-export const SOLO_SIZE = 10
-const POINTS_PER_QUESTION = 100
+export { SIZE as SOLO_SIZE } from './domain/solo'
 
 type Screen =
   | { name: 'home' }
-  | { name: 'solo'; categoryId: string; questions: ResolvedQuestion[]; id: number }
-  | { name: 'result'; categoryId: string; total: number; max: number; isNewBest: boolean }
+  | { name: 'solo'; choice: Choice; id: number }
   | { name: 'room'; session: RoomSession }
 
 /** Raumcode in der Adresszeile, damit der Link geteilt werden kann. */
@@ -49,7 +47,9 @@ function setRoomInUrl(code: string | null) {
   window.history.replaceState(null, '', url)
 }
 
-export function App({ content, rng, store, stats, transport, storage, initialRoom }: Props) {
+export function App({ content, rng, store, stats, transport, storage, initialRoom, now = Date.now }: Props) {
+  const [solo] = useState(() => createSoloStore(storage, content.categories))
+  const run = useRef(0)
   const [me, setMe] = useState<Player | null>(() => loadIdentity(storage))
   const [editing, setEditing] = useState(false)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
@@ -87,11 +87,9 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me])
 
-  function train(categoryId: string) {
-    stats.record([categoryId])
-    const refs = pickQuestions(categories, [categoryId], SOLO_SIZE, rng)
-    const questions = refs.map((r) => resolveQuestion(categories, r)).filter((q): q is ResolvedQuestion => q !== null)
-    setScreen({ name: 'solo', categoryId, questions, id: Date.now() })
+  function play(choice: Choice) {
+    if (choice.mode === 'training') stats.record([choice.categoryId])
+    setScreen({ name: 'solo', choice, id: ++run.current })
   }
 
   if (!me || editing) {
@@ -106,8 +104,6 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
       />
     )
   }
-
-  const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? ''
 
   if (screen.name === 'room') {
     return (
@@ -126,38 +122,9 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
 
   if (screen.name === 'solo') {
     return (
-      <SoloGame
-        key={screen.id}
-        title={categoryName(screen.categoryId)}
-        questions={screen.questions}
-        rng={rng}
-        maps={maps}
-        onCancel={() => setScreen({ name: 'home' })}
-        onFinish={(total) => {
-          const isNewBest = store.record(screen.categoryId, total)
-          setScreen({
-            name: 'result',
-            categoryId: screen.categoryId,
-            total,
-            max: screen.questions.length * POINTS_PER_QUESTION,
-            isNewBest,
-          })
-        }}
-      />
-    )
-  }
-
-  if (screen.name === 'result') {
-    return (
-      <Result
-        title={categoryName(screen.categoryId)}
-        total={screen.total}
-        max={screen.max}
-        isNewBest={screen.isNewBest}
-        best={store.get(screen.categoryId)}
-        onAgain={() => train(screen.categoryId)}
-        onHome={() => setScreen({ name: 'home' })}
-      />
+      <SoloGame key={screen.id} choice={screen.choice} content={content} solo={solo}
+        rng={rng} store={store} now={now} onAgain={() => play(screen.choice)}
+        onCancel={() => setScreen({ name: 'home' })} />
     )
   }
 
@@ -171,7 +138,8 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
       onEditName={() => setEditing(true)}
       onCreateRoom={() => joinRoom(me, createRoomCode(rng), true)}
       onJoinRoom={(code) => joinRoom(me, code, false)}
-      onTrain={train}
+      onTrain={(categoryId) => play({ mode: 'training', categoryId })}
+      modes={{ solo, now, play: (mode) => play({ mode }) }}
     />
   )
 }

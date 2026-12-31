@@ -1,5 +1,7 @@
 import { Heart, X } from 'lucide-react'
+import { useEffect } from 'react'
 import { BLITZ_MS } from '../domain/solo'
+import { SoundButton } from './Effects'
 import { QuestionView } from './QuestionView'
 import { Result } from './Result'
 import { SoloResult } from './SoloResult'
@@ -12,6 +14,7 @@ export function SoloGame(props: SoloProps) {
     mode, endless, title, day, scores, index, questions, finished, record, deadline, paused,
     questionRng, maps, total, displayed, solved, lives, gains, check, next, current,
   } = useSoloRound(props)
+  useEffect(() => window.scrollTo(0, 0), [index, finished])
 
   if (finished) {
     if (choice.mode === 'training') {
@@ -63,8 +66,9 @@ export function SoloGame(props: SoloProps) {
           )}
         </div>
         <span className="game-score" aria-label={`${displayed} Punkte`}>{displayed}</span>
+        <SoundButton />
       </header>
-      {mode === 'blitz' && <Timer key={index} deadline={deadline} total={BLITZ_MS / 1000} paused={paused} clock={now} />}
+      {mode === 'blitz' && <Timer deadline={deadline} total={BLITZ_MS / 1000} paused={paused} clock={now} />}
       <QuestionView key={index} resolved={current!} rng={questionRng}
         maps={maps} onChecked={check} onDone={next} />
     </main>

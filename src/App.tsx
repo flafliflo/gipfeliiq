@@ -12,6 +12,7 @@ import type { RoomTransport } from './multiplayer/transport'
 import type { BestScoreStore } from './storage/best-scores'
 import type { PlayStats } from './storage/play-stats'
 import { DEFAULT_PICKS, defaultSelection } from './domain/selection'
+import { Effects } from './ui/Effects'
 import { Home } from './ui/Home'
 import { LoginScreen } from './ui/LoginScreen'
 import type { GameMaps } from './content/maps'
@@ -52,7 +53,11 @@ function setRoomInUrl(code: string | null) {
   window.history.replaceState(null, '', url)
 }
 
-export function App({ content, rng, store, stats, transport, storage, initialRoom, now = Date.now }: Props) {
+export function App(props: Props) {
+  return <Effects storage={props.storage}><GameScreens {...props} /></Effects>
+}
+
+function GameScreens({ content, rng, store, stats, transport, storage, initialRoom, now = Date.now }: Props) {
   const [profile] = useState(() => createLocalProfile(storage))
   const [solo] = useState(() => createSoloStore(storage, content.categories))
   const run = useRef(0)
@@ -62,6 +67,9 @@ export function App({ content, rng, store, stats, transport, storage, initialRoo
   // Einladungslink nur einmal verwenden (StrictMode ruft Effekte im Dev doppelt auf)
   const pendingRoom = useRef(initialRoom ?? null)
   const { categories, maps } = content
+
+  // Neue Ansicht beginnt oben, auch wenn man weiter unten geklickt hat
+  useEffect(() => window.scrollTo(0, 0), [screen])
 
   function joinRoom(player: Player, code: string, role: 'host' | 'join') {
     const options = { transport, me: player, code }

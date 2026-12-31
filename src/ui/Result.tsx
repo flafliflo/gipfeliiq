@@ -1,6 +1,6 @@
 import { RotateCcw } from 'lucide-react'
-
 import type { Gains } from '../domain/profile'
+import { FinishEffects } from './Effects'
 import { RoundGains } from './Profile'
 
 interface Props {
@@ -24,6 +24,8 @@ function verdict(ratio: number): string {
 export function Result({ gains, title, total, max, isNewBest, best, onAgain, onHome }: Props) {
   return (
     <main className="result">
+      <FinishEffects record={isNewBest} perfect={max === 1000 && total === max}
+        badges={gains?.badges.length} stations={gains?.stations.length} />
       <p className="question-category">{title}</p>
       <h1 className="result-score">
         {total} Punkte <span className="result-max">von {max}</span>

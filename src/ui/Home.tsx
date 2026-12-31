@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import type { Category } from '../content/types'
 import { filterByScope, type ScopeFilter } from '../domain/selection'
 import type { Player } from '../domain/room'
+import { EffectSettings } from './Effects'
 import { Avatar } from './Avatar'
 import { CategoryIcon } from './CategoryIcon'
 import { GROUP_ORDER, SCOPE_OPTIONS } from './groups'
@@ -133,6 +134,7 @@ export function Home({ journey, modes, me, categories, online, best, favorites, 
           )
         })}
       </section>
+      <EffectSettings />
     </main>
   )
 }

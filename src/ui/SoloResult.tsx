@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { shareText, sumPoints } from '../domain/solo'
-import { RoundGains } from './Profile'
 import type { Gains } from '../domain/profile'
+import { FinishEffects } from './Effects'
+import { RoundGains } from './Profile'
 import { share } from './share'
 
 interface Props {
@@ -21,6 +22,9 @@ export function SoloResult({ gains, title, scores, day, solved, best, record, on
   const points = sumPoints(scores) + ' Punkte'
   return (
     <main className="result">
+      <FinishEffects round={day && 'daily-' + day} record={record}
+        perfect={scores.length === 10 && scores.every((score) => score === 100)}
+        badges={gains.badges.length} stations={gains.stations.length} />
       <p className="question-category">{title} {day?.split('-').reverse().join('.')}</p>
       <h1 className="result-score">
         {solved !== undefined ? `${solved} ${solved === 1 ? 'Frage' : 'Fragen'} gelöst` : points}

@@ -3,6 +3,7 @@ import type { CatalogEntry } from '../content/catalog'
 import { CategoryIcon } from './CategoryIcon'
 import { prefersReducedMotion, useInView, useReveal, useScrolled } from './landing/hooks'
 import { Multiplayer } from './landing/Multiplayer'
+import { Tour } from './landing/Tour'
 import { PlayModes } from './landing/PlayModes'
 import { SceneView, type Scene } from './landing/scenes'
 import './landing.css'
@@ -80,6 +81,8 @@ export function Landing({ categories, onStart }: Props) {
       </section>
 
       <PlayModes />
+
+      <Tour />
 
       <Multiplayer />
 

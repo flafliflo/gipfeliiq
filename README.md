@@ -154,3 +154,7 @@ Als Host kannst du die Seite im selben Tab innerhalb von zwei Stunden seit der l
 Die Uhr läuft weiter. «Raum verlassen» löscht den gespeicherten Raum.
 Für «Dein Weg» und «Fehler üben» zählen deine Grundpunkte ohne Tempo-Bonus und Joker.
 Wenn mindestens zwei Personen antworten, erhalten sie am Ziel das Abzeichen «Seilschaft».
+
+## Effekte
+
+Töne und Konfetti sind standardmässig eingeschaltet. Unter «Effekte» auf der Spielübersicht kannst du beides getrennt ausschalten. Der Lautsprecher in der Runde schaltet die Töne sofort um. Deine Auswahl bleibt lokal im Browser. Bei reduzierter Bewegung entfällt das Konfetti.

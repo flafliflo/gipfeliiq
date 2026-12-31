@@ -10,7 +10,9 @@
   gap: 72px;
 }
 
-/* Bergkamm geht über die ganze Fensterbreite, ohne seitliches Scrollen */
+/* Bergkamm geht über die ganze Fensterbreite, ohne seitliches Scrollen.
+   Beide: Nur auf body gesetzt, gilt die Regel fürs Fenster und lässt die Breite der Scrollleiste (100vw) durch. */
+html:has(.landing),
 body:has(.landing) {
   overflow-x: clip;
 }
@@ -1152,5 +1154,140 @@ body:has(.landing) {
 
   .marquee-item.is-copy {
     display: none;
+  }
+}
+
+/* Tour und Raumoptionen */
+.landing-tour,
+.landing-features {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+
+.landing-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.landing-features li,
+.ascent {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  color: var(--mist);
+  font-size: 0.94rem;
+}
+
+.landing-features strong,
+.ascent strong {
+  font-size: 1.05rem;
+  color: var(--snow);
+}
+
+.landing-features svg {
+  color: var(--glacier);
+}
+
+.landing-friends .landing-features li {
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  column-gap: 10px;
+  background: none;
+  border: 0;
+  padding: 8px;
+}
+
+.landing-friends .landing-features span {
+  grid-column: 2;
+}
+
+.ascent strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+/* Bergszene füllt die Karte bis an den Rand */
+.ascent {
+  overflow: hidden;
+}
+
+.ascent > svg {
+  width: calc(100% + 36px);
+  margin-inline: -18px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ascent text {
+  fill: var(--snow);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ascent-stop {
+  fill: var(--night);
+  stroke: var(--glacier);
+  stroke-width: 2.5;
+}
+
+.ascent-line {
+  fill: none;
+  stroke: var(--glacier);
+  stroke-width: 3.5;
+  stroke-dasharray: 1 2;
+}
+
+.ascent-dot {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 11;
+  stroke-dasharray: 0 2;
+  stroke-dashoffset: -1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ascent.is-in path[class] {
+    animation: ascend 2s 250ms linear backwards;
+  }
+
+  .ascent.is-in .ascent-stop {
+    animation: ascent-stop 250ms var(--ease) backwards;
+  }
+}
+
+@keyframes ascent-stop {
+  from { opacity: 0; }
+}
+
+@keyframes ascend {
+  from { stroke-dashoffset: var(--start-offset, 1); }
+}
+
+.ascent-dot {
+  --start-offset: 0;
+}
+
+@media (min-width: 760px) {
+  .landing-tour {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  .landing-tour .landing-features {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 759px) {
+  .landing-tour {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

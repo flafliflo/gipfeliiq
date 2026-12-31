@@ -1,5 +1,6 @@
 import { Check, Share2, Trophy, Users, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { RoomFeatures } from './Tour'
 import { Segmented } from '../Segmented'
 import { prefersReducedMotion, useInView, useReveal } from './hooks'
 
@@ -75,6 +76,7 @@ export function Multiplayer() {
         {/* key: beim Wechsel beginnt die Vorschau von vorne */}
         <Showcase key={style} style={style} />
       </div>
+      <RoomFeatures />
     </section>
   )
 }

@@ -7,6 +7,7 @@ import type { ProfileStore } from '../storage/profile'
 import { streak, BLITZ_MS, ROUND_SIZE, pickQuestionDeck, sumPoints, swissDay, SOLO_TITLES, pickDailyTour, type Mode } from '../domain/solo'
 import type { BestScoreStore } from '../storage/best-scores'
 import type { SoloStore } from '../storage/solo'
+import { useSound } from './useSound'
 
 export type Choice = { mode: Mode } | { mode: 'training'; categoryId: string }
 
@@ -23,6 +24,7 @@ export interface SoloProps {
 }
 
 export function useSoloRound({ choice, content, rng, solo, store, now, profile, onCancel }: SoloProps) {
+  const play = useSound()
   const { categories, maps } = content
   const { mode } = choice
   const endless = mode === 'blitz' || mode === 'survival'
@@ -92,6 +94,7 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
       badges: [...gains.badges, ...earned.badges],
       stations: [...gains.stations, ...earned.stations],
     })
+    if (!expired) play({ points: score, lifeLost: mode === 'survival' && score < 50 })
     setScores(updated)
     if (expired) finish(total)
     else if (mode === 'blitz') setPaused(left)

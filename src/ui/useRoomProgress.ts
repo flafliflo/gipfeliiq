@@ -79,5 +79,5 @@ export function useRoomProgress(state: RoomState | null, playerId: string, profi
     setProgress(save({ ...progress, finished: true }, earned))
   }, [profile, state, mine, progress, round])
 
-  return { check, gains: progress.gains }
+  return { check, gains: progress.gains, round, ready: !profile || !mine?.answered || progress.finished }
 }

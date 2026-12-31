@@ -1,5 +1,6 @@
 import { Check, Copy, Crown, LogOut } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { wonRoom } from '../effects/room'
 import type { Category } from '../content/types'
 import { pickQuestions, resolveQuestion } from '../domain/pick'
 import { createRng, seedFrom, type Rng } from '../domain/random'
@@ -7,6 +8,9 @@ import { ranking, teamNames, teamScores, teamsReady, type RoomState } from '../d
 import type { RoomSession } from '../multiplayer/session'
 import type { ProfileStore } from '../storage/profile'
 import type { SoloStore } from '../storage/solo'
+import type { GameMaps } from '../content/maps'
+import { FinishEffects, SoundButton } from './Effects'
+import { useSound } from './useSound'
 import { RoundGains } from './Profile'
 import { RoomReactions } from './RoomReactions'
 import { useRoomProgress } from './useRoomProgress'
@@ -14,7 +18,6 @@ import { AnswerBoard } from './AnswerBoard'
 import { Avatar } from './Avatar'
 import { CategoryIcon } from './CategoryIcon'
 import { CategoryPicker } from './CategoryPicker'
-import type { GameMaps } from '../content/maps'
 import { QuestionView } from './QuestionView'
 import { Scoreboard } from './Scoreboard'
 import { Segmented } from './Segmented'
@@ -66,9 +69,18 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   }
 
   useSession(session)
+  const [submittedQuestion, setSubmittedQuestion] = useState('')
   const [notFound, setNotFound] = useState(false)
   const state = session.state
-  const { check, gains } = useRoomProgress(state, session.me.id, profile, solo)
+  const play = useSound()
+  const latest = session.bubbles.at(-1)?.id ?? 0
+  const received = useRef(latest)
+  useEffect(() => {
+    if (latest <= received.current) return
+    received.current = latest
+    play({ reaction: true })
+  }, [latest, play])
+  const { check, gains, round, ready } = useRoomProgress(state, session.me.id, profile, solo)
 
   useEffect(() => {
     if (state) return
@@ -85,11 +97,14 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     window.scrollTo(0, 0)
   }, [view])
 
+  const question = round + ':' + state?.index
+  const submitted = submittedQuestion === question
   const header = (
     <header className="room-bar">
       <span className="room-code-small">
         Raum <strong>{session.code}</strong>
       </span>
+      <SoundButton />
       <button type="button" className="btn btn-ghost btn-small" onClick={onLeave}>
         <LogOut aria-hidden size={16} />
         Raum verlassen
@@ -289,7 +304,8 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
         {banner}
         <div className="live-bar">
           {progress}
-          {state.deadline && <Timer deadline={state.deadline} total={state.settings.seconds} />}
+          {state.deadline && <Timer key={state.index} canAnswer={!!resolved && myTurn && mine?.lastPoints === null && !submitted}
+            deadline={state.deadline} total={state.settings.seconds} />}
           <p className="muted live-answered">
             {turns ? (myTurn ? 'Du bist dran' : `${turnPlayer?.name ?? 'Jemand'} ist dran`) : `${answered} von ${connected} haben geantwortet`}
           </p>
@@ -312,7 +328,11 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
           <RoomQuestion
             session={session}
             state={state}
-            check={check}
+            check={(points) => {
+              setSubmittedQuestion(question)
+              play({ points })
+              check(points)
+            }}
             key={`${state.index}-${ref.id}`}
             resolved={resolved}
             rng={questionRng}
@@ -375,6 +395,10 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
       {header}
       {banner}
       <RoomReactions session={session} />
+      {ready && (
+        <FinishEffects key={round} round={round} won={wonRoom(state, me.id)}
+          badges={gains.badges.length} stations={gains.stations.length} />
+      )}
       <section className="finish" aria-labelledby="finish-title">
         <h1 id="finish-title" className="hero-title">
           {state.settings.teams ? winners + ' stehen auf dem Gipfel!' : podium[0] ? `${podium[0].name} steht auf dem Gipfel!` : 'Fertig!'}

@@ -1,0 +1,74 @@
+.effect-settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-block: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.effect-settings h2 {
+  margin: 0 auto 0 0;
+}
+
+.sound-button {
+  flex: none;
+  color: var(--glacier);
+}
+
+.game-bar {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.room-bar .sound-button {
+  margin-left: auto;
+}
+
+@media (max-width: 480px) {
+  .game-bar, .room-bar {
+    gap: 4px;
+  }
+
+  .game-bar .game-progress {
+    overflow-wrap: anywhere;
+  }
+
+  .room-bar .btn {
+    padding-inline: 8px;
+  }
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.confetti i {
+  position: absolute;
+  top: -16px;
+  width: 7px;
+  height: 13px;
+  border-radius: 2px;
+  animation: confetti-fall linear both;
+}
+
+.confetti i:nth-child(even) {
+  animation-name: confetti-drift;
+}
+
+@keyframes confetti-fall {
+  80% { opacity: 1; }
+  to { transform: translate(8vw, 105vh) rotate(640deg); opacity: 0; }
+}
+
+@keyframes confetti-drift {
+  80% { opacity: 1; }
+  to { transform: translate(-10vw, 105vh) rotate(-480deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+}

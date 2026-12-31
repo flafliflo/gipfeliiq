@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../../App'
 import { createRng } from '../../domain/random'
 import { createMemoryHub } from '../../multiplayer/memory-transport'
@@ -54,6 +54,18 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Zur Übersicht' }))
     // erscheint unter „Oft gespielt“ und in der Gruppe
     expect(screen.getAllByRole('button', { name: /Weltraum.*Bestwert 100/ })).toHaveLength(2)
+  })
+
+  it('beginnt jede Ansicht und jede Solo-Frage oben', async () => {
+    const user = renderApp()
+    await login(user)
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    await user.click(screen.getByRole('button', { name: /Gipfelsturm/ }))
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    scrollTo.mockClear()
+    await user.click(screen.getByRole('button', { name: 'Runde abbrechen' }))
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    scrollTo.mockRestore()
   })
 
   it('erstellt einen Raum und verlässt ihn wieder', async () => {

@@ -5,6 +5,7 @@ import landingCss from '../landing.css?raw'
 import { Landing } from '../Landing'
 import { questionCount } from '../../content/types'
 import { categoriesFixture } from './fixtures'
+import { BADGE_IDS } from '../../domain/profile'
 
 const catalog = categoriesFixture.map(category => ({ ...category, questions: questionCount(category) }))
 
@@ -14,6 +15,17 @@ afterEach(() => {
 })
 
 describe('Landing', () => {
+  it('zeigt Tour, Abzeichen und Raumoptionen auch ohne Bewegung', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    render(<Landing categories={catalog} onStart={vi.fn()} />)
+    const tour = screen.getByRole('region', { name: 'Allein auf Tour' })
+    expect(tour).not.toHaveClass('scroll-reveal')
+    expect(tour).toHaveTextContent(`${BADGE_IDS.length} Abzeichen unterwegs`)
+    for (const name of ['Tagestour', 'Gipfelsturm', 'Blitz', 'Fehler üben']) expect(tour).toHaveTextContent(name)
+    const friends = screen.getByRole('region', { name: 'Mit Freunden in drei Schritten' })
+    for (const name of ['Tempo-Bonus', 'Joker', 'Teams', 'Reaktionen']) expect(friends).toHaveTextContent(name)
+  })
+
   it('verwendet die Klasse der Antwortansicht im Raum nicht', () => {
     expect(landingCss).not.toMatch(/\.reveal(?![\w-])/)
   })

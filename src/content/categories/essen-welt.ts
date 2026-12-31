@@ -97,7 +97,7 @@ const category: Category = {
       ['Grappa', 'Italien'],
       ['Raki', 'Türkei'],
       ['Sangria', 'Spanien'],
-    ], 'Portugal'),
+    ], 'Griechenland'),
     match(12, 'Aus welchem Land stammen Tee und Kaffee?', [
       ['Matcha', 'Japan'],
       ['Darjeeling', 'Indien'],

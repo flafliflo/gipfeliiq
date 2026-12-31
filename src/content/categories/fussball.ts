@@ -25,7 +25,7 @@ const category: Category = {
         { target: 'FC Basel', answer: 'St. Jakob-Park' },
         { target: 'Young Boys', answer: 'Wankdorf' },
         { target: 'FC Zürich', answer: 'Letzigrund' },
-        { target: 'FC Lugano', answer: 'Cornaredo' },
+        { target: 'FC Lugano', answer: 'AIL Arena' },
       ],
       decoy: 'Tourbillon',
     },
@@ -253,7 +253,7 @@ const category: Category = {
   order: [
     {
       id: 'fussball-o1',
-      prompt: 'Ordne diese WM-Gastgeber nach dem Jahr.',
+      prompt: 'Ordne diese Länder nach ihrer ersten Fussball-WM als Gastgeber.',
       lowLabel: 'früher',
       highLabel: 'später',
       unit: '',
@@ -267,21 +267,21 @@ const category: Category = {
     },
     {
       id: 'fussball-o2',
-      prompt: 'Ordne diese Fussball-Weltmeisterschaften nach dem Jahr.',
+      prompt: 'Ordne diese Länder nach ihrer ersten Fussball-WM als Gastgeber.',
       lowLabel: 'früher',
       highLabel: 'später',
       unit: '',
       items: [
         { label: 'Mexiko', value: 1970 },
         { label: 'Argentinien', value: 1978 },
-        { label: 'Italien', value: 1990 },
+        { label: 'Spanien', value: 1982 },
         { label: 'USA', value: 1994 },
-        { label: 'Frankreich', value: 1998 },
+        { label: 'Südkorea', value: 2002 },
       ],
     },
     {
       id: 'fussball-o3',
-      prompt: 'Ordne diese WM-Gastgeber nach dem Jahr.',
+      prompt: 'Ordne diese Länder nach ihrer letzten Fussball-WM als Gastgeber.',
       lowLabel: 'früher',
       highLabel: 'später',
       unit: '',

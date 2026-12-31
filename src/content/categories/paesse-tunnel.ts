@@ -152,7 +152,7 @@ const category: Category = {
     },
     {
       id: 'paesse-tunnel-m14',
-      prompt: 'Ordne jedem Strassentunnel sein Eröffnungsjahr zu.',
+      prompt: 'Ordne jedem Tunnel sein Eröffnungsjahr zu.',
       pairs: [
         { target: 'Gotthard-Strassentunnel', answer: '1980' },
         { target: 'San-Bernardino-Tunnel', answer: '1967' },
@@ -176,7 +176,7 @@ const category: Category = {
       id: 'paesse-tunnel-m16',
       prompt: 'Welcher Tunnel wurde wann eröffnet?',
       pairs: [
-        { target: 'Albulatunnel', answer: '1903' },
+        { target: 'Alter Albulatunnel', answer: '1903' },
         { target: 'Hauenstein-Basistunnel', answer: '1916' },
         { target: 'Furka-Basistunnel', answer: '1982' },
         { target: 'Seelisbergtunnel', answer: '1980' },
@@ -187,7 +187,7 @@ const category: Category = {
       id: 'paesse-tunnel-m17',
       prompt: 'Wann wurde der Tunnel in Betrieb genommen?',
       pairs: [
-        { target: 'Albulatunnel', answer: '1903' },
+        { target: 'Alter Albulatunnel', answer: '1903' },
         { target: 'Lötschberg-Basistunnel', answer: '2007' },
         { target: 'Gotthard-Strassentunnel', answer: '1980' },
         { target: 'Simplontunnel', answer: '1906' },
@@ -273,7 +273,7 @@ const category: Category = {
       unit: '',
       items: [
         { label: 'Gotthard-Eisenbahntunnel', value: 1882 },
-        { label: 'Albulatunnel', value: 1903 },
+        { label: 'Alter Albulatunnel', value: 1903 },
         { label: 'Lötschbergtunnel', value: 1913 },
         { label: 'Gotthard-Strassentunnel', value: 1980 },
         { label: 'Gotthard-Basistunnel', value: 2016 },
@@ -302,7 +302,7 @@ const category: Category = {
       items: [
         { label: 'Brünigpass', value: 1008 },
         { label: 'Klausenpass', value: 1948 },
-        { label: 'Gotthardpass', value: 2106 },
+        { label: 'Gotthardpass', value: 2107 },
         { label: 'Furkapass', value: 2429 },
         { label: 'Nufenenpass', value: 2478 },
       ],
@@ -315,7 +315,7 @@ const category: Category = {
       unit: 'm ü. M.',
       items: [
         { label: 'Simplonpass', value: 2005 },
-        { label: 'Grimselpass', value: 2164 },
+        { label: 'Grimselpass', value: 2163 },
         { label: 'Julierpass', value: 2284 },
         { label: 'Flüelapass', value: 2383 },
         { label: 'Umbrailpass', value: 2501 },
@@ -323,12 +323,12 @@ const category: Category = {
     },
     {
       id: 'paesse-tunnel-o6',
-      prompt: 'Sortiere die Pässe nach Höhe über Meer.',
+      prompt: 'Sortiere die Pässe nach dem höchsten Punkt der Passstrasse.',
       lowLabel: 'tiefer',
       highLabel: 'höher',
       unit: 'm ü. M.',
       items: [
-        { label: 'Jaunpass', value: 1509 },
+        { label: 'Jaunpass', value: 1508 },
         { label: 'Oberalppass', value: 2044 },
         { label: 'Sustenpass', value: 2224 },
         { label: 'Berninapass', value: 2328 },
@@ -344,8 +344,8 @@ const category: Category = {
       items: [
         { label: 'Klausenpass', value: 1948 },
         { label: 'San Bernardino', value: 2066 },
-        { label: 'Splügenpass', value: 2113 },
-        { label: 'Albulapass', value: 2315 },
+        { label: 'Splügenpass', value: 2114 },
+        { label: 'Albulapass', value: 2312 },
         { label: 'Furkapass', value: 2429 },
       ],
     },
@@ -357,9 +357,9 @@ const category: Category = {
       unit: 'm ü. M.',
       items: [
         { label: 'Brünigpass', value: 1008 },
-        { label: 'Pragelpass', value: 1550 },
-        { label: 'Lukmanierpass', value: 1915 },
-        { label: 'Gotthardpass', value: 2106 },
+        { label: 'Pragelpass', value: 1548 },
+        { label: 'Lukmanierpass', value: 1917 },
+        { label: 'Gotthardpass', value: 2107 },
         { label: 'Nufenenpass', value: 2478 },
       ],
     },

@@ -229,7 +229,7 @@ const category: Category = {
     },
     {
       id: 'meere-inseln-o4',
-      prompt: 'Ordne die Inselstaaten nach ihrer Einwohnerzahl (ungefähr).',
+      prompt: 'Ordne die Inselstaaten nach ihrer Einwohnerzahl (2025, ungefähr).',
       lowLabel: 'weniger',
       highLabel: 'mehr',
       unit: 'Mio.',
@@ -237,8 +237,8 @@ const category: Category = {
         { label: 'Malta', value: 0.5 },
         { label: 'Jamaika', value: 3 },
         { label: 'Kuba', value: 10 },
-        { label: 'Philippinen', value: 115 },
-        { label: 'Indonesien', value: 275 },
+        { label: 'Philippinen', value: 117 },
+        { label: 'Indonesien', value: 286 },
       ],
     },
     {

@@ -212,7 +212,7 @@ const category: Category = {
         { target: 'Knochen', answer: '206' },
         { target: 'Zähne', answer: '32' },
         { target: 'Rippenpaare', answer: '12' },
-        { target: 'Herzkammern', answer: '4' },
+        { target: 'Herzhöhlen (Kammern und Vorhöfe)', answer: '4' },
       ],
       decoy: '24',
     },
@@ -258,7 +258,7 @@ const category: Category = {
       highLabel: 'mehr',
       unit: '',
       items: [
-        { label: 'Herzkammern', value: 4 },
+        { label: 'Herzhöhlen (Kammern und Vorhöfe)', value: 4 },
         { label: 'Rippenpaare', value: 12 },
         { label: 'Milchzähne', value: 20 },
         { label: 'Zähne eines Erwachsenen', value: 32 },

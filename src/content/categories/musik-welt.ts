@@ -201,7 +201,7 @@ const category: Category = {
       ['Boléro', 1928],
       ['Carmina Burana', 1937],
     ]),
-    order(6, 'Ordne die Tonträger nach ihrer Erfindung.', 'früher', 'später', '', [
+    order(6, 'So hört man Musik: Ordne nach dem Jahr.', 'früher', 'später', '', [
       ['Phonograph', 1877],
       ['Schallplatte (Grammophon)', 1887],
       ['Kompaktkassette', 1963],

@@ -221,7 +221,7 @@ const category: Category = {
       prompt: 'Welche Sportart gehört zu welchem Team oder Fahrer?',
       pairs: [
         { target: 'Alinghi', answer: 'Segeln' },
-        { target: 'Sauber', answer: 'Formel 1' },
+        { target: 'Clay Regazzoni', answer: 'Formel 1' },
         { target: 'Tom Lüthi', answer: 'Motorradrennen' },
         { target: 'Hugo Koblet', answer: 'Radsport' },
       ],

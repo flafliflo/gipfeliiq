@@ -184,10 +184,10 @@ const category: Category = {
       ['Rigi-Bahn', 1871],
       ['Pilatusbahn', 1889],
       ['Gornergratbahn', 1898],
-      ['Jungfraubahn', 1912],
-      ['Glacier Express', 1930],
+      ['Jungfraubahn bis zum Joch', 1912],
+      ['Schilthornbahn', 1967],
     ]),
-    order(4, 'Ordne die Berge nach ihrer Höhe.', 'tiefer', 'höher', 'm ü. M.', [
+    order(4, 'Ordne die Ausflugsziele nach ihrer Höhe.', 'tiefer', 'höher', 'm ü. M.', [
       ['Rigi', 1798],
       ['Säntis', 2502],
       ['Titlis', 3238],
@@ -197,7 +197,7 @@ const category: Category = {
     order(5, 'Ordne die Pässe nach ihrer Höhe.', 'tiefer', 'höher', 'm ü. M.', [
       ['Brünigpass', 1008],
       ['Klausenpass', 1948],
-      ['Gotthardpass', 2106],
+      ['Gotthardpass', 2107],
       ['Flüelapass', 2383],
       ['Nufenenpass', 2478],
     ]),

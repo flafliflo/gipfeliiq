@@ -212,7 +212,7 @@ const category: Category = {
       ['Dr. No', 1962],
       ['Moonraker', 1979],
       ['GoldenEye', 1995],
-      ['Casino Royale', 2006],
+      ['Casino Royale (Daniel Craig)', 2006],
       ['Skyfall', 2012],
     ]),
     order(8, 'Ordne die Pixar-Filme nach dem Erscheinungsjahr.', 'früher', 'später', '', [

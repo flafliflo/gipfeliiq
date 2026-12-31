@@ -234,7 +234,7 @@ const category: Category = {
     },
     {
       id: 'amerika-o2',
-      prompt: 'Ordne die Länder nach ihrer Einwohnerzahl.',
+      prompt: 'Ordne die Länder nach ihrer Einwohnerzahl (2025, ungefähr).',
       lowLabel: 'weniger',
       highLabel: 'mehr',
       unit: 'Mio.',
@@ -243,7 +243,7 @@ const category: Category = {
         { label: 'Kuba', value: 10 },
         { label: 'Kanada', value: 41 },
         { label: 'Brasilien', value: 212 },
-        { label: 'USA', value: 340 },
+        { label: 'USA', value: 347 },
       ],
     },
     {

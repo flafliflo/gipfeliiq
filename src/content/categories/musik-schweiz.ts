@@ -52,7 +52,7 @@ const category: Category = {
       ['Moon and Stars', 'Locarno'],
       ['Open Air Frauenfeld', 'Frauenfeld'],
       ['Heitere Open Air', 'Zofingen'],
-      ['Rock Oz’Arènes', 'Avenches'],
+      ['Greenfield Festival', 'Interlaken'],
     ], 'Thun'),
     m(5, 'Welche Musikrichtung spielt die Band oder der Künstler?', [
       ['Krokus', 'Hard Rock'],
@@ -178,7 +178,7 @@ const category: Category = {
       ['Openair St. Gallen', 'Sittertobel'],
       ['Gurtenfestival', 'Hausberg von Bern'],
       ['Paléo', 'Plaine de l’Asse'],
-      ['Rock Oz’Arènes', 'Römisches Amphitheater'],
+      ['Greenfield Festival', 'Flugplatz Interlaken'],
     ], 'Bürkliplatz'),
   ],
   order: [

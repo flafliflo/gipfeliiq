@@ -111,11 +111,11 @@ const category: Category = {
       prompt: 'Welches Land ist der einzige Landnachbar?',
       pairs: [
         { target: 'Portugal', answer: 'Spanien' },
-        { target: 'Dänemark', answer: 'Deutschland' },
+        { target: 'San Marino', answer: 'Italien' },
         { target: 'Irland', answer: 'Vereinigtes Königreich' },
         { target: 'Monaco', answer: 'Frankreich' },
       ],
-      decoy: 'Italien',
+      decoy: 'Deutschland',
     },
     {
       id: 'europa-m11',
@@ -256,7 +256,7 @@ const category: Category = {
         { label: 'Ben Nevis', value: 1345 },
         { label: 'Zugspitze', value: 2962 },
         { label: 'Grossglockner', value: 3798 },
-        { label: 'Mont Blanc', value: 4806 },
+        { label: 'Mont Blanc', value: 4807 },
         { label: 'Elbrus', value: 5642 },
       ],
     },

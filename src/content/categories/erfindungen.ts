@@ -89,7 +89,7 @@ const category: Category = {
       prompt: 'In welchem Jahr wurde das Schweizer Produkt erfunden?',
       pairs: [
         { target: 'Milchschokolade', answer: '1875' },
-        { target: 'Offiziersmesser', answer: '1891' },
+        { target: 'Offiziersmesser', answer: '1897' },
         { target: 'LSD', answer: '1938' },
         { target: 'Swatch', answer: '1983' },
       ],
@@ -111,7 +111,7 @@ const category: Category = {
       prompt: 'Aus welchem Land stammt die Erfindung?',
       pairs: [
         { target: 'Klettverschluss', answer: 'Schweiz' },
-        { target: 'Dynamit', answer: 'Schweden' },
+        { target: 'Dreipunktgurt', answer: 'Schweden' },
         { target: 'Automobil (Benz)', answer: 'Deutschland' },
         { target: 'Elektrische Batterie', answer: 'Italien' },
       ],
@@ -242,7 +242,7 @@ const category: Category = {
       id: 'erfindungen-m22',
       prompt: 'In welchem Jahr wurde das Schweizer Produkt erfunden?',
       pairs: [
-        { target: 'Offiziersmesser', answer: '1891' },
+        { target: 'Offiziersmesser', answer: '1897' },
         { target: 'Ovomaltine', answer: '1904' },
         { target: 'Toblerone', answer: '1908' },
         { target: 'Rivella', answer: '1952' },
@@ -301,7 +301,7 @@ const category: Category = {
       unit: '',
       items: [
         { label: 'Milchschokolade', value: 1875 },
-        { label: 'Offiziersmesser', value: 1891 },
+        { label: 'Offiziersmesser', value: 1897 },
         { label: 'Ovomaltine', value: 1904 },
         { label: 'LSD', value: 1938 },
         { label: 'Swatch', value: 1983 },

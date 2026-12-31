@@ -157,7 +157,7 @@ const category: Category = {
         { target: 'Alpenschneehuhn', answer: 'Über der Baumgrenze' },
         { target: 'Auerhuhn', answer: 'Im Bergwald' },
         { target: 'Biber', answer: 'In Flussauen im Tal' },
-        { target: 'Edelkrebs', answer: 'In klaren Bächen' },
+        { target: 'Bachforelle', answer: 'In klaren Bächen' },
       ],
       decoy: 'An der Mittelmeerküste',
     },
@@ -165,7 +165,7 @@ const category: Category = {
       id: 'tiere-alpen-m15',
       prompt: 'Zu welcher Familie gehört das Tier?',
       pairs: [
-        { target: 'Steinbock', answer: 'Ziegen' },
+        { target: 'Steinbock', answer: 'Hornträger' },
         { target: 'Rothirsch', answer: 'Hirsche' },
         { target: 'Murmeltier', answer: 'Hörnchen' },
         { target: 'Luchs', answer: 'Katzen' },
@@ -236,7 +236,7 @@ const category: Category = {
         { target: 'Biber', answer: 'Burg' },
         { target: 'Wildschwein', answer: 'Kessel' },
       ],
-      decoy: 'Nest',
+      decoy: 'Wabe',
     },
     {
       id: 'tiere-alpen-m22',
@@ -306,7 +306,7 @@ const category: Category = {
       unit: 'cm',
       items: [
         { label: 'Haussperling', value: 25 },
-        { label: 'Alpendohle', value: 70 },
+        { label: 'Alpendohle', value: 80 },
         { label: 'Mäusebussard', value: 120 },
         { label: 'Steinadler', value: 210 },
         { label: 'Bartgeier', value: 280 },

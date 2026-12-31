@@ -135,7 +135,7 @@ const category: Category = {
         { target: 'Kirsche', answer: 'Kirsch' },
         { target: 'Birne', answer: 'Williams' },
         { target: 'Aprikose', answer: 'Abricotine' },
-        { target: 'Zwetschge', answer: 'Pflümli' },
+        { target: 'Pflaume', answer: 'Pflümli' },
       ],
       decoy: 'Grappa',
     },

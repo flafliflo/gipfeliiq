@@ -24,7 +24,7 @@ const o = (
 })
 
 const IT = 'Was heisst das auf Deutsch?'
-const RM = 'Was heisst das auf Rätoromanisch?'
+const RM = 'Was heisst das rätoromanische Wort auf Deutsch?'
 
 const category: Category = {
   id: 'italianita',
@@ -46,11 +46,11 @@ const category: Category = {
     m(11, 'Was ist das für eine Tessiner Spezialität?', [['Zincarlin', 'Käse'], ['Nocino', 'Nusslikör'], ['Polenta', 'Maisbrei'], ['Merlot', 'Rotwein']], 'Bier'),
     m(12, 'Was ist das für eine Tessiner Spezialität?', [['Luganighe', 'Wurst'], ['Torta di pane', 'Brotkuchen'], ['Polenta', 'Maisbrei'], ['Risotto', 'Reisgericht']], 'Teigwaren'),
     m(13, RM, [['allegra', 'Hallo'], ['bun di', 'Guten Tag'], ['buna notg', 'Gute Nacht'], ['grazia fitg', 'Vielen Dank']], 'Auf Wiedersehen'),
-    m(14, RM, [['buna sera', 'Guten Abend'], ['a revair', 'Auf Wiedersehen'], ['grazia', 'Danke'], ['allegra', 'Hallo']], 'Gute Nacht'),
+    m(14, RM, [['buna saira', 'Guten Abend'], ['a revair', 'Auf Wiedersehen'], ['grazia', 'Danke'], ['allegra', 'Hallo']], 'Gute Nacht'),
     m(15, 'In welcher Region Graubündens wird dieses Idiom gesprochen?', [['Sursilvan', 'Surselva'], ['Vallader', 'Unterengadin'], ['Puter', 'Oberengadin'], ['Surmiran', 'Oberhalbstein']], 'Misox'),
     m(16, 'Wie heisst der Ort auf Rätoromanisch?', [['Chur', 'Cuira'], ['Davos', 'Tavau'], ['Disentis', 'Mustér'], ['Ilanz', 'Glion']], 'Scuol'),
     m(17, 'Wie heisst der Ort auf Rätoromanisch?', [['St. Moritz', 'San Murezzan'], ['Disentis', 'Mustér'], ['Ilanz', 'Glion'], ['Davos', 'Tavau']], 'Cuira'),
-    m(18, RM, [['aua', 'Wasser'], ['pan', 'Brot'], ['chasa', 'Haus'], ['vin', 'Wein']], 'Milch'),
+    m(18, RM, [['aua', 'Wasser'], ['paun', 'Brot'], ['chasa', 'Haus'], ['vin', 'Wein']], 'Milch'),
     m(19, 'Welche Sprache spricht man im Kanton?', [['Tessin', 'Italienisch'], ['Uri', 'Deutsch'], ['Genf', 'Französisch'], ['Graubünden', 'drei Amtssprachen']], 'Spanisch'),
     m(20, 'Wie heisst die Stadt auf Italienisch?', [['Zürich', 'Zurigo'], ['Bern', 'Berna'], ['Genf', 'Ginevra'], ['Basel', 'Basilea']], 'Lucerna'),
     m(21, 'Wie heisst die Stadt auf Italienisch?', [['Luzern', 'Lucerna'], ['Chur', 'Coira'], ['Brig', 'Briga'], ['Schaffhausen', 'Sciaffusa']], 'Zurigo'),
@@ -59,18 +59,18 @@ const category: Category = {
     m(24, 'In welcher Region Graubündens liegt der Ort?', [['Scuol', 'Unterengadin'], ['Pontresina', 'Oberengadin'], ['Disentis', 'Surselva'], ['Poschiavo', 'Puschlav']], 'Misox'),
   ],
   order: [
-    o(1, 'Ordne die Tessiner Orte nach ihrer Einwohnerzahl.', 'weniger', 'mehr', 'Einwohner', [
+    o(1, 'Ordne die Tessiner Orte nach ihrer Einwohnerzahl (Ende 2025, gerundet).', 'weniger', 'mehr', 'Einwohner', [
       ['Airolo', 1400],
       ['Chiasso', 8000],
       ['Locarno', 16000],
-      ['Bellinzona', 44000],
+      ['Bellinzona', 46000],
       ['Lugano', 63000],
     ]),
     o(2, 'Ordne nach der Höhe über Meer.', 'tiefer', 'höher', 'm ü. M.', [
       ['Lago Maggiore', 193],
       ['Airolo', 1175],
-      ['Lukmanierpass', 1915],
-      ['Gotthardpass', 2106],
+      ['Lukmanierpass', 1917],
+      ['Gotthardpass', 2107],
       ['Nufenenpass', 2478],
     ]),
     o(3, 'Ordne die Ereignisse nach dem Jahr.', 'früher', 'später', '', [
@@ -95,7 +95,7 @@ const category: Category = {
       ['Gotthard-Basistunnel', 57],
     ]),
     o(6, 'Ordne die Bündner Pässe nach ihrer Höhe.', 'tiefer', 'höher', 'm ü. M.', [
-      ['Lukmanierpass', 1915],
+      ['Lukmanierpass', 1917],
       ['San Bernardino', 2066],
       ['Ofenpass', 2149],
       ['Julierpass', 2284],

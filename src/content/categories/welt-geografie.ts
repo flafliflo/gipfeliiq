@@ -293,7 +293,7 @@ const category: Category = {
       items: [
         { label: 'Ben Nevis', value: 1345 },
         { label: 'Zugspitze', value: 2962 },
-        { label: 'Mont Blanc', value: 4806 },
+        { label: 'Mont Blanc', value: 4807 },
         { label: 'Kilimandscharo', value: 5895 },
         { label: 'Mount Everest', value: 8849 },
       ],
@@ -350,7 +350,7 @@ const category: Category = {
         { label: 'Nordsee', value: 0.57 },
         { label: 'Mittelmeer', value: 2.5 },
         { label: 'Indischer Ozean', value: 70 },
-        { label: 'Atlantik', value: 106 },
+        { label: 'Atlantik', value: 85 },
         { label: 'Pazifik', value: 165 },
       ],
     },

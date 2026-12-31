@@ -322,7 +322,7 @@ const category: Category = {
       highLabel: 'tiefer',
       unit: 'm',
       items: [
-        { label: 'Hallwilersee', value: 48 },
+        { label: 'Hallwilersee', value: 47 },
         { label: 'Zürichsee', value: 136 },
         { label: 'Thunersee', value: 217 },
         { label: 'Genfersee', value: 310 },
@@ -350,8 +350,8 @@ const category: Category = {
       highLabel: 'länger',
       unit: 'km',
       items: [
-        { label: 'Töss', value: 57 },
-        { label: 'Emme', value: 80 },
+        { label: 'Töss', value: 60 },
+        { label: 'Emme', value: 82 },
         { label: 'Saane', value: 128 },
         { label: 'Reuss', value: 164 },
         { label: 'Aare', value: 288 },

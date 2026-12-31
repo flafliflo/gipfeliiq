@@ -35,7 +35,7 @@ const category: Category = {
       pairs: [
         { target: 'Mont Tendre', answer: 'Waadt' },
         { target: 'Glärnisch', answer: 'Glarus' },
-        { target: 'Hoher Kasten', answer: 'Appenzell Innerrhoden' },
+        { target: 'Chasseral', answer: 'Bern' },
         { target: 'Stanserhorn', answer: 'Nidwalden' },
       ],
       decoy: 'Uri',
@@ -99,7 +99,7 @@ const category: Category = {
       id: 'berge-m9',
       prompt: 'Welcher Berg liegt in welchem Kanton?',
       pairs: [
-        { target: 'Hoher Kasten', answer: 'Appenzell Innerrhoden' },
+        { target: 'Weissenstein', answer: 'Solothurn' },
         { target: 'Gonzen', answer: 'St. Gallen' },
         { target: 'Stanserhorn', answer: 'Nidwalden' },
         { target: 'Glärnisch', answer: 'Glarus' },
@@ -155,7 +155,7 @@ const category: Category = {
       prompt: 'Was verbindet man mit diesem Berg?',
       pairs: [
         { target: 'Eiger', answer: 'Nordwand' },
-        { target: 'Matterhorn', answer: 'Toblerone-Logo' },
+        { target: 'Matterhorn', answer: 'Hörnligrat' },
         { target: 'Piz Bernina', answer: 'Östlichster Viertausender' },
         { target: 'Säntis', answer: 'Wetterstation' },
       ],
@@ -275,7 +275,7 @@ const category: Category = {
         { label: 'Pilatus', value: 2128 },
         { label: 'Säntis', value: 2502 },
         { label: 'Titlis', value: 3238 },
-        { label: 'Tödi', value: 3614 },
+        { label: 'Tödi', value: 3612 },
         { label: 'Finsteraarhorn', value: 4274 },
       ],
     },
@@ -287,7 +287,7 @@ const category: Category = {
       unit: 'm ü. M.',
       items: [
         { label: 'Uetliberg', value: 870 },
-        { label: 'Napf', value: 1408 },
+        { label: 'Napf', value: 1406 },
         { label: 'Rigi Kulm', value: 1798 },
         { label: 'Pilatus', value: 2128 },
         { label: 'Schilthorn', value: 2970 },
@@ -300,11 +300,11 @@ const category: Category = {
       highLabel: 'höher',
       unit: 'm ü. M.',
       items: [
-        { label: 'Weissenstein', value: 1284 },
+        { label: 'Weissenstein', value: 1395 },
         { label: 'Chasseral', value: 1606 },
         { label: 'Niesen', value: 2362 },
         { label: 'Piz Kesch', value: 3418 },
-        { label: 'Dom', value: 4545 },
+        { label: 'Dom', value: 4546 },
       ],
     },
     {
@@ -328,11 +328,11 @@ const category: Category = {
       highLabel: 'höher',
       unit: 'm ü. M.',
       items: [
-        { label: 'Napf', value: 1408 },
+        { label: 'Napf', value: 1406 },
         { label: 'Pilatus', value: 2128 },
         { label: 'Schilthorn', value: 2970 },
         { label: 'Piz Buin', value: 3312 },
-        { label: 'Weisshorn', value: 4506 },
+        { label: 'Weisshorn', value: 4505 },
       ],
     },
     {
@@ -344,9 +344,9 @@ const category: Category = {
       items: [
         { label: 'Rigi Kulm', value: 1798 },
         { label: 'Niesen', value: 2362 },
-        { label: 'Dents du Midi', value: 3257 },
-        { label: 'Wetterhorn', value: 3692 },
-        { label: 'Aletschhorn', value: 4193 },
+        { label: 'Dents du Midi', value: 3258 },
+        { label: 'Wetterhorn', value: 3690 },
+        { label: 'Aletschhorn', value: 4194 },
       ],
     },
     {

@@ -203,7 +203,7 @@ const category: Category = {
         { target: 'Dingo', answer: 'Australien' },
         { target: 'Nilpferd', answer: 'Afrika' },
       ],
-      decoy: 'Südamerika',
+      decoy: 'Antarktis',
     },
     {
       id: 'tiere-welt-m19',
@@ -306,7 +306,7 @@ const category: Category = {
       unit: 'km/h',
       items: [
         { label: 'Schnecke', value: 0.05 },
-        { label: 'Elefant', value: 40 },
+        { label: 'Elefant', value: 25 },
         { label: 'Löwe', value: 80 },
         { label: 'Gepard', value: 110 },
         { label: 'Wanderfalke', value: 300 },

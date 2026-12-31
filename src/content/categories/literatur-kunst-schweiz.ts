@@ -84,11 +84,11 @@ const category: Category = {
       ['Le Corbusier', 'Moderne Architektur'],
       ['Paul Klee', 'Bauhaus'],
     ], 'Barock'),
-    m(10, 'In welcher Stadt steht das Museum, das dem Künstler gewidmet ist?', [
+    m(10, 'In welchem Ort steht das Museum, das dem Künstler gewidmet ist?', [
       ['Paul Klee', 'Bern'],
       ['Jean Tinguely', 'Basel'],
       ['Giovanni Segantini', 'St. Moritz'],
-      ['Félix Vallotton', 'Lausanne'],
+      ['H. R. Giger', 'Greyerz'],
     ], 'Luzern'),
     m(11, 'Wo wurde der Künstler geboren?', [
       ['Paul Klee', 'Münchenbuchsee'],

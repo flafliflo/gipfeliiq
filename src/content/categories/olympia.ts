@@ -264,7 +264,7 @@ const category: Category = {
   order: [
     {
       id: 'olympia-o1',
-      prompt: 'Ordne diese Sommerspiele nach dem Jahr.',
+      prompt: 'Ordne diese Städte nach ihren ersten Sommerspielen.',
       lowLabel: 'früher',
       highLabel: 'später',
       unit: '',

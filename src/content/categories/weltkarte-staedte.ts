@@ -15,7 +15,7 @@ const category: Category = {
     { id: 'weltkarte-staedte-p4', name: 'Lagos', hint: 'Grösste Stadt Nigerias', lat: 6.52, lon: 3.38, map: 'world' },
     { id: 'weltkarte-staedte-p5', name: 'Casablanca', hint: 'Grösste Stadt Marokkos', lat: 33.57, lon: -7.59, map: 'world' },
     { id: 'weltkarte-staedte-p6', name: 'Addis Abeba', hint: 'Hauptstadt von Äthiopien', lat: 9.03, lon: 38.74, map: 'world' },
-    { id: 'weltkarte-staedte-p7', name: 'Sydney', hint: 'Grösste Stadt Australiens', lat: -33.87, lon: 151.21, map: 'world' },
+    { id: 'weltkarte-staedte-p7', name: 'Sydney', hint: 'Australische Stadt mit dem berühmten Opernhaus', lat: -33.87, lon: 151.21, map: 'world' },
     { id: 'weltkarte-staedte-p8', name: 'Wellington', hint: 'Hauptstadt von Neuseeland', lat: -41.29, lon: 174.78, map: 'world' },
     { id: 'weltkarte-staedte-p9', name: 'Tokio', hint: 'Hauptstadt von Japan', lat: 35.68, lon: 139.69, map: 'world' },
     { id: 'weltkarte-staedte-p10', name: 'Peking', hint: 'Hauptstadt von China', lat: 39.9, lon: 116.41, map: 'world' },

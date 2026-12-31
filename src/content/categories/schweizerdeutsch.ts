@@ -25,7 +25,7 @@ const category: Category = {
     m(5, HD, [['Finke', 'Hausschuhe'], ['Lismer', 'Pullover'], ['Tschope', 'Jacke'], ['Natel', 'Handy']], 'Regenschirm'),
     m(6, HD, [['lose', 'zuhören'], ['schaffe', 'arbeiten'], ['poschte', 'einkaufen'], ['zügle', 'umziehen']], 'reisen'),
     m(7, HD, [['hüüle', 'weinen'], ['gheie', 'fallen'], ['luege', 'schauen'], ['hocke', 'sitzen']], 'lachen'),
-    m(8, 'Welches Zeitwort ist gemeint?', [['hüt', 'heute'], ['geschter', 'gestern'], ['morn', 'morgen'], ['vorgeschter', 'vorgestern']], 'übermorgen'),
+    m(8, 'Welcher Tag ist gemeint?', [['hüt', 'heute'], ['geschter', 'gestern'], ['morn', 'morgen'], ['vorgeschter', 'vorgestern']], 'übermorgen'),
     m(9, 'Welcher Wochentag ist gemeint?', [['Mäntig', 'Montag'], ['Zischtig', 'Dienstag'], ['Dunschtig', 'Donnerstag'], ['Fritig', 'Freitag']], 'Sonntag'),
     m(10, 'Welcher Körperteil ist gemeint?', [['Gring', 'Kopf'], ['Tuume', 'Daumen'], ['Gnick', 'Nacken'], ['Füdli', 'Hintern']], 'Schulter'),
     m(11, HD, [['Bueb', 'Junge'], ['Meitli', 'Mädchen'], ['Götti', 'Pate'], ['Gspänli', 'Kamerad']], 'Nachbar'),

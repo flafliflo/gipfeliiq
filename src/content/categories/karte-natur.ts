@@ -38,7 +38,7 @@ const category: Category = {
     { id: 'karte-natur-p27', name: 'Rheinfall', hint: 'Wasserfall bei Schaffhausen', lat: 47.6779, lon: 8.6153 },
     { id: 'karte-natur-p28', name: 'Reichenbachfall', hint: 'Wasserfall bei Meiringen', lat: 46.7121, lon: 8.1816 },
     { id: 'karte-natur-p29', name: 'Staubbachfall', hint: 'Wasserfall in Lauterbrunnen', lat: 46.5948, lon: 7.9086 },
-    { id: 'karte-natur-p30', name: 'Aletschgletscher', hint: 'Grösster Gletscher der Alpen (Konkordiaplatz)', lat: 46.4986, lon: 8.0714 },
+    { id: 'karte-natur-p30', name: 'Aletschgletscher', hint: 'Grösster Gletscher der Alpen (Konkordiaplatz)', lat: 46.5045, lon: 8.036 },
   ],
 }
 

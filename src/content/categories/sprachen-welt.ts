@@ -64,10 +64,10 @@ const category: Category = {
   order: [
     o(1, 'Ordne die Sprachen nach der Zahl ihrer Muttersprachler.', 'weniger', 'mehr', 'Mio. (ca.)', [
       ['Japanisch', 125],
-      ['Portugiesisch', 230],
+      ['Portugiesisch', 250],
       ['Englisch', 380],
       ['Spanisch', 480],
-      ['Mandarin', 920],
+      ['Mandarin', 990],
     ]),
     o(2, 'Ordne die Sprachen nach der Zahl ihrer Muttersprachler.', 'weniger', 'mehr', 'Mio. (ca.)', [
       ['Schwedisch', 10],

@@ -272,9 +272,9 @@ const category: Category = {
       highLabel: 'höher',
       unit: 'm ü. M.',
       items: [
-        { label: 'Engelberg', value: 1000 },
+        { label: 'Engelberg', value: 1013 },
         { label: 'Wengen', value: 1274 },
-        { label: 'Andermatt', value: 1444 },
+        { label: 'Andermatt', value: 1447 },
         { label: 'Davos', value: 1560 },
         { label: 'Arosa', value: 1775 },
       ],

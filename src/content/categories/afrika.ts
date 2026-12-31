@@ -201,16 +201,16 @@ const category: Category = {
     },
     {
       id: 'afrika-o2',
-      prompt: 'Ordne die Länder nach ihrer Einwohnerzahl (ungefähr).',
+      prompt: 'Ordne die Länder nach ihrer Einwohnerzahl (2025, ungefähr).',
       lowLabel: 'weniger',
       highLabel: 'mehr',
       unit: 'Mio.',
       items: [
         { label: 'Namibia', value: 3 },
-        { label: 'Ghana', value: 33 },
-        { label: 'Kenia', value: 55 },
-        { label: 'Äthiopien', value: 120 },
-        { label: 'Nigeria', value: 220 },
+        { label: 'Ghana', value: 35 },
+        { label: 'Kenia', value: 58 },
+        { label: 'Äthiopien', value: 135 },
+        { label: 'Nigeria', value: 237 },
       ],
     },
     {

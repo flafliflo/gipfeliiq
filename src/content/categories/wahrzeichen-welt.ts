@@ -188,7 +188,7 @@ const category: Category = {
       ['Freiheitsstatue', 1886],
       ['Empire State Building', 1931],
       ['Sydney Opera House', 1973],
-      ['Burj Khalifa', 2009],
+      ['Burj Khalifa', 2010],
     ]),
     o(3, 'Ordne die Türme nach ihrer Höhe.', 'niedriger', 'höher', 'm', [
       ['Elizabeth Tower (Big Ben)', 96],

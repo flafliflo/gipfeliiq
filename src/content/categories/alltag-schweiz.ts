@@ -209,7 +209,7 @@ const category: Category = {
       ['Rega', 1952],
     ]),
     order(7, 'Ordne die Schweizer Erfindungen und Produkte nach dem Jahr.', 'früher', 'später', '', [
-      ['Taschenmesser', 1891],
+      ['Soldatenmesser', 1891],
       ['Ovomaltine', 1904],
       ['Toblerone', 1908],
       ['Rivella', 1952],

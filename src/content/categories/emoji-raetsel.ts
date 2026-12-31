@@ -345,7 +345,7 @@ const category: Category = {
     },
     {
       id: 'emoji-raetsel-m29',
-      prompt: 'Welches Schweizer Verkehrsmittel ist gemeint?',
+      prompt: 'Was aus dem Schweizer Verkehr ist gemeint?',
       pictures: 'emoji',
       pairs: [
         { target: '🚆🕳️', answer: 'Gotthardtunnel' },

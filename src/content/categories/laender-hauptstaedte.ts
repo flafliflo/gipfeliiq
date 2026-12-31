@@ -311,7 +311,7 @@ const category: Category = {
     },
     {
       id: 'laender-hauptstaedte-o2',
-      prompt: 'Ordne die Länder nach ihrer Einwohnerzahl.',
+      prompt: 'Ordne die Länder nach ihrer Einwohnerzahl (2025, ungefähr).',
       lowLabel: 'weniger',
       highLabel: 'mehr',
       unit: 'Mio.',
@@ -319,7 +319,7 @@ const category: Category = {
         { label: 'Island', value: 0.4 },
         { label: 'Österreich', value: 9 },
         { label: 'Frankreich', value: 68 },
-        { label: 'USA', value: 335 },
+        { label: 'USA', value: 347 },
         { label: 'China', value: 1400 },
       ],
     },

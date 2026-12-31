@@ -150,7 +150,7 @@ const category: Category = {
       ['Las Meninas', 'Prado'],
       ['Geburt der Venus', 'Uffizien'],
     ], 'MoMA'),
-    m(23, 'In welchem Jahrzehnt entstand die Kunstrichtung?', [
+    m(23, 'In welchem Jahrzehnt wurde die Kunstrichtung bekannt?', [
       ['Impressionismus', '1870er'],
       ['Dada', '1910er'],
       ['Surrealismus', '1920er'],

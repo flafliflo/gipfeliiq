@@ -55,7 +55,7 @@ const category: Category = {
     m(20, 'Wie heisst die Stadt auf Französisch?', [['Luzern', 'Lucerne'], ['Solothurn', 'Soleure'], ['Basel', 'Bâle'], ['Chur', 'Coire']], 'Berne'),
     m(21, 'Wie heisst das Gewässer oder der Berg auf Deutsch?', [['Léman', 'Genfersee'], ['Lac de Neuchâtel', 'Neuenburgersee'], ['Lac de Morat', 'Murtensee'], ['Cervin', 'Matterhorn']], 'Zürichsee'),
     m(22, 'Wofür ist die Person bekannt?', [['Henri Dunant', 'Gründer des Roten Kreuzes'], ['Jean Piaget', 'Entwicklungspsychologe'], ['Le Corbusier', 'Architekt'], ['Jean Calvin', 'Reformator in Genf']], 'Uhrmacher'),
-    m(23, 'Was ist die Stadt bekannt für?', [['Lausanne', 'Bundesgericht'], ['Genf', 'UNO-Europasitz'], ['Vevey', 'Nestlé-Hauptsitz'], ['La Chaux-de-Fonds', 'Uhrenstadt']], 'Bundeshaus'),
+    m(23, 'Wofür ist die Stadt bekannt?', [['Lausanne', 'Bundesgericht'], ['Genf', 'UNO-Europasitz'], ['Vevey', 'Nestlé-Hauptsitz'], ['La Chaux-de-Fonds', 'Uhrenstadt']], 'Bundeshaus'),
   ],
   order: [
     o(1, 'Ordne die Kantone nach ihrem Beitritt zur Eidgenossenschaft.', 'früher', 'später', '', [
@@ -65,17 +65,17 @@ const category: Category = {
       ['Wallis', 1815],
       ['Jura', 1979],
     ]),
-    o(2, 'Ordne die Städte nach ihrer Einwohnerzahl.', 'weniger', 'mehr', 'Einwohner', [
-      ['Porrentruy', 7000],
-      ['Delémont', 12000],
-      ['Freiburg', 38000],
-      ['Lausanne', 140000],
-      ['Genf', 200000],
+    o(2, 'Ordne die Städte nach ihrer Einwohnerzahl (Ende 2025, gerundet).', 'weniger', 'mehr', 'Einwohner', [
+      ['Porrentruy', 6600],
+      ['Delémont', 13000],
+      ['Freiburg', 40000],
+      ['Lausanne', 146000],
+      ['Genf', 211000],
     ]),
     o(3, 'Ordne die Ereignisse nach dem Jahr.', 'früher', 'später', '', [
       ['Gründung des Roten Kreuzes in Genf', 1863],
       ['IOC zieht nach Lausanne', 1915],
-      ['Gründung des Völkerbunds in Genf', 1920],
+      ['Völkerbund nimmt seine Arbeit auf', 1920],
       ['erstes Montreux Jazz Festival', 1967],
       ['erstes Paléo Festival', 1976],
     ]),
@@ -100,12 +100,12 @@ const category: Category = {
       ['Henri Dunant geboren', 1828],
       ['Le Corbusier geboren', 1887],
     ]),
-    o(7, 'Ordne die Kantone nach ihrer Einwohnerzahl.', 'weniger', 'mehr', 'Einwohner', [
-      ['Jura', 74000],
+    o(7, 'Ordne die Kantone nach ihrer Einwohnerzahl (Ende 2025, gerundet).', 'weniger', 'mehr', 'Einwohner', [
+      ['Jura', 75000],
       ['Neuenburg', 180000],
-      ['Wallis', 360000],
-      ['Genf', 520000],
-      ['Waadt', 830000],
+      ['Wallis', 376000],
+      ['Genf', 537000],
+      ['Waadt', 864000],
     ]),
   ],
   place: [],

@@ -212,7 +212,7 @@ const category: Category = {
         { target: 'Apollo 8', answer: 'erster Flug um den Mond' },
         { target: 'Apollo 11', answer: 'erste Mondlandung' },
         { target: 'Apollo 13', answer: 'Explosion eines Sauerstofftanks' },
-        { target: 'Apollo 17', answer: 'letzte Mondmission' },
+        { target: 'Apollo 17', answer: 'letzte bemannte Mondlandung' },
       ],
       decoy: 'erster Flug in die Erdumlaufbahn',
     },

@@ -201,16 +201,16 @@ const category: Category = {
     },
     {
       id: 'asien-ozeanien-o2',
-      prompt: 'Ordne die Länder nach ihrer Einwohnerzahl.',
+      prompt: 'Ordne die Länder nach ihrer Einwohnerzahl (2025, ungefähr).',
       lowLabel: 'weniger',
       highLabel: 'mehr',
       unit: 'Mio.',
       items: [
         { label: 'Mongolei', value: 3.5 },
         { label: 'Nepal', value: 30 },
-        { label: 'Japan', value: 125 },
-        { label: 'Indonesien', value: 275 },
-        { label: 'Indien', value: 1400 },
+        { label: 'Japan', value: 123 },
+        { label: 'Indonesien', value: 286 },
+        { label: 'Indien', value: 1464 },
       ],
     },
     {

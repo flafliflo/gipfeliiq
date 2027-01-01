@@ -24,6 +24,9 @@ export function createMemoryHub() {
       join(code, me, handlers) {
         const member = { player: me, handlers }
         rooms.set(code, [...(rooms.get(code) ?? []), member])
+        later(() => {
+          if (rooms.get(code)?.includes(member)) handlers.onStatus(true)
+        })
         announce(code)
         return {
           send(message) {

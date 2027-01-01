@@ -49,6 +49,7 @@ it('zählt nur Grundpunkte, merkt Fehler und behält Gewinne beim Neuladen', asy
     act(() => next.result.current.check(100))
     host.answer(i, 100)
     if (!i) {
+      await Promise.resolve()
       guest.answer(i, 0)
       await Promise.resolve()
     }

@@ -1546,6 +1546,7 @@ h3,
 }
 
 .live-answered {
+  overflow-wrap: anywhere;
   font-size: 0.92rem;
 }
 
@@ -2089,3 +2090,5 @@ h3,
   }
   .answer-name { color: var(--mist); }
 }
+
+.room :is(h1, h2)[tabindex="-1"]:focus { outline: none; }

@@ -10,11 +10,14 @@ export interface BestScoreStore {
 
 const KEY = 'gipfeliiq.best'
 
-function createStore(initial: Partial<Record<ModeId, number>>, persist: (data: object) => void): BestScoreStore {
-  const data = { ...initial }
+function createStore(read: () => Partial<Record<ModeId, number>>, persist: (data: object) => void): BestScoreStore {
+  const data = { ...read() }
   return {
     get: (mode) => data[mode] ?? 0,
     record(mode, score) {
+      for (const [key, value] of Object.entries(read())) {
+        if (typeof value === 'number' && value > (data[key] ?? 0)) data[key] = value
+      }
       if (score <= (data[mode] ?? 0)) return false
       data[mode] = score
       persist(data)
@@ -24,18 +27,17 @@ function createStore(initial: Partial<Record<ModeId, number>>, persist: (data: o
 }
 
 export function createMemoryBestScores(): BestScoreStore {
-  return createStore({}, () => {})
+  return createStore(() => ({}), () => {})
 }
 
 export function createLocalBestScores(storage: Storage | undefined = globalThis.localStorage): BestScoreStore {
-  let initial: Partial<Record<ModeId, number>> = {}
-  try {
-    const raw = storage?.getItem(KEY)
-    if (raw) initial = JSON.parse(raw)
-  } catch {
-    initial = {}
-  }
-  return createStore(initial, (data) => {
+  return createStore(() => {
+    try {
+      return JSON.parse(storage?.getItem(KEY) ?? '{}') ?? {}
+    } catch {
+      return {}
+    }
+  }, (data) => {
     try {
       storage?.setItem(KEY, JSON.stringify(data))
     } catch {

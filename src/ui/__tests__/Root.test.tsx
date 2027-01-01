@@ -111,3 +111,12 @@ it('lädt ohne requestIdleCallback zeitversetzt vor', async () => {
   await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
   expect(loadGame).toHaveBeenCalledOnce()
 })
+
+it('fängt Fehler im Spiel ab und bietet Neuladen an', async () => {
+  const reload = vi.fn()
+  function Broken(): never { throw Error('kaputt') }
+  render(<Root catalog={[]} storage={localStorage} initialRoom="ABCD" loadGame={async () => Broken} reload={reload} />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Da ist etwas schiefgelaufen.')
+  fireEvent.click(screen.getByRole('button', { name: 'Neu laden' }))
+  expect(reload).toHaveBeenCalledOnce()
+})

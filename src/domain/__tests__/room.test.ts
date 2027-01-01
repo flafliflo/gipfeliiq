@@ -79,11 +79,12 @@ describe('roomReducer', () => {
     expect(s.phase).toBe('reveal')
   })
 
-  it('gibt beim Aufdecken 0 Punkte an alle ohne Antwort', () => {
+  it('unterscheidet fehlende Antworten von echten null Punkten', () => {
     let s = roomReducer(started(), { type: 'answer', playerId: 'a', index: 0, points: 25 })
     s = roomReducer(s, { type: 'reveal' })
     expect(s.phase).toBe('reveal')
-    expect(s.players[1].lastPoints).toBe(0)
+    expect(s.players[1].score).toBe(0)
+    expect(s.players[1].lastPoints).toBeNull()
   })
 
   it('geht zur nächsten Frage und am Schluss ins Ziel', () => {
@@ -228,4 +229,41 @@ describe('Raumoptionen', () => {
     expect(roomReducer(game, { ...answer, joker: 1 as never }).players[0].score).toBe(125)
     expect(roomReducer(ready, { type: 'team', playerId: 'a', team: 'x' as never })).toBe(ready)
   })
+})
+
+it('friert die Teamwertung auch für Mitglieder ohne Punkte ein', () => {
+  let s = roomReducer(lobby(), { type: 'settings', settings: { ...settings, teams: true } })
+  const join = (id: string) => roomReducer(s, { type: 'join', player: { ...ben, id } })
+  s = join('c')
+  s = join('d')
+  s = roomReducer(s, { type: 'start', questions: questions.slice(0, 1), now: 1 })
+  s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 100 })
+  s = roomReducer(s, { type: 'answer', playerId: 'b', index: 0, points: 60 })
+  s = roomReducer(s, { type: 'leave', playerId: 'd' })
+  s = roomReducer(roomReducer(s, { type: 'reveal' }), { type: 'next', now: 2 })
+  expect(teamScores(s)).toEqual([50, 60])
+  s = roomReducer(s, { type: 'leave', playerId: 'c' })
+  expect(teamScores(s)).toEqual([50, 60])
+  s = join('d')
+  s = join('e')
+  expect(s.players[4].team).toBeDefined()
+  expect(s.players.slice(3).map(p => p.roundTeam)).toEqual([undefined, undefined])
+  expect(teamScores(s)).toEqual([50, 60])
+})
+
+it('geht nach Austritt, Beitritt und Rückkehr vom letzten Zug aus weiter', () => {
+  let s = roomReducer(lobby(), { type: 'settings', settings: { ...settings, mode: 'turns' } })
+  s = roomReducer(s, { type: 'start', questions: Array(6).fill(questions[0]), now: 1 })
+  function next(id: string) {
+    s = roomReducer(roomReducer(s, { type: 'reveal' }), { type: 'next', now: 2 })
+    expect(s.turnPlayerId).toBe(id)
+  }
+  next('b')
+  s = roomReducer(s, { type: 'join', player: { ...ben, id: 'c' } })
+  next('c')
+  s = roomReducer(s, { type: 'leave', playerId: 'b' })
+  next('a')
+  s = roomReducer(s, { type: 'join', player: ben })
+  next('b')
+  next('c')
 })

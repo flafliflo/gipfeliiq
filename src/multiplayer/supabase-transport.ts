@@ -1,33 +1,55 @@
 // Adapter für Supabase Realtime: ein Kanal pro Raum, Broadcast für Nachrichten, Presence für Anwesenheit.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Player } from '../domain/room'
-import type { RoomMessage, RoomTransport } from './transport'
+import type { Presence, RoomMessage, RoomTransport } from './transport'
 
 export function createSupabaseTransport(client: SupabaseClient): RoomTransport {
   return {
     online: true,
     join(code, me, handlers) {
-      const channel = client.channel(`room:${code}`, {
-        config: { broadcast: { self: false }, presence: { key: me.id } },
-      })
+      let closed = false
+      let retry: ReturnType<typeof setTimeout> | undefined
+      let channel: ReturnType<typeof client.channel>
 
-      channel
-        .on('broadcast', { event: 'msg' }, ({ payload }) => handlers.onMessage(payload as RoomMessage))
-        .on('presence', { event: 'sync' }, () => {
-          const state = channel.presenceState<Player>()
-          const players = Object.values(state)
-            .map((entries) => entries[0])
-            .filter(Boolean)
-            .map(({ id, name, color }) => ({ id, name, color }))
-          handlers.onPresence(players)
+      function connect() {
+        channel = client.channel('room:' + code, {
+          config: { broadcast: { self: false }, presence: { key: me.id } },
         })
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') void channel.track(me)
-        })
+        const current = channel
+        const active = () => !closed && current === channel && !retry
+        channel
+          .on('broadcast', { event: 'msg' }, ({ payload }) => {
+            if (active()) handlers.onMessage(payload as RoomMessage)
+          })
+          .on('presence', { event: 'sync' }, () => {
+            if (!active()) return
+            const players = Object.values(current.presenceState<Presence>())
+              .map(entries => entries.find(p => p?.host === true) ?? entries[0])
+              .filter(Boolean)
+              .map(({ id, name, color, host }) => ({ id, name, color, host }))
+            handlers.onPresence(players)
+          })
+          .subscribe(status => {
+            if (!active()) return
+            if (status === 'SUBSCRIBED') void current.track(me)
+            // Bei Fehlern verbindet Phoenix selbst neu. Geschlossene Kanäle werden entfernt.
+            if (status === 'CLOSED') {
+              retry = setTimeout(() => {
+                retry = undefined
+                connect()
+              }, 1000)
+            }
+            handlers.onStatus(status === 'SUBSCRIBED')
+          })
+      }
+      connect()
 
       return {
-        send: (message) => void channel.send({ type: 'broadcast', event: 'msg', payload: message }),
-        leave: () => void client.removeChannel(channel),
+        send: message => void channel.send({ type: 'broadcast', event: 'msg', payload: message }),
+        leave() {
+          closed = true
+          clearTimeout(retry)
+          void client.removeChannel(channel)
+        },
       }
     },
   }

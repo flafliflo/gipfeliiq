@@ -85,6 +85,7 @@ it('verliert drei Leben und übt die offenen Fragen', () => {
     click(/Weiter/)
   }
   expect(screen.getByRole('heading', { name: /1 Frage gelöst/ })).toBeInTheDocument()
+  expect(screen.getByText('Neuer Bestwert!')).toBeInTheDocument()
   click(/Zur Übersicht/)
   click(/Fehler üben.*4 offene/)
   click(/100 geben/)
@@ -134,12 +135,12 @@ it('schliesst die laufende Tour nach Mitternacht für den Vortag ab', () => {
   expect(screen.getByText('Frage 1 von 10')).toBeInTheDocument()
 })
 
-it.each(['Blitz', 'Gipfelsturm'])('verwirft bei Abbruch von %s nur den Bestwert', (mode) => {
+it.each(['Blitz', 'Gipfelsturm'])('behandelt den Bestwert bei Abbruch von %s', (mode) => {
   start()
   click(new RegExp(mode))
   click(/50 geben/)
   click(/Runde abbrechen/)
-  expect(screen.getByRole('button', { name: new RegExp(mode + '.*Noch kein Bestwert') })).toBeEnabled()
+  expect(screen.getByRole('button', { name: new RegExp(mode + (mode === 'Blitz' ? '.*Noch kein Bestwert' : '.*Bestwert: 1 gelöst')) })).toBeEnabled()
   expect(screen.getByRole('button', { name: /Fehler üben.*1 offene/ })).toBeEnabled()
 })
 

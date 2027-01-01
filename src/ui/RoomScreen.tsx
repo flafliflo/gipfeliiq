@@ -90,34 +90,54 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
 
   // Jede neue Ansicht (Frage, Auflösung, Ziel) beginnt oben
   const view = state ? `${state.phase}-${state.index}` : ''
+  const room = useRef<HTMLElement>(null)
   const shownView = useRef(view)
   useEffect(() => {
     if (shownView.current === view) return
     shownView.current = view
+    const heading = room.current?.querySelector<HTMLElement>('h1, h2')
+    if (heading) {
+      heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+    }
     window.scrollTo(0, 0)
   }, [view])
 
   const question = round + ':' + state?.index
   const submitted = submittedQuestion === question
+  const turns = state?.settings.mode === 'turns'
+  const turnPlayer = turns ? state.players.find(p => p.id === state.turnPlayerId) : undefined
+  const myTurn = !turns || state.turnPlayerId === session.me.id
   const header = (
-    <header className="room-bar">
-      <span className="room-code-small">
-        Raum <strong>{session.code}</strong>
-      </span>
-      <SoundButton />
-      <button type="button" className="btn btn-ghost btn-small" onClick={onLeave}>
-        <LogOut aria-hidden size={16} />
-        Raum verlassen
-      </button>
-    </header>
+    <>
+      {!session.online && <p className="banner" role="status">Verbindung unterbrochen. Wir verbinden dich neu.</p>}
+      {session.missedAnswer && <p className="banner" role="alert">Deine Antwort kam nicht rechtzeitig an.</p>}
+      <header className="room-bar">
+        <span className="room-code-small">
+          Raum <strong>{session.code}</strong>
+        </span>
+        <SoundButton />
+        <button type="button" className="btn btn-ghost btn-small" onClick={onLeave}>
+          <LogOut aria-hidden size={16} />
+          Raum verlassen
+        </button>
+      </header>
+      {turns && (
+        <p role="status" className="muted live-answered">
+          {state.phase === 'question' && (myTurn ? 'Du bist dran' : (turnPlayer?.name ?? 'Jemand') + ' ist dran')}
+        </p>
+      )}
+    </>
   )
 
   if (!state) {
     return (
-      <main className="room">
+      <main ref={room} className="room">
         {header}
         <div className="room-wait">
-          {notFound ? (
+          {notFound && session.present.some(p => p.id !== session.me.id) ? (
+            <p role="status">Der Host ist gerade nicht da. Wir warten weiter.</p>
+          ) : notFound ? (
             <>
               <h1 className="section-title">Raum nicht gefunden</h1>
               <p className="muted">Prüfe den Code oder bitte den Host, den Raum neu zu öffnen.</p>
@@ -135,7 +155,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
 
   const me = session.me
   const host = state.players.find((p) => p.id === state.hostId)
-  const hostGone = !session.hostPresent
+  const hostGone = session.online && !session.hostPresent
   const banner = hostGone && (
     <p role="alert" className="banner">
       Der Host hat den Raum verlassen. Das Spiel geht erst weiter, wenn er zurückkommt.
@@ -155,7 +175,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   if (state.phase === 'lobby') {
     const chosen = categories.filter((c) => state.settings.categoryIds.includes(c.id))
     return (
-      <main className="room">
+      <main ref={room} className="room">
         {header}
         {banner}
         <RoomReactions session={session} />
@@ -294,21 +314,17 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   if (state.phase === 'question') {
     const answered = state.players.filter((p) => p.connected && p.lastPoints !== null).length
     const connected = state.players.filter((p) => p.connected).length
-    const turns = state.settings.mode === 'turns'
-    const turnPlayer = turns ? state.players.find((p) => p.id === state.turnPlayerId) : undefined
-    const myTurn = !turns || state.turnPlayerId === me.id
+    const deadline = session.localDeadline
     const draft = session.draft
     return (
-      <main className="room">
+      <main ref={room} className="room">
         {header}
         {banner}
         <div className="live-bar">
           {progress}
-          {state.deadline && <Timer key={state.index} canAnswer={!!resolved && myTurn && mine?.lastPoints === null && !submitted}
-            deadline={state.deadline} total={state.settings.seconds} />}
-          <p className="muted live-answered">
-            {turns ? (myTurn ? 'Du bist dran' : `${turnPlayer?.name ?? 'Jemand'} ist dran`) : `${answered} von ${connected} haben geantwortet`}
-          </p>
+          {deadline !== null && <Timer key={state.index} canAnswer={!!resolved && myTurn && mine?.lastPoints === null && !submitted}
+            deadline={deadline} total={state.settings.seconds} />}
+          {!turns && <p className="muted live-answered">{answered} von {connected} haben geantwortet</p>}
         </div>
         {resolved && !myTurn ? (
           <section className="question" aria-labelledby="q-title">
@@ -349,7 +365,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const isLast = state.index + 1 >= state.questions.length
   if (state.phase === 'reveal') {
     return (
-      <main className="room">
+      <main ref={room} className="room">
         {header}
         {banner}
         <RoomReactions session={session} />
@@ -367,7 +383,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
                 maps={maps}
                 showSolution
                 entries={state.players
-                  .filter((p) => p.lastPoints !== null)
+                  .filter(p => state.settings.mode !== 'turns' || p.id === state.turnPlayerId)
                   .map((p) => ({ player: p, detail: p.lastAnswer }))}
               />
             </>
@@ -375,7 +391,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
           {state.settings.teams && <TeamBar state={state} />}
           <Scoreboard state={state} meId={me.id} />
           {session.isHost ? (
-            <button type="button" className="btn btn-gold btn-large" onClick={() => session.next()} autoFocus>
+            <button type="button" className="btn btn-gold btn-large" onClick={() => session.next()}>
               {isLast ? 'Zum Ergebnis' : 'Nächste Frage'}
             </button>
           ) : (
@@ -391,7 +407,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const winners = first === second ? 'Beide Teams' : first > second ? 'Die Steinböcke' : 'Die Murmeltiere'
   const podium = ranking(state).slice(0, 3)
   return (
-    <main className="room">
+    <main ref={room} className="room">
       {header}
       {banner}
       <RoomReactions session={session} />
@@ -496,6 +512,7 @@ function RoomQuestion({ session, state, check, resolved, maps, rng }: RoomQuesti
           Joker: doppelte Punkte
         </button>
       )}
+      {checked && mine?.lastPoints == null && <p role="status">Der Host hat deine Punkte noch nicht bestätigt.</p>}
       <QuestionView
         resolved={resolved}
         rng={rng}

@@ -1,12 +1,9 @@
 // Anmelden mit Namen: Name, Farbe und eine zufällige, stabile Spieler-ID im Browser.
 import type { Rng } from '../domain/random'
-import type { Player } from '../domain/room'
+import { MAX_NAME, safePlayer, type Player } from '../domain/player'
 
 const KEY = 'gipfeliiq.player'
-export const MAX_NAME = 20
-
-/** Spielerfarben (Namen der Farb-Tokens in index.css) */
-export const PLAYER_COLORS = ['gold', 'glacier', 'rose', 'lime', 'violet', 'orange'] as const
+export { MAX_NAME, PLAYER_COLORS } from '../domain/player'
 
 export const COLOR_LABELS: Record<string, string> = {
   gold: 'Gold',
@@ -29,7 +26,7 @@ export function loadIdentity(storage: Storage | undefined = globalThis.localStor
     const raw = storage?.getItem(KEY)
     if (!raw) return null
     const data = JSON.parse(raw)
-    return typeof data?.id === 'string' && typeof data?.name === 'string' ? data : null
+    return typeof data?.id === 'string' && typeof data?.name === 'string' ? safePlayer(data) : null
   } catch {
     return null
   }
@@ -48,5 +45,5 @@ export function saveIdentity(
   } catch {
     // Speicher gesperrt: gilt dann nur für diese Sitzung
   }
-  return player
+  return safePlayer(player)
 }

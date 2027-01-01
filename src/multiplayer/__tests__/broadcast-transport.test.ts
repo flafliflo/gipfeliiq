@@ -24,8 +24,8 @@ describe('BroadcastChannel-Transport', () => {
     const t = createBroadcastTransport(make)
     const presenceA = vi.fn()
     const messagesB = vi.fn()
-    const a = t.join('ABCD', { id: 'a', name: 'Anna', color: 'gold' }, { onMessage: vi.fn(), onPresence: presenceA })
-    t.join('ABCD', { id: 'b', name: 'Ben', color: 'teal' }, { onMessage: messagesB, onPresence: vi.fn() })
+    const a = t.join('ABCD', { id: 'a', name: 'Anna', color: 'gold' }, { onStatus() {}, onMessage: vi.fn(), onPresence: presenceA })
+    t.join('ABCD', { id: 'b', name: 'Ben', color: 'teal' }, { onStatus() {}, onMessage: messagesB, onPresence: vi.fn() })
     expect(presenceA).toHaveBeenLastCalledWith([
       { id: 'a', name: 'Anna', color: 'gold' },
       { id: 'b', name: 'Ben', color: 'teal' },

@@ -57,7 +57,7 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
 
   function finish(value: number) {
     if (choice.mode === 'training') setRecord(store.record(choice.categoryId, value))
-    if (endless) setRecord(store.record(mode, value))
+    if (mode === 'blitz') setRecord(store.record(mode, value))
     setFinished(true)
   }
 
@@ -76,6 +76,7 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
     const roundPoints = total + score
     // Die letzte nicht perfekte Antwort unterbricht den Lauf.
     const lastMiss = updated.findLastIndex((value) => value !== 100)
+    if (mode === 'survival' && score >= 50 && store.record(mode, solved + 1)) setRecord(true)
     const lastLife = mode === 'survival' && lives === 1 && score < 50
     // Schon beim Prüfen speichern, auch wenn die Rückmeldung später abgebrochen wird.
     const earned = profile.record({

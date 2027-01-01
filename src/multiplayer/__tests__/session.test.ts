@@ -185,7 +185,7 @@ it.each(['together', 'turns'] as const)('Teamwechsel und Joker über den Host (%
 
 it('ignoriert die mitgeschickte Uhrzeit', async () => {
   const { host, hub, guest } = setup()
-  const peer = hub.transport().join('ABCD', { ...ben, id: 'c' }, { onPresence() {}, onMessage() {} })
+  const peer = hub.transport().join('ABCD', { ...ben, id: 'c' }, { onStatus() {}, onPresence() {}, onMessage() {} })
   await flush()
   host.updateSettings({ ...settings, speedBonus: true })
   host.start(questions)
@@ -200,7 +200,7 @@ it('ignoriert die mitgeschickte Uhrzeit', async () => {
 
 it('ignoriert fehlerhafte Nachrichten und mischt mit vorgegebenem Zufall', async () => {
   const { hub, host, guest } = setup()
-  const peer = hub.transport().join('ABCD', { ...ben, id: 'c' }, { onPresence() {}, onMessage() {} })
+  const peer = hub.transport().join('ABCD', { ...ben, id: 'c' }, { onStatus() {}, onPresence() {}, onMessage() {} })
   await flush()
   host.updateSettings({ ...settings, teams: true })
   host.shuffleTeams(() => 0)

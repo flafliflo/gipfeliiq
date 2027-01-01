@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { Component, type ReactNode, useEffect, useRef, useState, type ComponentType } from 'react'
 import type { CatalogEntry } from './content/catalog'
 import { loadIdentity } from './multiplayer/identity'
 import { Landing } from './ui/Landing'
@@ -61,7 +61,7 @@ export function Root({ catalog, storage, initialRoom, loadGame, reload = () => w
   }, [Game, started, loadGame])
 
   if (!started) return <Landing categories={catalog} onStart={start} />
-  if (Game) return <Game initialRoom={initialRoom} />
+  if (Game) return <GameBoundary reload={reload}><Game initialRoom={initialRoom} /></GameBoundary>
   if (failed) {
     return (
       <div className="boot" role="alert">
@@ -83,4 +83,22 @@ export function Root({ catalog, storage, initialRoom, loadGame, reload = () => w
       <span className="boot-text">Lädt …</span>
     </div>
   )
+}
+
+class GameBoundary extends Component<{ reload: () => void, children: ReactNode }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="boot" role="alert">
+        <span>Da ist etwas schiefgelaufen.</span>
+        <button type="button" className="btn btn-gold" onClick={this.props.reload}>Neu laden</button>
+      </div>
+    )
+  }
 }

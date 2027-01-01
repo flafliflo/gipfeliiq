@@ -1,19 +1,15 @@
 // Spielzustand eines Multiplayer-Raums als reine Funktion (Reducer).
 // Nur der Host wendet Ereignisse an und verteilt danach den neuen Zustand an alle.
 import type { QuestionKind } from '../content/types'
+import { safePlayer, type Player } from './player'
 import type { Rng } from './random'
+export { safePlayer, type Player } from './player'
 
 /** Was ein Spieler geantwortet hat; alle sehen es in der Auflösung. */
 export type AnswerDetail =
   | { kind: 'match'; assignment: Record<string, string> }
   | { kind: 'order'; order: string[] }
   | { kind: 'place'; lat: number; lon: number }
-
-export interface Player {
-  id: string
-  name: string
-  color: string
-}
 
 export const teamNames = ['Steinböcke', 'Murmeltiere'] as const
 export type Team = typeof teamNames[number]
@@ -103,7 +99,7 @@ export function validDetail(d: AnswerDetail) {
     case 'order':
       return Array.isArray(d.order) && d.order.every((v) => typeof v === 'string')
     case 'place':
-      return Number.isFinite(d.lat) && Number.isFinite(d.lon)
+      return Number.isFinite(d.lat) && Number.isFinite(d.lon) && Math.abs(d.lat) <= 90 && Math.abs(d.lon) <= 180
     default:
       return false
   }
@@ -115,7 +111,7 @@ export function teamsReady(state: RoomState) {
 
 export function teamScores(state: RoomState) {
   return teamNames.map((team) => {
-    const members = state.players.filter((p) => (p.roundTeam ?? p.team) === team && (p.connected || p.score > 0))
+    const members = state.players.filter((p) => p.roundTeam === team && (state.phase === 'finished' || p.connected || p.answered))
     return Math.round(members.reduce((sum, p) => sum + p.score, 0) / (members.length || 1))
   })
 }
@@ -135,9 +131,9 @@ const newPlayer = (p: Player): RoomPlayer => ({ ...p, score: 0, lastPoints: null
 const isTurns = (state: RoomState) => state.settings.mode === 'turns'
 
 /** Reihum: Spieler in Beitrittsreihenfolge, nicht verbundene werden übersprungen. */
-function turnPlayerFor(players: RoomPlayer[], index: number): string | null {
-  const active = players.filter((p) => p.connected)
-  return active.length === 0 ? null : active[index % active.length].id
+function turnPlayerFor(players: RoomPlayer[], previous: string | null): string | null {
+  const start = players.findIndex(p => p.id === previous) + 1
+  return (players.slice(start).find(p => p.connected) ?? players.find(p => p.connected))?.id ?? null
 }
 
 const clearAnswers = (players: RoomPlayer[]) => players.map((p) => ({
@@ -149,7 +145,7 @@ export function createRoom(code: string, host: Player, settings: RoomSettings): 
     code,
     hostId: host.id,
     phase: 'lobby',
-    players: [{ ...newPlayer(host), team: settings.teams ? teamNames[0] : undefined }],
+    players: [{ ...newPlayer(safePlayer(host)), team: settings.teams ? teamNames[0] : undefined }],
     settings,
     questions: [],
     index: 0,
@@ -180,7 +176,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
   switch (event.type) {
     case 'join': {
       if (!validPlayer(event.player)) return null
-      const { id, name, color } = event.player
+      const { id, name, color } = safePlayer(event.player)
       const existing = state.players.find((p) => p.id === id)
       if (existing) {
         return {
@@ -189,7 +185,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
         }
       }
       const team = state.settings.teams ? smallerTeam(state.players) : undefined
-      const player = { ...newPlayer({ id, name, color }), team, roundTeam: team }
+      const player = { ...newPlayer({ id, name, color }), team, roundTeam: state.phase === 'finished' ? undefined : team }
       return { ...state, players: [...state.players, player] }
     }
     case 'leave': {
@@ -226,7 +222,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
         questions: event.questions,
         index: 0,
         deadline: event.now + state.settings.seconds * 1000,
-        turnPlayerId: isTurns(state) ? turnPlayerFor(players, 0) : null,
+        turnPlayerId: isTurns(state) ? turnPlayerFor(players, null) : null,
         players,
       }
     }
@@ -268,16 +264,19 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       return {
         ...state,
         phase: 'reveal',
-        // Abwechselnd: nur wer dran war, bekommt eine Wertung (ggf. 0)
+        // Ohne Antwort bleibt lastPoints null, damit der Gast keine falsche Bestätigung erhält.
         players: state.players.map((p) =>
           p.lastPoints !== null || (isTurns(state) && p.id !== state.turnPlayerId)
             ? p
-            : { ...p, lastPoints: 0, perfectRun: 0 },
+            : { ...p, perfectRun: 0 },
         ),
       }
     case 'next': {
       if (state.phase !== 'reveal') return null
-      if (state.index + 1 >= state.questions.length) return { ...state, phase: 'finished', deadline: null }
+      if (state.index + 1 >= state.questions.length) {
+        const players = state.players.map(p => p.connected || p.answered ? p : { ...p, roundTeam: undefined })
+        return { ...state, players, phase: 'finished', deadline: null }
+      }
       const index = state.index + 1
       const players = clearAnswers(state.players)
       return {
@@ -285,7 +284,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
         phase: 'question',
         index,
         deadline: event.now + state.settings.seconds * 1000,
-        turnPlayerId: isTurns(state) ? turnPlayerFor(players, index) : null,
+        turnPlayerId: isTurns(state) ? turnPlayerFor(players, state.turnPlayerId) : null,
         players,
       }
     }
@@ -300,5 +299,33 @@ export function roomReducer(state: RoomState, event: RoomEvent): RoomState {
 
 /** Rangliste: meiste Punkte zuerst, bei Gleichstand alphabetisch. */
 export function ranking(state: RoomState): RoomPlayer[] {
-  return [...state.players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'de-CH'))
+  const players = state.settings.teams && state.phase === 'finished' ? state.players.filter(p => p.roundTeam) : state.players
+  return [...players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'de-CH'))
+}
+
+export function validState(s: RoomState) {
+  const { settings, players, questions, index, phase } = s
+  return Number.isSafeInteger(s.version) && s.version > 0 && s.version < Number.MAX_SAFE_INTEGER
+    && (s.roundId === undefined || typeof s.roundId === 'string')
+    && ['lobby', 'question', 'reveal', 'finished'].includes(phase)
+    && Number.isSafeInteger(index) && index >= 0
+    && Array.isArray(questions) && (phase === 'lobby' ? !questions.length && index === 0 : index < questions.length)
+    && questions.every(q => typeof q.id === 'string' && typeof q.categoryId === 'string'
+      && ['match', 'order', 'place'].includes(q.kind))
+    && (phase === 'question' ? Number.isFinite(s.deadline) : s.deadline === null || Number.isFinite(s.deadline))
+    && Array.isArray(settings.categoryIds) && settings.categoryIds.every(id => typeof id === 'string')
+    && Number.isSafeInteger(settings.count) && settings.count > 0
+    && Number.isFinite(settings.seconds) && settings.seconds > 0
+    && (settings.mode === undefined || ['together', 'turns'].includes(settings.mode))
+    && [settings.speedBonus, settings.jokers, settings.teams].every(v => v === undefined || typeof v === 'boolean')
+    && Array.isArray(players) && players.some(p => p.id === s.hostId)
+    && new Set(players.map(p => p.id)).size === players.length
+    && (s.turnPlayerId === null || players.some(p => p.id === s.turnPlayerId))
+    && players.every(p => validPlayer(p) && typeof p.connected === 'boolean'
+      && Number.isFinite(p.score) && (p.lastPoints === null || Number.isFinite(p.lastPoints))
+      && (p.lastAnswer === null || validDetail(p.lastAnswer))
+      && (p.perfectRun === undefined || (Number.isSafeInteger(p.perfectRun) && p.perfectRun >= 0))
+      && [p.lastBase, p.lastBonus].every(v => v === undefined || Number.isFinite(v))
+      && [p.team, p.roundTeam].every(v => v === undefined || teamNames.includes(v))
+      && [p.jokerUsed, p.lastJoker, p.answered].every(v => v === undefined || typeof v === 'boolean'))
 }

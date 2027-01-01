@@ -43,7 +43,7 @@ export type ResolvedQuestion =
 
 export function resolveQuestion(categories: Category[], ref: QuestionRef): ResolvedQuestion | null {
   const category = categories.find((c) => c.id === ref.categoryId)
-  if (!category) return null
+  if (!category || !KINDS.includes(ref.kind) || !Array.isArray(category[ref.kind])) return null
   const question = category[ref.kind].find((q) => q.id === ref.id)
   if (!question) return null
   return { category, kind: ref.kind, question } as ResolvedQuestion

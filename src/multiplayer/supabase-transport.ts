@@ -44,6 +44,10 @@ export function createSupabaseTransport(client: SupabaseClient): RoomTransport {
       connect()
 
       return {
+        setHost(host) {
+          me = { ...me, host }
+          void channel.track(me)
+        },
         send: message => void channel.send({ type: 'broadcast', event: 'msg', payload: message }),
         leave() {
           closed = true

@@ -11,14 +11,15 @@ interface Props {
   rng: Rng
   maps: GameMaps
   onDone: (points: number) => void
+  deadline?: number | null
   live?: boolean
   onChecked?: (points: number, detail: AnswerDetail) => void
   onDraft?: (detail: AnswerDetail) => void
 }
 
 /** Zeigt eine Frage im passenden Modus. */
-export function QuestionView({ resolved, rng, maps, onDone, live, onChecked, onDraft }: Props) {
-  const common = { categoryName: resolved.category.name, onDone, live, onChecked, onDraft }
+export function QuestionView({ resolved, rng, maps, onDone, live, deadline, onChecked, onDraft }: Props) {
+  const common = { categoryName: resolved.category.name, onDone, live, deadline, onChecked, onDraft }
   switch (resolved.kind) {
     case 'match':
       return <MatchView question={resolved.question} rng={rng} {...common} />

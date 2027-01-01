@@ -2017,7 +2017,7 @@ h3,
 }
 
 .room-option small,
-.board-name small {
+.board-name small:not(.point-parts) {
   display: block;
   color: var(--mist);
   font-weight: 500;
@@ -2079,8 +2079,7 @@ h3,
 }
 
 .point-parts {
-  flex-basis: 100%;
-  justify-content: flex-end;
+  line-height: 1.2;
 }
 
 .joker {
@@ -2156,3 +2155,45 @@ h3,
 }
 
 .room :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
+
+.leave-dialog {
+  width: min(90%, 24rem);
+  background: var(--surface-strong);
+  color: var(--snow);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  overflow-wrap: anywhere;
+}
+
+.leave-dialog::backdrop { background: rgb(0 0 0 / 0.65); }
+.leave-dialog h2, .live-answered { margin: 0; }
+.reveal-actions { display: flex; gap: 8px; }
+.reveal-actions .btn-gold { flex: 1; }
+.reveal-actions .btn { min-height: 44px; padding-inline: 10px; }
+.is-compact .answer-solution { display: block; }
+.answer-board.is-compact :is(th, td) { padding: 5px 6px; line-height: 1.25; }
+
+@media (max-width: 600px) {
+  .reveal-progress { gap: 4px; margin-bottom: 8px; }
+  .reveal { gap: 8px; padding: 12px; grid-template-columns: minmax(0, 1fr); }
+  .reveal :is(.section-title, .question-title) { margin: 0; font-size: 1.1rem; }
+  .reveal p { margin: 0; }
+  .board { gap: 4px; }
+  .board-row { flex-wrap: nowrap; gap: 5px; min-height: 48px; padding: 4px 6px; }
+  .board-rank { width: 1.2em; }
+  .board-row:has(.point-parts) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    row-gap: 0;
+    line-height: 1.1;
+  }
+  .board-row:has(.point-parts) :is(.board-rank, .avatar) { grid-row: 1 / 3; }
+  .board-name:has(.point-parts) { display: contents; }
+  .board-name:has(.point-parts) .board-label { grid-area: 1 / 3; }
+  .board-row:has(.point-parts) .board-delta { grid-area: 1 / 4; }
+  .board-row:has(.point-parts) .board-score { grid-area: 1 / 5; }
+  .board-name:has(.point-parts) small { grid-column: 3 / -1; }
+  .board-name { min-width: 0; line-height: 1.2; }
+  .board-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .point-parts { flex-wrap: nowrap; gap: 4px; font-size: 0.75rem; white-space: nowrap; }
+}

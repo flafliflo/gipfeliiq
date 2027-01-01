@@ -9,9 +9,12 @@ export interface Presence extends Player {
 export type RoomMessage =
   | Bet
   | { type: 'reaction'; playerId: string; reaction: Reaction }
-  | { type: 'state'; sentAt?: number; state: RoomState }
+  | { type: 'state'; handover?: boolean; sentAt?: number; state: RoomState }
   | { type: 'team'; playerId: string; team: Team }
   | { type: 'leave'; playerId: string }
+  /** Nachfrage vor einer Übernahme: Der Host schickt den Stand, alle anderen melden sich nur. */
+  | { type: 'sync' }
+  | { type: 'pong' }
   | { type: 'answer'; roundId?: string; joker?: boolean; playerId: string; index: number; points: number; detail?: AnswerDetail }
   /** Zwischenstand beim Spielen; im Modus „abwechselnd“ schauen die anderen live zu */
   | { type: 'draft'; playerId: string; index: number; detail: AnswerDetail }
@@ -25,6 +28,7 @@ export interface RoomHandlers {
 
 export interface RoomConnection {
   send(message: RoomMessage): void
+  setHost(host: boolean): void
   leave(): void
 }
 

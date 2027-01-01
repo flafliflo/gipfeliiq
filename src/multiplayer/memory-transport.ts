@@ -1,9 +1,8 @@
 // In-Memory-Adapter für Tests: alle Teilnehmer im selben Prozess, Zustellung asynchron (wie im Netz).
-import type { Player } from '../domain/room'
-import type { RoomHandlers, RoomTransport } from './transport'
+import type { Presence, RoomHandlers, RoomTransport } from './transport'
 
 interface Member {
-  player: Player
+  player: Presence
   handlers: RoomHandlers
 }
 
@@ -29,6 +28,10 @@ export function createMemoryHub() {
         })
         announce(code)
         return {
+          setHost(host) {
+            member.player = { ...me, host }
+            announce(code)
+          },
           send(message) {
             const others = (rooms.get(code) ?? []).filter((m) => m !== member)
             later(() => others.forEach((m) => m.handlers.onMessage(message)))

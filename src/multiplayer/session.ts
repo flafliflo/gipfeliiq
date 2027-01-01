@@ -34,7 +34,14 @@ export class RoomSession {
   private draftTimer?: ReturnType<typeof setTimeout>
   private lastDraftAt = -Infinity
   private broadcast?: ReturnType<typeof setTimeout>
-  readonly isHost: boolean
+  isHost: boolean
+  private election?: ReturnType<typeof setTimeout>
+  private missingSince?: number
+  /** Kam seit der letzten Nachfrage etwas an? */
+  private heard = false
+  private clockHost?: string
+  // Bei der Übernahme zählen auch Antworten, die der alte Host noch nicht bestätigt hat.
+  private unconfirmed = new Map<string, Extract<RoomEvent, { type: 'answer' }>>()
   readonly me: Player
   readonly code: string
   // Kann während join() noch fehlen, wenn ein Transport die Anwesenheit sofort meldet
@@ -77,12 +84,9 @@ export class RoomSession {
     this.code = options.code
     this.state = initial
     this.now = options.now ?? Date.now
-    if (initial) this.store = options.store
-    if (initial && typeof document !== 'undefined') document.addEventListener('visibilitychange', this.wake)
-    if (resumed) {
-      this.waitingForSync = true
-      this.wake()
-    }
+    this.store = options.store
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.wake)
+    this.waitingForSync = resumed
     this.connection = options.transport.join(options.code, { ...this.me, host: this.isHost }, {
       onStatus: online => {
         if (this.closed || online === this.online) return
@@ -92,12 +96,13 @@ export class RoomSession {
           this.waitingForSync = true
         }
         if (online) this.resend()
+        this.planElection()
         this.notify()
       },
       onMessage: (m) => this.onMessage(m),
       onPresence: (players) => this.onPresence(players),
     })
-    if (this.state && this.isHost) {
+    if (this.state && this.isHost && !resumed) {
       this.store?.save(this.state, this.now())
       this.send({ type: 'state', state: this.state })
     }
@@ -186,6 +191,7 @@ export class RoomSession {
     if (this.isHost) this.dispatch(event)
     else if (!this.closed && !this.pending && this.state?.phase === 'question' && this.state.index === index
       && this.state.players.find(p => p.id === this.me.id)?.lastPoints === null) {
+      this.unconfirmed.set(this.me.id, { ...event, now: this.now() })
       this.pending = { ...event, roundId: this.state.roundId }
       this.retry = setInterval(() => this.resend(), 2000)
       this.resend()
@@ -226,14 +232,26 @@ export class RoomSession {
     this.send(message)
   }
 
+  get successor() {
+    return this.state?.players.find(p => p.connected && p.id !== this.me.id)
+  }
+
   leave() {
+    const s = this.state
+    if (this.isHost && !this.waitingForSync && s && this.successor) {
+      const next = roomReducer(s, { type: 'leave', playerId: this.me.id }, this.now())
+      this.send({ type: 'state', handover: true, state: {
+        ...next, term: (s.term ?? 0) + 1, hostId: this.successor.id,
+      } })
+    }
     if (!this.isHost) this.send({ type: 'leave', playerId: this.me.id })
-    this.store?.clear()
+    if (this.isHost) this.store?.clear()
     this.disconnect()
   }
 
   disconnect() {
     this.closed = true
+    clearTimeout(this.election)
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.wake)
     clearTimeout(this.broadcast)
     clearTimeout(this.draftTimer)
@@ -253,13 +271,13 @@ export class RoomSession {
 
   /** Nur der Host verändert den Zustand. */
   private dispatch(event: RoomEvent) {
-    if (this.closed || !this.isHost || !this.state) return
+    if (this.closed || this.waitingForSync || !this.isHost || !this.state) return
     const now = this.now()
     const next = roomReducer(this.state, event.type === 'answer' ? { ...event, now } : event, now)
     if (next === this.state) return
     this.state = next
     this.store?.save(next, this.now())
-    if (next.phase === 'question' && (event.type === 'answer' || event.type === 'bet')) {
+    if (next.phase === 'question' && (event.type === 'bet' || (event.type === 'answer' && event.playerId !== this.me.id))) {
       this.broadcast ??= setTimeout(this.publish, 200)
     } else {
       this.schedule()
@@ -271,12 +289,18 @@ export class RoomSession {
   private publish = () => {
     clearTimeout(this.broadcast)
     this.broadcast = undefined
-    if (this.state) this.send({ type: 'state', state: this.state })
+    if (this.isHost && this.state && !this.waitingForSync) this.send({ type: 'state', state: this.state })
   }
 
   private wake = () => {
+    if (!this.isHost) {
+      // Im Schlaf verpasste Nachrichten nachholen
+      if (!document.hidden) this.send({ type: 'sync' })
+      return
+    }
+    if (this.waitingForSync) return
     const s = this.state
-    if (s?.phase === 'question' && s.deadline !== null && s.deadline <= this.now()) this.reveal()
+    if (s?.phase === 'question' && s.deadline !== null && s.deadline + 500 <= this.now()) this.reveal()
     else if (s?.nextAt != null && s.nextAt <= this.now()) this.next()
     else this.schedule()
   }
@@ -285,12 +309,19 @@ export class RoomSession {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     const s = this.state
-    const due = s?.phase === 'question' ? s.deadline : s?.nextAt
+    const due = s?.phase === 'question' && s.deadline != null ? s.deadline + 500 : s?.nextAt
     if (due != null) this.timer = setTimeout(this.wake, Math.max(0, due - this.now()))
   }
 
   private onMessage(message: RoomMessage) {
     if (this.closed || !message) return
+    this.heard = true
+    if (message.type === 'pong') return
+    if (message.type === 'sync') {
+      if (this.isHost) this.publish()
+      else this.send({ type: 'pong' })
+      return
+    }
     if (message.type === 'bet') {
       if (this.isHost) this.dispatch({ ...message, now: this.now() })
       return
@@ -309,6 +340,11 @@ export class RoomSession {
     if (message.type === 'answer' && message.roundId !== undefined && message.roundId !== this.state?.roundId) return
     if (message.type === 'answer' || message.type === 'team') {
       if (this.isHost) this.dispatch(message)
+      else if (message.type === 'answer' && this.state?.phase === 'question' && this.state.index === message.index
+        && Number.isFinite(message.points) && !this.unconfirmed.has(message.playerId)
+        && this.state.players.some(p => p.id === message.playerId && p.lastPoints === null)) {
+        this.unconfirmed.set(message.playerId, { ...message, now: this.now() })
+      }
       return
     }
     if (message.type === 'draft') {
@@ -317,17 +353,39 @@ export class RoomSession {
       this.notify()
       return
     }
-    if (this.isHost || message.type !== 'state' || message.state?.code !== this.code) return
+    if (message.type !== 'state' || message.state?.code !== this.code) return
     const { state, sentAt } = message
     try {
-      if (!validState(state) || (this.state && state.hostId !== this.state.hostId)) return
+      if (!validState(state)) return
     } catch {
       return
     }
+    const current = this.state
+    const term = (state.term ?? 0) - (current?.term ?? 0)
+    const order = !current ? 1 : term || (state.hostId === current.hostId
+      ? state.version - current.version : state.hostId < current.hostId ? 1 : -1)
+    if (order < 0) {
+      if (this.isHost && current) this.send({ type: 'state', state: current })
+      return
+    }
+    if (this.isHost && order === 0) return
+    if (this.isHost && !this.waitingForSync && current && term > 0 && state.version < current.version) {
+      // Jemand hat mit einem älteren Stand übernommen, obwohl hier weitergespielt wird.
+      this.state = { ...current, term: state.term! + 1, version: current.version + 1 }
+      this.store?.save(this.state, this.now())
+      this.publish()
+      this.notify()
+      return
+    }
     const previous = this.offset
-    if (sentAt !== undefined && Number.isFinite(sentAt)) this.offset = Math.max(previous, sentAt - this.now())
+    // Bei der Übergabe läuft die Nachricht noch auf der Uhr des alten Hosts.
+    if (!message.handover && this.clockHost !== state.hostId) {
+      this.offset = -Infinity
+      this.clockHost = state.hostId
+    }
+    if (sentAt !== undefined && Number.isFinite(sentAt)) this.offset = Math.max(this.offset, sentAt - this.now())
     const changed = state.roundId !== this.state?.roundId || state.index !== this.state?.index
-    const newer = !this.state || state.version > this.state.version
+    const newer = order > 0
     if (newer && changed) this.missedAnswer = false
     if (this.pending) {
       if (!changed && state.players.find(p => p.id === this.me.id)?.lastPoints != null) this.stopRetry()
@@ -336,8 +394,82 @@ export class RoomSession {
         this.stopRetry()
       }
     }
-    if (newer) this.state = { ...state, players: state.players.map(safePlayer) }
-    if (newer || previous !== this.offset) this.notify()
+    if (newer) {
+      if (changed || state.phase !== 'question') this.unconfirmed.clear()
+      this.state = { ...state, players: state.players.map(safePlayer) }
+      if (this.isHost) {
+        this.isHost = false
+        this.clearDepartures()
+        this.exits.clear()
+        if (this.timer) clearTimeout(this.timer)
+        clearTimeout(this.broadcast)
+        this.broadcast = undefined
+        this.store?.clear()
+        this.connection?.setHost(false)
+      }
+      if (message.handover && state.hostId === this.me.id && !this.present.some(p => p.id === this.me.id && p.host)) {
+        this.takeOver(current?.hostId, true)
+        return
+      }
+      this.missingSince = undefined
+      if (term || current?.hostId !== state.hostId) this.resend()
+    }
+    if (newer || previous !== this.offset) {
+      this.planElection()
+      this.notify()
+    }
+  }
+
+  private planElection() {
+    clearTimeout(this.election)
+    const s = this.state
+    if (!this.online || !s || this.isHost || this.closed) {
+      this.missingSince = undefined
+      return
+    }
+    const now = this.now()
+    this.missingSince = this.hostPresent ? undefined : this.missingSince ?? now
+    const due = s.phase === 'question' ? this.localDeadline : this.localNextAt
+    const at = Math.min((this.missingSince ?? Infinity) + 8000, (due ?? Infinity) + 6001)
+    const rank = s.players.filter(p => p.connected && p.id !== s.hostId && this.present.some(x => x.id === p.id))
+      .findIndex(p => p.id === this.me.id)
+    if (rank < 0 || !Number.isFinite(at)) return
+    this.election = setTimeout(() => {
+      // Ein aufgewachtes Handy kennt vielleicht nur einen alten Stand: zuerst nachfragen.
+      this.heard = false
+      this.send({ type: 'sync' })
+      this.election = setTimeout(() => {
+        const others = this.present.some(p => p.id !== this.me.id && p.id !== s.hostId)
+        if (this.heard || !others) this.takeOver(s.hostId)
+        else this.planElection()
+      }, 2000)
+    }, Math.max(0, at + rank * 4000 - 2000 - now))
+  }
+
+  private takeOver(old?: string, handed = false) {
+    const s = this.state!
+    clearTimeout(this.election)
+    this.isHost = true
+    this.waitingForSync = false
+    this.state = {
+      ...s, hostId: this.me.id, version: s.version + 1,
+      term: (s.term ?? 0) + (handed ? 0 : 1),
+      deadline: this.localDeadline, nextAt: this.localNextAt,
+    }
+    this.offset = -Infinity
+    this.clockHost = this.me.id
+    for (const answer of this.unconfirmed.values()) {
+      this.state = roomReducer(this.state, answer, this.now())
+    }
+    this.unconfirmed.clear()
+    this.stopRetry()
+    if (old && !this.present.some(p => p.id === old)) {
+      this.state = roomReducer(this.state, { type: 'leave', playerId: old }, this.now())
+    }
+    this.store?.save(this.state, this.now())
+    this.wake()
+    this.onPresence(this.present.filter(p => !handed || p.id !== old))
+    this.connection?.setHost(true)
   }
 
   private clearDepartures() {
@@ -355,10 +487,13 @@ export class RoomSession {
     }
     const players = [...unique.values()]
     this.present = players
+    this.planElection()
     if (this.isHost && this.state) {
       if (!this.online) return
       if (this.waitingForSync) {
+        if (players.some(p => p.host && p.id !== this.me.id)) return
         this.waitingForSync = false
+        this.wake()
         this.grace = setTimeout(() => {
           this.grace = null
           for (const playerId of this.exits) this.dispatch({ type: 'leave', playerId })

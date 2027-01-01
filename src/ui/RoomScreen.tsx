@@ -72,6 +72,21 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const [submittedQuestion, setSubmittedQuestion] = useState('')
   const [notFound, setNotFound] = useState(false)
   const state = session.state
+  const dialog = useRef<HTMLDialogElement>(null)
+  const confirmLeave = state ? !!session.successor : session.present.some(p => p.id !== session.me.id)
+  const previousHost = useRef(state?.hostId)
+  const [notice, setNotice] = useState('')
+  const hostId = state?.hostId
+  const hostName = state?.players.find(p => p.id === hostId)?.name
+  useEffect(() => {
+    if (previousHost.current && previousHost.current !== hostId) setNotice(hostName + ' ist jetzt Host.')
+    previousHost.current = hostId
+  }, [hostId, hostName])
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 4000)
+    return () => clearTimeout(timer)
+  }, [notice])
   const play = useSound()
   const latest = session.bubbles.at(-1)?.id ?? 0
   const received = useRef(latest)
@@ -80,7 +95,9 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     received.current = latest
     play({ reaction: true })
   }, [latest, play])
-  const { check, gains, round, ready } = useRoomProgress(state, session.me.id, profile, solo)
+  // Der Fortschritt bleibt beim Hostwechsel derselben Runde zugeordnet.
+  const progressState = state?.roundHostId && state.roundHostId !== state.hostId ? { ...state, hostId: state.roundHostId } : state
+  const { check, gains, round, ready } = useRoomProgress(progressState, session.me.id, profile, solo)
 
   useEffect(() => {
     if (state) return
@@ -95,7 +112,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   useEffect(() => {
     if (shownView.current === view) return
     shownView.current = view
-    const heading = room.current?.querySelector<HTMLElement>('h1, h2')
+    const heading = room.current?.querySelector<HTMLElement>('h1, h2:not(#leave-title)')
     if (heading) {
       heading.tabIndex = -1
       heading.focus({ preventScroll: true })
@@ -127,11 +144,20 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
           Raum <strong>{session.code}</strong>
         </span>
         <SoundButton />
-        <button type="button" className="btn btn-ghost btn-small" onClick={onLeave}>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => confirmLeave ? dialog.current?.showModal() : onLeave()}>
           <LogOut aria-hidden size={16} />
           Raum verlassen
         </button>
       </header>
+      {notice && <p role="status" className="banner">{notice}</p>}
+      <dialog ref={dialog} className="leave-dialog" aria-labelledby="leave-title">
+        <h2 id="leave-title">Raum verlassen?</h2>
+        <p>{session.isHost && session.successor ? session.successor.name + ' übernimmt den Raum.' : 'Deine Punkte bleiben.'} Mit dem Code kannst du wieder beitreten.</p>
+        <div className="team-actions">
+          <button className="btn btn-glacier" onClick={() => dialog.current?.close()}>Bleiben</button>
+          <button className="btn btn-ghost" onClick={onLeave}>Verlassen</button>
+        </div>
+      </dialog>
       {turns && (
         <p role="status" className="muted live-answered">
           {state.phase === 'question' && (myTurn ? 'Du bist dran' : (turnPlayer?.name ?? 'Jemand') + ' ist dran')}
@@ -164,11 +190,10 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   }
 
   const me = session.me
-  const host = state.players.find((p) => p.id === state.hostId)
   const hostGone = session.online && !session.hostPresent
   const banner = hostGone && (
     <p role="alert" className="banner">
-      Der Host hat den Raum verlassen. Das Spiel geht erst weiter, wenn er zurückkommt.
+      Der Host ist weg. Gleich übernimmt jemand anderes.
     </p>
   )
 
@@ -195,9 +220,17 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     <footer className="room-actions">
       {reactions}
       {state.phase === 'reveal' ? (
-        <button type="button" className="btn btn-gold btn-large" onClick={() => session.next()}>
-          {last ? 'Zum Ergebnis' : 'Nächste Frage'}
-        </button>
+        <div className="reveal-actions">
+          <button type="button" className="btn btn-gold btn-large" onClick={() => session.next()}>
+            {last ? 'Zum Ergebnis' : 'Nächste Frage'}
+            {session.localNextAt !== null && <Countdown deadline={session.localNextAt} host />}
+          </button>
+          {settings.autoNext && (
+            <button className="btn btn-ghost" onClick={() => session.togglePause()}>
+              {state.nextAt == null ? 'Weiterlaufen' : 'Pause'}
+            </button>
+          )}
+        </div>
       ) : (
         <>
           {reason}
@@ -319,7 +352,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
             </div>
           ) : (
             <div className="lobby-settings">
-              <p className="pulse">Warte, bis {host?.name ?? 'der Host'} startet …</p>
+              <p className="pulse">Warte, bis {hostName ?? 'der Host'} startet …</p>
               {turns && betHint}
               {OPTIONS.filter(([key]) => state.settings[key]).map(([, name, hint]) => (
                 <p key={name}><strong>{name}</strong> {hint}</p>
@@ -356,6 +389,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   if (state.phase === 'question') {
     const answered = state.players.filter((p) => p.connected && p.lastPoints !== null).length
     const connected = state.players.filter((p) => p.connected).length
+    const missing = state.players.filter(p => p.connected && !p.joinedLate && p.lastPoints === null)
     const deadline = session.localDeadline
     const draft = session.draft
     return (
@@ -367,6 +401,14 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
           {deadline !== null && <Timer key={state.index} canAnswer={!!resolved && myTurn && mine?.lastPoints === null && !submitted}
             deadline={deadline} total={state.settings.seconds} />}
           {!turns && <p className="muted live-answered">{answered} von {connected} haben geantwortet</p>}
+          {!turns && mine?.lastPoints != null && missing.length > 0 && (
+            <p className="muted live-answered">Es fehlen: {missing.slice(0, 3).map(p => p.name).join(', ')}
+              {missing.length > 3 && ' und ' + (missing.length - 3) + ' weitere'}
+            </p>
+          )}
+          {!turns && session.isHost && answered * 2 >= connected && (
+            <button className="btn btn-ghost" onClick={() => session.reveal()}>Jetzt auflösen</button>
+          )}
         </div>
         {!myTurn && mine?.connected && turnPlayer && deadline !== null && (
           <RoomBet key={question} session={session} name={turnPlayer.name} bet={mine.bet}
@@ -414,13 +456,10 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
         {header}
         {banner}
         {!session.isHost && reactions}
-        <div className="live-bar">{progress}</div>
-        {session.localNextAt !== null && <Countdown deadline={session.localNextAt} />}
-        {session.isHost && settings.autoNext && (
-          <button className="btn btn-ghost" onClick={() => session.togglePause()}>
-            {state.nextAt == null ? 'Weiterlaufen' : 'Pause'}
-          </button>
-        )}
+        <div className="live-bar reveal-progress">
+          {progress}
+          {!session.isHost && session.localNextAt !== null && <Countdown deadline={session.localNextAt} />}
+        </div>
         <section className="reveal" aria-labelledby="reveal-title">
           <h1 id="reveal-title" className="section-title">
             Zwischenstand
@@ -555,21 +594,22 @@ interface RoomQuestionProps extends Pick<Props, 'session' | 'maps' | 'rng'> {
   resolved: NonNullable<ReturnType<typeof resolveQuestion>>
 }
 
-function Countdown({ deadline }: { deadline: number }) {
+function Countdown({ deadline, host }: { deadline: number; host?: boolean }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(timer)
   }, [])
-  return <p role="timer">Weiter in {Math.max(0, Math.ceil((deadline - now) / 1000))} s</p>
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000)) + ' s'
+  return host ? ' (' + seconds + ')' : <span role="timer">Weiter in {seconds}</span>
 }
 
 function RevealAnswers({ state, resolved, maps, session }: Omit<RoomQuestionProps, 'check' | 'rng'>) {
   const turns = state.settings.mode === 'turns'
-  const [open, setOpen] = useState(() => window.innerWidth >= 900 || state.players.filter(p => p.lastPoints !== null).length <= 2)
+  const [open, setOpen] = useState(() => window.innerWidth >= 900)
   const expandable = !turns && resolved.kind !== 'place'
   const entries = state.players
-    .filter(p => turns ? p.id === state.turnPlayerId : !expandable || open || p.id === session.me.id)
+    .filter(p => turns ? p.id === state.turnPlayerId : p.lastAnswer && (!expandable || open || p.id === session.me.id))
     .map(player => ({ player, detail: player.lastAnswer }))
   return (
     <>
@@ -608,6 +648,7 @@ function RoomQuestion({ session, state, check, resolved, maps, rng }: RoomQuesti
         rng={rng}
         maps={maps}
         live
+        deadline={session.localDeadline}
         onDraft={state.settings.mode === 'turns' ? (detail) => session.sendDraft(state.index, detail) : undefined}
         onChecked={(points, detail) => {
           check(points)

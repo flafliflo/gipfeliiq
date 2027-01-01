@@ -33,10 +33,11 @@ function Mark({ ok }: { ok: boolean }) {
 export function AnswerBoard({ resolved, maps, entries, showSolution = false }: Props) {
   if (resolved.kind === 'place') return <PlaceBoard resolved={resolved} maps={maps} entries={entries} showSolution={showSolution} />
 
+  const compact = showSolution && entries.length === 1
   const head = (
     <tr>
       <th scope="col">{resolved.kind === 'match' ? 'Ziel' : 'Platz'}</th>
-      {showSolution && <th scope="col">Lösung</th>}
+      {showSolution && !compact && <th scope="col">Lösung</th>}
       {entries.map(({ player }) => (
         <th key={player.id} scope="col">
           {player.name}
@@ -83,22 +84,23 @@ export function AnswerBoard({ resolved, maps, entries, showSolution = false }: P
   }
 
   return (
-    <div className={showSolution || entries.length > 1 ? 'answer-board is-stacked' : 'answer-board'}>
+    <div className={compact ? 'answer-board is-compact' : entries.length > 1 ? 'answer-board is-stacked' : 'answer-board'}>
       <table aria-label="Antworten der Spieler">
         <thead>{head}</thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.key}>
               <th scope="row">{row.label}</th>
-              {showSolution && <td className="answer-solution">{row.solution}</td>}
+              {showSolution && !compact && <td className="answer-solution">{row.solution}</td>}
               {row.cells.map((cell, i) => {
                 const name = entries[i].player.name
                 const label = showSolution ? `${name}: ${cell.text}, ${cell.ok ? 'richtig' : 'falsch'}` : `${name}: ${cell.text}`
                 return (
-                  <td key={entries[i].player.id} aria-label={label} className={showSolution ? (cell.ok ? 'is-right' : 'is-wrong') : undefined}>
-                    <span className="answer-name" aria-hidden>{name}</span>
+                  <td key={entries[i].player.id} aria-label={compact && !cell.ok ? label + ', Lösung: ' + row.solution : label} className={showSolution ? (cell.ok ? 'is-right' : 'is-wrong') : undefined}>
+                    {!compact && <span className="answer-name" aria-hidden>{name}</span>}
                     <span aria-hidden>{cell.text}</span>
                     {showSolution && <Mark ok={cell.ok} />}
+                    {compact && !cell.ok && <span className="answer-solution">{row.solution}</span>}
                   </td>
                 )
               })}
@@ -148,7 +150,7 @@ function PlaceBoard({ resolved, maps, entries, showSolution }: Props & { resolve
         {tips.map((t) => (
           <li key={t.player.id}>
             <span className="legend-dot" style={{ background: colorOf(t.player) }} aria-hidden />
-            <span>{t.player.name}</span>
+            <span>{t.player.name}</span>{' '}
             {showSolution && <span className="legend-km">{t.km} km</span>}
           </li>
         ))}

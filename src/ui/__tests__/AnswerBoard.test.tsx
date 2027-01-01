@@ -43,6 +43,7 @@ describe('AnswerBoard', () => {
     )
     expect(screen.getByRole('img', { name: /Tipps aller Spieler/ })).toBeInTheDocument()
     expect(screen.getByText('Anna')).toBeInTheDocument()
+    expect(screen.getByText('Anna').parentElement?.textContent).toBe('Anna 0 km')
     expect(screen.getByText('0 km')).toBeInTheDocument()
     expect(screen.getByText(/^9\d km$/)).toBeInTheDocument()
   })
@@ -61,21 +62,22 @@ describe('AnswerBoard', () => {
   })
 })
 
-it('zeigt Spielernamen in den Zellen und markiert nur den verschobenen Eintrag', () => {
+it('zeigt die Lösung in der Zelle und markiert nur den verschobenen Eintrag', () => {
   const labels = orderFixture.items.map(item => item.label)
   render(<AnswerBoard resolved={{ kind: 'order', question: orderFixture, category }} maps={mapsFixture}
     entries={[{ player: anna, detail: { kind: 'order', order: [...labels.slice(1), labels[0]] } }]} showSolution />)
   expect(screen.getAllByRole('cell', { name: /Anna: .*, richtig/ })).toHaveLength(4)
-  expect(screen.getByRole('cell', { name: /Anna: .*, falsch/ })).toHaveTextContent('Anna')
+  expect(screen.getByRole('cell', { name: /Anna: .*, falsch/ })).toHaveTextContent(labels[0])
+  expect(screen.getAllByText('Anna')).toHaveLength(1)
 })
 
-it('stapelt die Antworten am Handy in der Auflösung und ab zwei Spielern', () => {
+it('stapelt die Antworten am Handy ab zwei Spielern', () => {
   const props = { resolved: { kind: 'order' as const, question: orderFixture, category }, maps: mapsFixture }
   const { rerender } = render(<AnswerBoard {...props} entries={[{ player: anna, detail: null }]} />)
   const board = screen.getByRole('table').parentElement
   expect(board).not.toHaveClass('is-stacked')
   rerender(<AnswerBoard {...props} entries={[{ player: anna, detail: null }]} showSolution />)
-  expect(board).toHaveClass('is-stacked')
+  expect(board).toHaveClass('is-compact')
   rerender(<AnswerBoard {...props} entries={[{ player: anna, detail: null }, { player: ben, detail: null }]} />)
   expect(board).toHaveClass('is-stacked')
 })

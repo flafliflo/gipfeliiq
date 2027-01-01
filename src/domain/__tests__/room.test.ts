@@ -286,7 +286,8 @@ it.each([[2, 6, 3], [3, 9, 3], [3, 8, 2], [3, 1, 1]])('verteilt %i Personen bei 
   let s = rotation(size, count)
   for (let i = 0; i < each * size; i++) {
     expect(expectedLength(s)).toBe(each * size)
-    expect(s.turnPlayerId).toBe(s.players[i % size].id)
+    const order = size === 2 ? 'ab'.repeat(each) : ['abc', 'abcbac', 'abcbabcac'][each - 1]
+    expect(s.turnPlayerId).toBe(order[i])
     s = advance(s)
   }
   expect(s.phase).toBe('finished')
@@ -307,7 +308,8 @@ it('holt offene Züge nach und lässt neue Gäste erst in der nächsten Runde sp
   s = advance(s)
   expect(s.phase).toBe('finished')
   s = roomReducer(s, { type: 'start', now: 42, questions: s.questions })
-  expect(advance(advance(s)).turnPlayerId).toBe('c')
+  expect(advance(advance(s)).turnPlayerId).toBe('a')
+  expect(advance(advance(advance(s))).turnPlayerId).toBe('c')
 })
 
 it('wertet Tipps einmal nach Basispunkten oder Zeitablauf, bei Abbruch gar nicht', () => {

@@ -1,3 +1,4 @@
+import { useAutoSubmit } from './useAutoSubmit'
 import { Check, X } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MatchQuestion } from '../content/types'
@@ -14,6 +15,8 @@ interface Props {
   rng: Rng
   onDone: (points: number) => void
   categoryName: string
+  /** Im Raum: kurz vorher wird Angefangenes von selbst abgegeben */
+  deadline?: number | null
   /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
   live?: boolean
   onChecked?: (points: number, detail: AnswerDetail) => void
@@ -26,7 +29,7 @@ const toDetail = (placements: Record<string, string | null>): AnswerDetail => ({
   assignment: Object.fromEntries(Object.entries(placements).filter((e): e is [string, string] => Boolean(e[1]))),
 })
 
-export function MatchView({ question, rng, onDone, categoryName, live, onChecked, onDraft }: Props) {
+export function MatchView({ question, rng, onDone, categoryName, live, deadline, onChecked, onDraft }: Props) {
   // Mischen nur einmal pro Frage
   const initial = useMemo(() => createMatch(question, rng), [question, rng])
   const [state, setState] = useState(initial)
@@ -40,6 +43,11 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
   }, [state])
   const [checked, setChecked] = useState(false)
   const score = checked ? scoreMatch(question, state) : null
+
+  function submit() {
+    onChecked?.(scoreMatch(question, state).points, toDetail(state.placements))
+  }
+  useAutoSubmit(deadline, !checked && Object.values(state.placements).some(Boolean), submit)
 
   function update(next: typeof state) {
     setState(next)
@@ -148,7 +156,7 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
         <div className="actions">
           <button ref={checkButton} type="button" className="btn btn-primary" disabled={!isComplete(state)} onClick={() => {
               setChecked(true)
-              onChecked?.(scoreMatch(question, state).points, toDetail(state.placements))
+              submit()
             }}>
             Prüfen
           </button>

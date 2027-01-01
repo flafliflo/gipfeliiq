@@ -1,3 +1,4 @@
+import { useAutoSubmit } from './useAutoSubmit'
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { OrderQuestion } from '../content/types'
@@ -12,6 +13,8 @@ interface Props {
   rng: Rng
   onDone: (points: number) => void
   categoryName: string
+  /** Im Raum: kurz vorher wird Angefangenes von selbst abgegeben */
+  deadline?: number | null
   /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
   live?: boolean
   onChecked?: (points: number, detail: AnswerDetail) => void
@@ -19,8 +22,9 @@ interface Props {
   onDraft?: (detail: AnswerDetail) => void
 }
 
-export function OrderView({ question, rng, onDone, categoryName, live, onChecked, onDraft }: Props) {
+export function OrderView({ question, rng, onDone, categoryName, live, deadline, onChecked, onDraft }: Props) {
   const initial = useMemo(() => createOrder(question, rng), [question, rng])
+  const [moved, setMoved] = useState(false)
   const [items, setItems] = useState(initial)
   const [checked, setChecked] = useState(false)
   const detail = (list: typeof items): AnswerDetail => ({ kind: 'order', order: list.map((i) => i.label) })
@@ -33,9 +37,15 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
 
   function move(index: number, by: -1 | 1) {
     const next = moveItem(items, index, by)
+    setMoved(true)
     setItems(next)
     onDraft?.(detail(next))
   }
+  function submit() {
+    onChecked?.(scoreOrder(items).points, detail(items))
+  }
+  useAutoSubmit(deadline, !checked && moved, submit)
+
   const score = checked ? scoreOrder(items) : null
   const moves = items.length - (score?.correct ?? 0)
   // Richtiger Platz (1-basiert) pro Eintrag, für die Lösung nach dem Prüfen
@@ -112,7 +122,7 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
         <div className="actions">
           <button type="button" className="btn btn-primary" onClick={() => {
               setChecked(true)
-              onChecked?.(scoreOrder(items).points, detail(items))
+              submit()
             }}>
             Prüfen
           </button>

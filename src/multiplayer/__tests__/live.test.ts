@@ -65,10 +65,11 @@ it.each([0, 29000, 31000])('setzt Version, Anwesenheit und Uhr nach %i ms fort',
   host.disconnect()
   await settle()
   expect(guest.hostPresent).toBe(false)
-  vi.advanceTimersByTime(delay)
+  await vi.advanceTimersByTimeAsync(delay)
   const resumed = RoomSession.resume(options)
-  expect(resumed.state?.phase).toBe(delay > 30000 ? 'reveal' : 'question')
   await settle()
+  expect(resumed.isHost).toBe(delay === 0)
+  expect(resumed.state?.phase).toBe(delay > 30500 ? 'reveal' : 'question')
   expect(guest.hostPresent).toBe(true)
   expect(guest.state!.version).toBeGreaterThan(version)
   expect(resumed.state?.players[0].jokerUsed).toBe(true)
@@ -78,7 +79,7 @@ it.each([0, 29000, 31000])('setzt Version, Anwesenheit und Uhr nach %i ms fort',
     vi.advanceTimersByTime(3999)
     expect(resumed.state?.phase).toBe('question')
     vi.advanceTimersByTime(1)
-  } else vi.advanceTimersByTime(1000)
+  } else await vi.advanceTimersByTimeAsync(1500)
   expect(resumed.state?.phase).toBe('reveal')
   resumed.leave()
   guest.leave()
@@ -139,7 +140,7 @@ it('unterbricht den Lauf nur bei einem verpassten eigenen Zug', async () => {
   host.reveal()
   expect(host.state?.players[0].perfectRun).toBe(1)
   host.next()
-  vi.advanceTimersByTime(30000)
+  vi.advanceTimersByTime(30500)
   expect(host.state?.players[0].perfectRun).toBe(0)
   host.leave()
   guest.leave()
@@ -197,7 +198,7 @@ function wire() {
   const send = vi.fn()
   const transport: RoomTransport = { online: true, join(_, __, h) {
     handlers = h
-    return { send, leave() {} }
+    return { setHost() {}, send, leave() {} }
   } }
   return { transport, send, get events() { return handlers } }
 }

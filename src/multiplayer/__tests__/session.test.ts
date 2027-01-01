@@ -122,7 +122,9 @@ describe('RoomSession', () => {
     await flush()
     host.start(questions)
     await flush()
-    await vi.advanceTimersByTimeAsync(20_000)
+    await vi.advanceTimersByTimeAsync(20_499)
+    expect(guest.state?.phase).toBe('question')
+    await vi.advanceTimersByTimeAsync(1)
     await flush()
     expect(guest.state?.phase).toBe('reveal')
   })
@@ -146,7 +148,7 @@ describe('RoomSession', () => {
         online: true,
         join: (_code, _me, handlers) => {
           report = handlers.onPresence
-          return { send: () => {}, leave: () => {} }
+          return { setHost() {}, send: () => {}, leave: () => {} }
         },
       },
     })
@@ -160,7 +162,7 @@ describe('RoomSession', () => {
     const { host, guest } = setup()
     await flush()
     expect(guest.hostPresent).toBe(true)
-    host.leave()
+    host.disconnect()
     await flush()
     expect(guest.hostPresent).toBe(false)
   })
@@ -181,7 +183,7 @@ describe('RoomSession mit synchronem Transport', () => {
       online: false,
       join(_code: string, me: typeof anna, handlers: { onPresence: (p: (typeof anna)[]) => void }) {
         handlers.onPresence([me])
-        return { send: (m: unknown) => sent.push(m), leave: () => {} }
+        return { setHost() {}, send: (m: unknown) => sent.push(m), leave: () => {} }
       },
     }
     expect(() => RoomSession.host({ transport: syncTransport, me: anna, code: 'ABCD', settings })).not.toThrow()

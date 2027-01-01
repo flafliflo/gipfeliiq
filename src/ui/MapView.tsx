@@ -1,3 +1,4 @@
+import { useAutoSubmit } from './useAutoSubmit'
 import { Minus, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { GameMap } from '../content/maps'
@@ -13,6 +14,8 @@ interface Props {
   map: GameMap
   onDone: (points: number) => void
   categoryName: string
+  /** Im Raum: kurz vorher wird Angefangenes von selbst abgegeben */
+  deadline?: number | null
   /** Multiplayer-Modus: Punkte sofort beim Prüfen melden, kein Weiter-Knopf */
   live?: boolean
   onChecked?: (points: number, detail: AnswerDetail) => void
@@ -25,7 +28,7 @@ const ZOOM_STEP = 1.6
 /** Ab so vielen Pixeln Bewegung ist es Verschieben statt Antippen */
 const DRAG_THRESHOLD = 6
 
-export function MapView({ question, map, onDone, categoryName, live, onChecked, onDraft }: Props) {
+export function MapView({ question, map, onDone, categoryName, live, deadline, onChecked, onDraft }: Props) {
   const geo = useMemo(() => mapGeometry(map), [map])
   const { projection } = geo
   const width = projection.width
@@ -45,6 +48,11 @@ export function MapView({ question, map, onDone, categoryName, live, onChecked, 
   const solution = projection.toXY(question)
   const km = guess ? distanceKm(projection.toLatLon(guess), question) : 0
   const points = pointsForDistance(km, map.maxKm)
+
+  function submit() {
+    if (guess) onChecked?.(points, toDetail(guess))
+  }
+  useAutoSubmit(deadline, !submitted && !!guess, submit)
 
   function setTip(p: Point) {
     setGuess(p)
@@ -224,7 +232,7 @@ export function MapView({ question, map, onDone, categoryName, live, onChecked, 
             disabled={!guess}
             onClick={() => {
               setSubmitted(true)
-              if (guess) onChecked?.(points, toDetail(guess))
+              submit()
               // Nach dem Abgeben Tipp und Lösung zusammen zeigen
               if (guess) setView(fitView([guess, solution], width, height, 60, question.map === 'world' ? 4 : 3))
             }}

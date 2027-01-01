@@ -42,6 +42,12 @@ export function createBroadcastTransport(
       emit()
 
       return {
+        setHost(host) {
+          me = { ...me, host }
+          post({ kind: 'hello', tab, player: me, reply: true })
+          members.set(tab, me)
+          emit()
+        },
         send: (message) => post({ kind: 'msg', message }),
         leave() {
           closed = true

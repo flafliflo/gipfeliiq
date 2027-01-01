@@ -1,7 +1,7 @@
 // Spielzustand eines Multiplayer-Raums als reine Funktion (Reducer).
 // Nur der Host wendet Ereignisse an und verteilt danach den neuen Zustand an alle.
 import type { QuestionKind } from '../content/types'
-import { safePlayer, type Player } from './player'
+import { MAX_NAME, safePlayer, type Player } from './player'
 import type { Rng } from './random'
 export { safePlayer, type Player } from './player'
 
@@ -33,6 +33,7 @@ export interface RoomPlayer extends Player {
   lastPoints: number | null
   /** Antwort zur aktuellen Frage (falls mitgeschickt) */
   lastAnswer: AnswerDetail | null
+  joinedLate?: boolean
   connected: boolean
 }
 
@@ -61,6 +62,7 @@ export type Phase = 'lobby' | 'question' | 'reveal' | 'finished'
 
 export interface RoomState {
   code: string
+  term?: number
   hostId: string
   phase: Phase
   players: RoomPlayer[]
@@ -72,6 +74,7 @@ export interface RoomState {
   nextAt?: number | null
   /** Im Modus „abwechselnd“: wer die aktuelle Frage beantwortet */
   turnPlayerId: string | null
+  roundHostId?: string
   roundId?: string
   /** Steigt bei jeder Änderung, damit Mitspieler alte Nachrichten verwerfen können */
   version: number
@@ -150,11 +153,14 @@ const newPlayer = (p: Player): RoomPlayer => ({ ...p, score: 0, lastPoints: null
 const isTurns = (state: RoomState) => state.settings.mode === 'turns'
 
 /** Reihum: Spieler in Beitrittsreihenfolge, nicht verbundene werden übersprungen. */
-function turnPlayerFor(players: RoomPlayer[], previous: string | null): string | null {
+function turnPlayerFor(players: RoomPlayer[], previous: string | null, teams?: boolean): string | null {
   const start = players.findIndex(p => p.id === previous) + 1
   // Alte gespeicherte Runden ohne Zähler laufen bis zur letzten Frage weiter.
   const eligible = (p: RoomPlayer) => p.connected && p.turnsLeft !== 0
-  return (players.slice(start).find(eligible) ?? players.find(eligible))?.id ?? null
+  const queue = (teams ? players : [...players.slice(start), ...players.slice(0, start)]).filter(eligible)
+  if (teams) queue.sort((a, b) => (b.turnsLeft ?? 0) - (a.turnsLeft ?? 0))
+  const other = teams && previous ? queue.find(p => p.team !== players[start - 1]?.team) : undefined
+  return (other ?? queue[0])?.id ?? null
 }
 
 export function expectedLength(state: RoomState) {
@@ -164,7 +170,7 @@ export function expectedLength(state: RoomState) {
 }
 
 function assignTurn(state: RoomState, players: RoomPlayer[], now: number): RoomState {
-  const turnPlayerId = isTurns(state) ? turnPlayerFor(players, state.turnPlayerId) : null
+  const turnPlayerId = isTurns(state) ? turnPlayerFor(players, state.turnPlayerId, state.settings.teams) : null
   return {
     ...state, phase: 'question', turnPlayerId, deadline: now + state.settings.seconds * 1000,
     players: clearAnswers(players).map(p => p.id === turnPlayerId && p.turnsLeft
@@ -173,12 +179,13 @@ function assignTurn(state: RoomState, players: RoomPlayer[], now: number): RoomS
 }
 
 const clearAnswers = (players: RoomPlayer[]) => players.map((p) => ({
-  ...p, bet: undefined, betWon: undefined, lastPoints: null, lastAnswer: null, lastJoker: false, lastBonus: 0, lastBase: undefined,
+  ...p, joinedLate: undefined, bet: undefined, betWon: undefined, lastPoints: null, lastAnswer: null, lastJoker: false, lastBonus: 0, lastBase: undefined,
 }))
 
 export function createRoom(code: string, host: Player, settings: RoomSettings): RoomState {
   return {
     code,
+    term: 0,
     hostId: host.id,
     phase: 'lobby',
     players: [{ ...newPlayer(safePlayer(host)), team: settings.teams ? teamNames[0] : undefined }],
@@ -198,7 +205,7 @@ function questionDone(state: RoomState, players: RoomPlayer[]): boolean {
     const turn = players.find((p) => p.id === state.turnPlayerId)
     return !turn || !turn.connected || turn.lastPoints !== null
   }
-  return players.every((p) => !p.connected || p.lastPoints !== null)
+  return players.every((p) => !p.connected || p.joinedLate || p.lastPoints !== null)
 }
 
 export function basePoints(points: number) {
@@ -213,9 +220,15 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
   switch (event.type) {
     case 'join': {
       if (!validPlayer(event.player)) return null
-      const { id, name, color } = safePlayer(event.player)
+      const { id, name: requested, color } = safePlayer(event.player)
       const existing = state.players.find((p) => p.id === id)
+      let name = requested
+      for (let n = 2; state.players.some(p => p.id !== id && p.name === name); n++) {
+        const suffix = ' ' + n
+        name = requested.slice(0, MAX_NAME - suffix.length) + suffix
+      }
       if (existing) {
+        if (existing.connected && existing.name === name && existing.color === color) return null
         return {
           ...state,
           players: state.players.map((p) => (p.id === id ? { ...p, name, color, connected: true } : p)),
@@ -224,7 +237,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       const team = state.settings.teams ? smallerTeam(state.players) : undefined
       const turnsLeft = state.players.some(p => p.turnsLeft !== undefined) ? 0 : undefined
       const player = {
-        ...newPlayer({ id, name, color }), turnsLeft, answered: false, team,
+        ...newPlayer({ id, name, color }), turnsLeft, joinedLate: state.phase === 'question', answered: false, team,
         roundTeam: state.phase === 'finished' ? undefined : team,
       }
       return { ...state, players: [...state.players, player] }
@@ -254,7 +267,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       if (state.phase !== 'finished') return null
       return {
         ...state, phase: 'lobby', roundId: undefined, questions: [], index: 0, deadline: null, turnPlayerId: null,
-        players: state.players.map(({ id, name, color, team, connected }) => ({
+        players: state.players.filter(p => p.connected).map(({ id, name, color, team, connected }) => ({
           ...newPlayer({ id, name, color }), team, connected,
         })),
       }
@@ -267,12 +280,12 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       const questions = isTurns(state)
         ? Array.from({ length: size * quota }, (_, i) => event.questions[i % event.questions.length])
         : event.questions
-      const players = state.players.map(p => ({
+      const players = state.players.filter(p => p.connected).map(p => ({
         ...p, score: 0, answered: false, perfectRun: 0, jokerUsed: false, roundTeam: p.team,
         turnsLeft: isTurns(state) ? (p.connected ? quota : 0) : undefined,
       }))
       return assignTurn({
-        ...state, roundId: event.now + '-' + state.version, questions, index: 0, turnPlayerId: null,
+        ...state, roundHostId: state.hostId, roundId: event.now + '-' + state.version, questions, index: 0, turnPlayerId: null,
       }, players, event.now)
     }
     case 'bet': {
@@ -377,6 +390,8 @@ export function ranking(state: RoomState): RoomPlayer[] {
 export function validState(s: RoomState) {
   const { settings, players, questions, index, phase } = s
   return Number.isSafeInteger(s.version) && s.version > 0 && s.version < Number.MAX_SAFE_INTEGER
+    && (s.term === undefined || (Number.isSafeInteger(s.term) && s.term >= 0))
+    && (s.roundHostId === undefined || typeof s.roundHostId === 'string')
     && (s.roundId === undefined || typeof s.roundId === 'string')
     && ['lobby', 'question', 'reveal', 'finished'].includes(phase)
     && Number.isSafeInteger(index) && index >= 0
@@ -401,5 +416,5 @@ export function validState(s: RoomState) {
       && [p.lastBase, p.lastBonus].every(v => v === undefined || Number.isFinite(v))
       && [p.team, p.roundTeam].every(v => v === undefined || teamNames.includes(v))
       && (p.turnsLeft === undefined || (Number.isSafeInteger(p.turnsLeft) && p.turnsLeft >= 0 && p.turnsLeft <= 8))
-      && [p.bet, p.betWon, p.jokerUsed, p.lastJoker, p.answered].every(v => v === undefined || typeof v === 'boolean'))
+      && [p.joinedLate, p.bet, p.betWon, p.jokerUsed, p.lastJoker, p.answered].every(v => v === undefined || typeof v === 'boolean'))
 }

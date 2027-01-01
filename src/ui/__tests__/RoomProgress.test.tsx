@@ -1,4 +1,4 @@
-import { act, render, renderHook } from '@testing-library/react'
+import { act, fireEvent, render, renderHook } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createRng } from '../../domain/random'
 import { createMemoryHub } from '../../multiplayer/memory-transport'
@@ -38,6 +38,7 @@ it('zählt nur Grundpunkte, merkt Fehler und behält Gewinne beim Neuladen', asy
   expect(screen.getByText(/Deine Antwort zählt schon/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Prüfen' })).toBeNull()
   act(() => { host.reveal(); host.next() })
+  fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }))
   expect(screen.getByText('+8 Höhenmeter')).toBeInTheDocument()
   expect(screen.getByText('Erste Tour')).toBeInTheDocument()
   expect(profile.get().badges.seilschaft).toBeUndefined()

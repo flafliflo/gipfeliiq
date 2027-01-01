@@ -11,7 +11,7 @@ interface Props {
 export function Scoreboard({ state, meId }: Props) {
   const rows = ranking(state)
   const top = Math.max(1, rows[0]?.score ?? 0)
-  const showDelta = state.phase === 'reveal' || state.phase === 'finished'
+  const showDelta = state.phase === 'reveal'
 
   return (
     <ol className="board" aria-label="Rangliste">

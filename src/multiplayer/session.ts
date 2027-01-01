@@ -35,7 +35,7 @@ export class RoomSession {
   private lastDraftAt = -Infinity
   private broadcast?: ReturnType<typeof setTimeout>
   readonly isHost: boolean
-  readonly me: Player
+  readonly me: Player & { screen?: boolean }
   readonly code: string
   // Kann während join() noch fehlen, wenn ein Transport die Anwesenheit sofort meldet
   private connection: RoomConnection | null = null
@@ -65,6 +65,11 @@ export class RoomSession {
     return saved
       ? new RoomSession(options, { ...saved, version: saved.version + 1 }, true)
       : RoomSession.guest(options)
+  }
+
+  static watch(options: Pick<BaseOptions, 'transport' | 'code' | 'now'>): RoomSession {
+    const me = { id: 'tv-' + crypto.getRandomValues(new Uint32Array(3)).join('-'), name: 'TV', color: 'glacier', screen: true }
+    return new RoomSession({ ...options, me }, null)
   }
 
   static guest(options: BaseOptions): RoomSession {
@@ -104,6 +109,7 @@ export class RoomSession {
   }
 
   private send(message: RoomMessage) {
+    if (this.me.screen) return
     this.connection?.send(message.type === 'state' ? { ...message, sentAt: this.now() } : message)
   }
 
@@ -156,6 +162,7 @@ export class RoomSession {
   }
 
   sendDraft(index: number, detail: AnswerDetail) {
+    if (this.me.screen) return
     this.latestDraft = { playerId: this.me.id, index, detail }
     if (this.draftTimer) return
     const send = () => {
@@ -320,7 +327,7 @@ export class RoomSession {
     if (this.isHost || message.type !== 'state' || message.state?.code !== this.code) return
     const { state, sentAt } = message
     try {
-      if (!validState(state) || (this.state && state.hostId !== this.state.hostId)) return
+      if (!validState(state) || (!this.me.screen && this.state && state.hostId !== this.state.hostId)) return
     } catch {
       return
     }
@@ -351,7 +358,7 @@ export class RoomSession {
     if (this.closed) return
     const unique = new Map<string, Presence>()
     for (const p of entries) {
-      if (validPlayer(p) && !unique.get(p.id)?.host) unique.set(p.id, safePlayer(p))
+      if (validPlayer(p) && !p.screen && !unique.get(p.id)?.host) unique.set(p.id, safePlayer(p))
     }
     const players = [...unique.values()]
     this.present = players

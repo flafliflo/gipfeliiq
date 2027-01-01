@@ -1,5 +1,5 @@
 import { Check, Copy, Crown, LogOut } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { wonRoom } from '../effects/room'
 import type { AnswerDetail } from '../domain/room'
 import { seenQuestions } from '../storage/history'
@@ -223,6 +223,10 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
             <p className="field-label">Raumcode</p>
             <p className="lobby-code">{state.code}</p>
             <InviteButton code={state.code} />
+            {session.isHost && <>
+              <p>Für TV oder Laptop: gleicher Link, dann «Als TV-Bildschirm öffnen».</p>
+              <a className="btn btn-ghost" href={`?raum=${state.code}&tv=1`} target="_blank" rel="noopener">TV-Ansicht öffnen</a>
+            </>}
           </div>
 
           <div className="lobby-players">
@@ -518,24 +522,40 @@ function RoomBet({ session, name, bet, closes }: {
   )
 }
 
+const QrCode = lazy(() => import('./QrCode'))
+
 function InviteButton({ code }: { code: string }) {
+  const [fallback, setFallback] = useState(false)
+  const share = navigator.maxTouchPoints > 0 && typeof navigator.share === 'function'
   const [copied, setCopied] = useState(false)
   const link = `${window.location.origin}${window.location.pathname}?raum=${code}`
   async function copy() {
+    setFallback(false)
+    if (share) {
+      try {
+        await navigator.share({ title: 'gipfeliIQ', text: 'Spiel mit: Raum ' + code, url: link })
+        return
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return
+      }
+    }
     try {
       await navigator.clipboard.writeText(link)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
       setCopied(false)
+      setFallback(true)
     }
   }
-  return (
+  return (<>
+    <Suspense><QrCode link={link} /></Suspense>
     <button type="button" className="btn btn-glacier btn-small" onClick={copy}>
       {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />}
-      {copied ? 'Link kopiert' : 'Einladungslink kopieren'}
+      {copied ? 'Link kopiert' : share ? 'Einladungslink teilen' : 'Einladungslink kopieren'}
     </button>
-  )
+    {fallback && <p className="invite-link">{link}</p>}
+  </>)
 }
 
 function TeamBar({ state }: { state: RoomState }) {

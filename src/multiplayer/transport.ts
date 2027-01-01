@@ -4,6 +4,7 @@ import type { Reaction } from './reactions'
 
 export interface Presence extends Player {
   host?: boolean
+  screen?: boolean
 }
 
 export type RoomMessage =

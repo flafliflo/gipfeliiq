@@ -91,6 +91,14 @@ export function Home({ journey, modes, me, categories, online, best, favorites, 
             </button>
           </form>
         </div>
+        <button type="button" className="tv-entry" onClick={() => {
+          const room = code.trim().toUpperCase()
+          if (/^[A-Z]{4}$/.test(room)) location.assign(`?raum=${room}&tv=1`)
+          else {
+            setError('Gib den Raumcode mit 4 Buchstaben ein.')
+            document.getElementById('room-code')?.focus()
+          }
+        }}>Als TV-Bildschirm öffnen</button>
         {error && (
           <p role="alert" className="field-error">
             {error}

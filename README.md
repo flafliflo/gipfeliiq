@@ -149,7 +149,28 @@ Unter «Dein Weg» steigst du vom Lago Maggiore (193 m) bis zur Dufourspitze (4'
 
 ### Raumoptionen
 
-In der Lobby kannst du drei Optionen frei kombinieren. Der **Tempo-Bonus** bringt bis zu 50 % mehr Punkte für schnelle Antworten. Mit dem **Joker** verdoppelst du einmal pro Runde deine Punkte für eine Frage inklusive Bonus. Bei **Teams** spielen Steinböcke gegen Murmeltiere. Der höhere gerundete Punktedurchschnitt gewinnt.
+In der Lobby kannst du die Optionen frei kombinieren. Der **Tempo-Bonus** bringt bis zu 50 % mehr Punkte für schnelle Antworten. Mit dem **Joker** verdoppelst du einmal pro Runde deine Punkte für eine Frage inklusive Bonus. Bei **Teams** spielen Steinböcke gegen Murmeltiere. Der höhere gerundete Punktedurchschnitt gewinnt.
+
+### Partyrunden und Finale
+
+Nur bei «Alle gleichzeitig». Jede zweite Frage wird zu einer Partyrunde:
+
+| Runde | Was du machst | Punkte |
+| --- | --- | --- |
+| **Schätzen** | Tipp eine Zahl, die nächste gewinnt. | 100, 70, 50 und 30 nach Abstand, sonst 10. Genau richtig gibt 50 dazu. |
+| **Bluff** (ab 2 Personen) | Erfinde eine Antwort, die echt klingt. Danach suchen alle die richtige. | 100 für die richtige Antwort, 50 pro Person, die auf deinen Bluff hereinfällt |
+| **Wer von uns?** (ab 3 Personen) | Wähl jemanden aus der Runde. | 50, wenn du wie die Mehrheit wählst (mindestens 2 Stimmen) |
+
+Im **Finale** setzt du vor der letzten Frage geheim nichts, einen Viertel, die Hälfte oder alle deine Punkte.
+Ab 50 Grundpunkten gewinnst du deinen Einsatz dazu, sonst ist er weg. Wer weniger als 50 Punkte hat, darf trotzdem bis zu 50 setzen.
+
+Zum Schluss kommt die Siegerehrung: das Podest Platz für Platz und bis zu vier Auszeichnungen.
+Die Texte liegen in `src/content/estimates.ts`, `bluffs.ts` und `who.ts`.
+
+### Auf dem TV spielen
+
+In der Lobby «TV-Ansicht öffnen» anklicken oder am TV auf der Startseite den Code eingeben und «Als TV-Bildschirm öffnen» wählen.
+Der TV zeigt QR-Code, Frage, Uhr, Auflösung und Rangliste. Er spielt nicht mit, geantwortet wird am Handy.
 
 ## Gemeinsam im Raum
 
@@ -157,6 +178,7 @@ Reagiere in der Lobby, beim Zuschauen, nach deiner Antwort und am Ziel mit einem
 Als Host kannst du die Seite im selben Tab innerhalb von zwei Stunden seit der letzten Änderung neu laden.
 Die Uhr läuft weiter. «Raum verlassen» löscht den gespeicherten Raum.
 Wer kurz die Verbindung verliert, behält Punkte und Platz.
+Geht der Host, übernimmt jemand anderes und die Runde läuft weiter: beim Verlassen sofort, bei einem Abbruch nach rund 8 Sekunden.
 Für «Dein Weg» und «Fehler üben» zählen deine Grundpunkte ohne Tempo-Bonus, Joker und Wetten.
 Wenn mindestens zwei Personen antworten, erhalten sie am Ziel das Abzeichen «Seilschaft».
 

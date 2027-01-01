@@ -27,7 +27,7 @@ function description(id: Id, n: number) {
     fooled: `Hat andere ${n}-mal hereingelegt`,
     stakeWon: `Hat im Finale ${points} gewonnen`,
     stakeLost: `Hat im Finale ${points} verspielt`,
-    picked: `Bekam bei «Wer von uns?» ${n} ${n === 1 ? 'Stimme' : 'Stimmen'}`,
+    picked: `Bekam bei «Wer von uns?» ${n} Stimmen`,
     fellFor: `Ist auf ${n} ${n === 1 ? 'Bluff' : 'Bluffs'} hereingefallen`,
     missed: `Ging ${n}-mal leer aus`,
   }[id]
@@ -40,7 +40,7 @@ export function awards(players: readonly RoomPlayer[], max = 4): Award[] {
   const order = [...group.slice(3), ...group.slice(0, 3)]
   const categories = (Object.keys(titles) as Id[]).flatMap(id => {
     const n = Math.max(...group.map(p => value(p, id)))
-    if (n < (id === 'missed' ? 2 : 1)) return []
+    if (n < (id === 'missed' || id === 'picked' ? 2 : 1)) return []
     const leaders = order.filter(p => value(p, id) === n)
     const positive = !['stakeLost', 'fellFor', 'missed'].includes(id)
     return [{ id, title: titles[id], text: description(id, n), leaders, positive }]

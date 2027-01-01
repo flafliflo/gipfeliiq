@@ -2216,18 +2216,34 @@ h3,
 }
 
 /* Partyrunden und Finale */
-.party-step, .party-step form, .party-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; overflow-wrap: anywhere; }
+.party-step, .party-step form, .party-results, .party-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; overflow-wrap: anywhere; }
 .party-step { text-align: center; }
-.party-step > strong, .party-results > strong, .party-results .truth { color: var(--glacier); }
-.party-step > strong { font-size: 1.3rem; }
+.party-step > strong { font: 800 1.5rem/1.1 'Bricolage Grotesque Variable', sans-serif; color: var(--glacier); }
 .party-step p { margin: 0; }
-.party-step .btn { min-height: 48px; white-space: normal; }
+.party-step > p { color: var(--mist); }
+.party-step .question-title { margin: .25rem auto .5rem; }
 .party-step label span { display: flex; gap: .6rem; align-items: center; margin-top: .5rem; }
-.party-step input { flex: 1; min-width: 0; font-size: 1.5rem; min-height: 52px; }
-.party-results > strong { font-size: 2rem; }
-.party-results > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .75rem; background: var(--surface-strong); border-radius: .8rem; }
-.party-results small { flex-basis: 100%; text-align: left; color: var(--mist); }
+.party-step input { flex: 1; min-width: 0; min-height: 56px; font-size: 1.5rem; font-weight: 700; text-align: center; }
+.party-step .btn-gold { min-height: 56px; }
+.party-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.party-choice { min-height: 52px; padding: .6rem .8rem; background: var(--raised); font-size: 1.05rem; line-height: 1.2; white-space: normal; }
+.party-choice:hover:not(:disabled) { border-color: var(--glacier); }
+.party-choice:disabled { opacity: .6; border-style: dashed; }
+.party-choice small { color: var(--mist); font-weight: 500; }
+.party-choices .party-choice:has(.avatar) { justify-content: flex-start; min-height: 60px; padding: .5rem; font-size: .95rem; text-align: left; hyphens: auto; }
+.party-choice > span:last-child { min-width: 0; }
+.party-choice.is-stake { flex-direction: column; gap: 2px; min-height: 84px; }
+.party-choice b, .party-own b { color: var(--gold); }
+.party-step .party-own { padding: 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--surface-strong); color: var(--snow); }
+.party-results { gap: .4rem; margin: .75rem 0 1rem; }
+.party-results > div { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; padding: .55rem .75rem; border-radius: .8rem; background: var(--surface-strong); font-weight: 650; line-height: 1.3; }
+.party-results b { margin-left: auto; color: var(--snow); font-variant-numeric: tabular-nums; }
+.party-results small { flex-basis: 100%; color: var(--mist); font-weight: 500; }
+.party-results .truth { padding: .75rem; border: 1px solid var(--glacier); background: #12284a; }
+.party-results .truth strong { font: 800 1.6rem/1.1 'Bricolage Grotesque Variable', sans-serif; color: var(--glacier); }
 .stake-result { display: block; overflow-wrap: anywhere; }
+small.is-won { color: var(--right); }
+.party-results small.is-lost, small.is-lost { color: var(--wrong); }
 
 /* Podest und Auszeichnungen */
 .podium-skip { min-height: 44px; }

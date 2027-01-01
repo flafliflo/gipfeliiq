@@ -4,7 +4,7 @@ import type { Content } from '../../App'
 import { isParty } from '../../domain/party'
 import { instructions } from '../party/instructions'
 import { Results, StakeResult } from '../party/Results'
-import { stepSeconds, ranking, teamNames, teamScores, type RoomState } from '../../domain/room'
+import { expectedLength, stepSeconds, ranking, teamNames, teamScores, type RoomState } from '../../domain/room'
 import { resolveQuestion } from '../../domain/pick'
 import { RoomSession } from '../../multiplayer/session'
 import type { RoomTransport } from '../../multiplayer/transport'
@@ -48,6 +48,7 @@ function Screen({ session, content }: { session: RoomSession, content: Content }
   return <main className="tv" onPointerDown={() => setSilent(false)} onKeyDown={() => setSilent(false)}>
     <header>
       <span className="logo">gipfeli<span className="logo-iq">IQ</span></span>
+      {state && state.phase !== 'lobby' && state.phase !== 'finished' && <span>Frage {state.index + 1} von {expectedLength(state)}</span>}
       {state && state.phase !== 'lobby' && <span className="tv-code">Raum <b>{state.code}</b></span>}
       {!session.online && <span role="status">Verbindung unterbrochen. Wir verbinden dich neu.</span>}
       {silent && settings.sound && <span>Tippe einmal für Ton</span>}
@@ -160,27 +161,31 @@ function Question({ state, session, content }: { state: RoomState, session: Room
   }, [reveal, play])
   const stake = state.phase === 'stake'
   const special = stake || isParty(ref)
+  const options = state.phase === 'vote' || (ref.kind === 'who' && !stake)
   const [label, rule] = instructions(state)
   if (!resolved && !special) return <p>Frage nicht verfügbar</p>
   return <>
     <div className={`tv-info${reveal ? ' is-reveal' : ''}`}>
-      {reveal ? 'Lösung' : special ? label : resolved?.category.name}
+      {reveal ? 'Lösung' : stake ? 'Letzte Frage' : special ? 'Partyrunde' : resolved?.category.name}
       {!reveal && !turn && <span>{connected.filter(p => p.lastPoints !== null).length} von {connected.length} haben geantwortet</span>}
       <Teams state={state} />
       <Clock deadline={reveal ? session.localNextAt : session.localDeadline} reveal={reveal}
         total={reveal ? connected.length >= 5 ? 12000 : 9000 : stepSeconds(state) * 1000} />
     </div>
     {!reveal && turn && <strong className="tv-turn">{turn.name} ist dran</strong>}
-    {special && !reveal && <p>{stake ? resolved?.category.name : rule}</p>}
-    <h1 className={special ? 'tv-party-title' : undefined}>{stake ? 'Alle setzen geheim ihre Punkte' : ref.party?.prompt ??
-      (resolved?.kind === 'place' ? 'Wo liegt «' + resolved.question.name + '»?' : resolved?.question.prompt)}</h1>
-    <div className="tv-stage" ref={special ? fitCards : undefined}>
+    {special && !reveal ? <div className={'tv-party' + (options ? '' : ' is-hero')}>
+      <strong>{label}</strong>
+      <h1>{stake ? 'Alle setzen geheim ihre Punkte' : ref.party?.prompt}</h1>
+      <p>{stake ? 'Thema der letzten Frage: ' + (resolved?.category.name ?? 'Überraschung') : rule}</p>
+    </div> : <h1 className={special ? 'tv-party-title' : undefined}>{ref.party?.prompt ??
+      (resolved?.kind === 'place' ? 'Wo liegt «' + resolved.question.name + '»?' : resolved?.question.prompt)}</h1>}
+    {(!special || reveal || options) && <div className="tv-stage" ref={special ? fitCards : undefined}>
       {special ? reveal ? <Results state={state} /> : <div className="tv-options">
-        {state.phase === 'vote' && state.options?.map(o => <div key={o.text}>{o.text}</div>)}
-        {ref.kind === 'who' && connected.filter(p => !p.joinedLate).map(p => <div key={p.id}>{p.name}</div>)}
+        {state.phase === 'vote' ? state.options?.map(o => <div key={o.text}>{o.text}</div>)
+          : connected.map(p => <div key={p.id}><Avatar player={p} size="6vh" />{p.name}</div>)}
       </div> : resolved && <Board resolved={resolved} maps={content.maps} state={state} turn={turn} draft={session.draft} />}
       {reveal && <Ranks state={state} />}
-    </div>
+    </div>}
     {!reveal && <Players state={state} />}
   </>
 }
@@ -196,7 +201,7 @@ function Ranks({ state }: { state: RoomState }) {
       const before = previous.findIndex(player => player.id === p.id)
       return <div key={p.id} style={{ '--shift': (before - i) * 100 + '%' } as React.CSSProperties}>
         <em>{i + 1}</em><Avatar player={p} size="4vh" /><span>{p.name}</span>
-        {state.phase === 'reveal' && <small>+{p.lastPoints ?? 0}<StakeResult player={p} /></small>}<b>{p.score}</b>
+        {state.phase === 'reveal' && <small>+{p.lastPoints ?? 0}<StakeResult short player={p} /></small>}<b>{p.score}</b>
       </div>
     })}
   </aside>

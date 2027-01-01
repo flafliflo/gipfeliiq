@@ -10,7 +10,7 @@ const state = {
   roundId: 'test', phase: 'finished', settings: {},
   players: ['Anna', 'Ben', 'Jo'].map((name, i) => ({
     id: name, name, color: 'gold', connected: true, score: 90 - i,
-    stats: { ...emptyStats, fastest: i === 1 ? 1 : 0, picked: i === 2 ? 1 : 0 },
+    stats: { ...emptyStats, fastest: i === 1 ? 1 : 0, picked: i === 2 ? 2 : 0 },
   })),
 } as RoomState
 

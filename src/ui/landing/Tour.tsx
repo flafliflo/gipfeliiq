@@ -1,4 +1,4 @@
-import { CalendarDays, Gauge, Heart, Repeat2, Smile, Sparkles, Trophy, Users, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Coins, Gauge, Heart, Medal, PartyPopper, Repeat2, Smile, Sparkles, Trophy, Tv, Users, Zap, type LucideIcon } from 'lucide-react'
 import { useReveal } from './hooks'
 
 type Feature = [LucideIcon, string, string]
@@ -12,6 +12,10 @@ const tours: Feature[] = [
 ]
 
 const options: Feature[] = [
+  [PartyPopper, 'Partyrunden', 'Schätzen, Bluff und «Wer von uns?» lockern das Quiz auf.'],
+  [Tv, 'TV-Ansicht', 'Frage auf dem grossen Bildschirm, Antworten am Handy.'],
+  [Coins, 'Finale', 'Setz vor der letzten Frage geheim deine Punkte.'],
+  [Medal, 'Siegerehrung', 'Mit Podest und Titeln wie «Meisterbluff».'],
   [Gauge, 'Tempo-Bonus', 'Antworte schnell für bis zu 50 % mehr.'],
   [Sparkles, 'Joker', 'Verdopple einmal pro Runde deine Punkte.'],
   [Users, 'Teams', 'Steinböcke gegen Murmeltiere.'],

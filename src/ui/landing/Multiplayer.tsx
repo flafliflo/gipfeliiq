@@ -50,7 +50,7 @@ export function Multiplayer() {
           </span>
           <Share2 aria-hidden size={22} />
           <strong>Code teilen</strong>
-          <span>4 Buchstaben oder ein Link.</span>
+          <span>QR-Code, Link oder 4 Buchstaben.</span>
         </li>
         <li>
           <span className="step-no" aria-hidden>

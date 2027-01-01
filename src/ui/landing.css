@@ -1194,6 +1194,10 @@ body:has(.landing) {
   color: var(--glacier);
 }
 
+.landing-friends .landing-features {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
 .landing-friends .landing-features li {
   grid-template-columns: auto 1fr;
   align-content: start;

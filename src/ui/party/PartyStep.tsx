@@ -46,26 +46,26 @@ export function PartyStep({ session, state, category }: Props) {
     <h2 className="question-title">{stake ? category : ref.party?.prompt}</h2>
     {stake && <p>Mindestens die Hälfte richtig: Du gewinnst deinen Einsatz. Sonst ist er weg.</p>}
     {waiting ? <p role="status">Du bist bei der nächsten Frage dabei.</p>
-      : own ? <p role="status">Abgegeben: {own}</p>
-      : stake ? ([0,25,50,100] as const).map((share,i) => {
+      : own ? <p role="status" className="party-own">Abgegeben: <b>{own}</b></p>
+      : stake ? <div className="party-choices">{([0,25,50,100] as const).map((share,i) => {
         const points = stakePoints(mine.score, share)
-        return <button key={share} className="btn btn-glacier" onClick={() => {
+        return <button key={share} className="btn party-choice is-stake" onClick={() => {
           setPending(points + ' Punkte')
           session.stake(share)
-        }}>{['Nichts','Ein Viertel','Die Hälfte','Alles'][i]} ({points} Punkte)</button>
-      }) : state.phase === 'vote' ? state.options?.map(({ text, by },option) => {
+        }}>{['Nichts','Ein Viertel','Die Hälfte','Alles'][i]} <b>{points} Punkte</b></button>
+      })}</div> : state.phase === 'vote' ? state.options?.map(({ text, by },option) => {
         const disabled = by.includes(mine.id)
-        return <button key={text} className="btn btn-glacier" disabled={disabled}
-          onClick={() => send({ kind: 'vote', option }, text)}>{text}{disabled && ' (Dein Bluff)'}</button>
-      }) : ref.kind === 'who' ? state.players.filter(p => p.connected && !p.joinedLate).map(player =>
-        <button key={player.id} className="btn btn-glacier" onClick={() => send({ kind: 'who', playerId: player.id },player.name)}>
-          <Avatar player={player} />{player.name}</button>)
+        return <button key={text} className="btn party-choice" disabled={disabled}
+          onClick={() => send({ kind: 'vote', option }, text)}>{text}{disabled && <small>Dein Bluff</small>}</button>
+      }) : ref.kind === 'who' ? <div className="party-choices">{state.players.filter(p => p.connected && !p.joinedLate).map(player =>
+        <button key={player.id} className="btn party-choice" onClick={() => send({ kind: 'who', playerId: player.id },player.name)}>
+          <Avatar player={player} size={28} /><span>{player.name}</span></button>)}</div>
       : <form onSubmit={e => { e.preventDefault(); if (ready) submit() }}>
         <label>{estimate ? 'Deine Schätzung' : 'Dein Bluff'}
           <span><input className="input" type="text" inputMode={estimate ? 'numeric' : 'text'}
             maxLength={estimate ? undefined : 40} value={input}
             onChange={e => setInput(estimate ? e.target.value.replace(/[^0-9 '’]/g,'') : e.target.value)} />
-            {estimate && ref.party?.unit}</span>
+            {estimate && ref.party?.unit !== 'Jahr' && ref.party?.unit}</span>
         </label>
         {truth && <p role="status">Das ist die richtige Antwort. Erfinde etwas anderes.</p>}
         <button className="btn btn-gold" disabled={!ready}>Abgeben</button>

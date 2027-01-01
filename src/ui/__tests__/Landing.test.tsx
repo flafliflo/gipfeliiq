@@ -23,7 +23,7 @@ describe('Landing', () => {
     expect(tour).toHaveTextContent(`${BADGE_IDS.length} Abzeichen unterwegs`)
     for (const name of ['Tagestour', 'Gipfelsturm', 'Blitz', 'Fehler üben']) expect(tour).toHaveTextContent(name)
     const friends = screen.getByRole('region', { name: 'Mit Freunden in drei Schritten' })
-    for (const name of ['Tempo-Bonus', 'Joker', 'Teams', 'Reaktionen']) expect(friends).toHaveTextContent(name)
+    for (const name of ['Partyrunden', 'Finale', 'Siegerehrung', 'TV-Ansicht', 'Tempo-Bonus', 'Joker', 'Teams', 'Reaktionen']) expect(friends).toHaveTextContent(name)
   })
 
   it('verwendet die Klasse der Antwortansicht im Raum nicht', () => {

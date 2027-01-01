@@ -1,8 +1,6 @@
 import type { OrderQuestion } from '../content/types'
 import { shuffle, type Rng } from './random'
 
-export const POINTS_PER_ITEM = 20
-
 export type OrderItem = OrderQuestion['items'][number]
 
 /** Richtige Reihenfolge: aufsteigend nach Wert (früher/tiefer/kleiner zuerst). */
@@ -31,7 +29,19 @@ export function moveItem<T>(items: readonly T[], index: number, delta: number): 
 
 export function scoreOrder(items: readonly OrderItem[]) {
   const sorted = [...items].sort((a, b) => a.value - b.value)
-  const results = items.map((item, i) => item.value === sorted[i].value)
-  const correct = results.filter(Boolean).length
-  return { correct, points: correct * POINTS_PER_ITEM, results }
+  // Bei fünf Einträgen gibt es nur 32 Teilfolgen.
+  let best: number[] = []
+  let exact = 0
+  for (let mask = 1; mask < 2 ** items.length; mask++) {
+    const kept = items.map((_, i) => i).filter(i => mask & (1 << i))
+    if (kept.length < best.length || kept.some((i, j) => j > 0 && items[kept[j - 1]].value >= items[i].value)) continue
+    const fixed = kept.filter(i => items[i] === sorted[i]).length
+    if (kept.length > best.length || fixed > exact) {
+      best = kept
+      exact = fixed
+    }
+  }
+  const correct = best.length
+  const moves = items.length - correct
+  return { correct, points: Math.max(0, 100 - 40 * moves), results: items.map((_, i) => best.includes(i)) }
 }

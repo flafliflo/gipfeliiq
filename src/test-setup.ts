@@ -5,5 +5,6 @@ import { afterEach } from 'vitest'
 
 afterEach(() => cleanup())
 
-// jsdom kann nicht scrollen und meldet das sonst bei jedem Aufruf
-window.scrollTo = () => {}
+// jsdom kann nicht scrollen. Neue Chrome-Versionen geben hier ein Promise zurück; gibt ein Effekt
+// es weiter, hält React es für die Aufräumfunktion und stürzt ab.
+window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo

@@ -111,8 +111,8 @@ describe('RoomScreen', () => {
     expect(g.getByText('Anna ist dran')).toBeInTheDocument()
     expect(g.queryByRole('button', { name: 'Prüfen' })).not.toBeInTheDocument()
     const target = h.getAllByRole('button', { name: /^Ziel / })[0]
-    await user.click(h.getAllByRole('button', { name: /^Antwort / })[0])
     await user.click(target)
+    await user.click(h.getAllByRole('button', { name: /^Antwort / })[0])
     await settle()
     expect(g.getByRole('table', { name: 'Antworten der Spieler' })).toBeInTheDocument()
 
@@ -155,8 +155,8 @@ it('zeigt Optionen, Joker, Teamwertung und Gipfel', async () => {
   expect(joker).toHaveAttribute('aria-pressed', 'false')
   await user.click(joker)
   for (const { answer, target } of matchFixture.pairs) {
-    await user.click(h.getByRole('button', { name: 'Antwort ' + answer }))
     await user.click(h.getByRole('button', { name: new RegExp('^Ziel ' + target) }))
+    await user.click(h.getByRole('button', { name: 'Antwort ' + answer }))
   }
   await user.click(h.getByRole('button', { name: 'Prüfen' }))
   expect(h.queryByRole('button', { name: /Joker/ })).not.toBeInTheDocument()

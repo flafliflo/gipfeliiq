@@ -1,5 +1,5 @@
 import { Check, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MatchQuestion } from '../content/types'
 import { clearTarget, correctAnswer, createMatch, isComplete, place, scoreMatch, unplacedAnswers } from '../domain/matching'
 import type { Rng } from '../domain/random'
@@ -30,7 +30,14 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
   // Mischen nur einmal pro Frage
   const initial = useMemo(() => createMatch(question, rng), [question, rng])
   const [state, setState] = useState(initial)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [active, setActive] = useState<string | undefined>(initial.targets[0])
+  const focusNext = useRef<HTMLButtonElement | null>(null)
+  const checkButton = useRef<HTMLButtonElement>(null)
+  const buttons = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    focusNext.current?.focus({ preventScroll: true })
+    focusNext.current = null
+  }, [state])
   const [checked, setChecked] = useState(false)
   const score = checked ? scoreMatch(question, state) : null
 
@@ -39,15 +46,24 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
     onDraft?.(toDetail(next.placements))
   }
 
-  function drop(answer: string, target: string) {
-    update(place(state, answer, target))
-    setSelected(null)
+  function drop(answer: string, target: string, keyboard = false) {
+    if (!pool.includes(answer)) return
+    const next = place(state, answer, target)
+    const after = state.targets.indexOf(target) + 1
+    const order = [...state.targets.slice(after), ...state.targets.slice(0, after)]
+    setActive(order.find(t => !next.placements[t]))
+    const chips = Array.from(buttons.current!.querySelectorAll('button'))
+    const i = state.answers.indexOf(answer)
+    if (keyboard || document.activeElement === chips[i]) {
+      focusNext.current = isComplete(next) ? checkButton.current :
+        [...chips.slice(i + 1), ...chips.slice(0, i)].find(b => !b.disabled) ?? null
+    }
+    update(next)
   }
 
   function onTarget(target: string) {
-    if (checked) return
-    if (selected) drop(selected, target)
-    else if (state.placements[target]) update(clearTarget(state, target))
+    setActive(target)
+    if (state.placements[target]) update(clearTarget(state, target))
   }
 
   const pool = unplacedAnswers(state)
@@ -60,18 +76,19 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
       </h2>
 
       <div className="match-layout">
-        <div className="match-pool" aria-label="Antworten">
-          {pool.map((answer) => (
+        <div ref={buttons} className="match-pool" aria-label="Antworten">
+          {state.answers.map((answer) => (
             <button
               key={answer}
               type="button"
               className="chip"
               aria-label={`Antwort ${answer}`}
-              aria-pressed={selected === answer}
-              disabled={checked}
+              style={{ visibility: pool.includes(answer) ? undefined : 'hidden' }}
+              aria-hidden={!pool.includes(answer)}
+              disabled={checked || !pool.includes(answer)}
               draggable={!checked}
               onDragStart={(e) => e.dataTransfer.setData('text/plain', answer)}
-              onClick={() => setSelected(selected === answer ? null : answer)}
+              onClick={(e) => active && drop(answer, active, e.detail === 0)}
             >
               {answer}
             </button>
@@ -90,7 +107,8 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
               <li key={target}>
                 <button
                   type="button"
-                  className={`target${question.pictures ? ` target-${question.pictures}` : ''}${placed ? ' is-filled' : ''}${selected ? ' is-ready' : ''}${score ? (ok ? ' is-right' : ' is-wrong') : ''}`}
+                  className={`target${question.pictures ? ` target-${question.pictures}` : ''}${placed ? ' is-filled' : ''}${active === target ? ' is-ready' : ''}${score ? (ok ? ' is-right' : ' is-wrong') : ''}`}
+                  aria-pressed={active === target}
                   aria-label={placed ? `Ziel ${name}: ${placed}` : `Ziel ${name}, leer`}
                   disabled={checked}
                   onClick={() => onTarget(target)}
@@ -111,7 +129,7 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
                     )}
                   </span>
                   <span className="target-slot">
-                    {placed ?? 'hier ablegen'}
+                    {placed ?? (active === target ? 'Antwort wählen' : '')}
                     {score && (ok ? <Check aria-hidden size={18} /> : <X aria-hidden size={18} />)}
                   </span>
                 </button>
@@ -128,8 +146,7 @@ export function MatchView({ question, rng, onDone, categoryName, live, onChecked
         <Feedback message={`${score.correct} von 4 richtig`} points={score.points} live={live} onNext={() => onDone(score.points)} />
       ) : (
         <div className="actions">
-          {selected && <p className="hint">Wohin gehört «{selected}»?</p>}
-          <button type="button" className="btn btn-primary" disabled={!isComplete(state)} onClick={() => {
+          <button ref={checkButton} type="button" className="btn btn-primary" disabled={!isComplete(state)} onClick={() => {
               setChecked(true)
               onChecked?.(scoreMatch(question, state).points, toDetail(state.placements))
             }}>

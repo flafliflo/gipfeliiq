@@ -41,7 +41,7 @@ export function toMapPoint(view: View, fx: number, fy: number): Point {
 }
 
 /** Kleinster Ausschnitt (im Seitenverhältnis der Karte), der alle Punkte plus Rand zeigt. */
-export function fitView(points: Point[], width: number, height: number, margin: number): View {
+export function fitView(points: Point[], width: number, height: number, margin: number, maxZoom = MAX_ZOOM): View {
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   const minX = Math.min(...xs) - margin
@@ -49,7 +49,7 @@ export function fitView(points: Point[], width: number, height: number, margin: 
   const minY = Math.min(...ys) - margin
   const maxY = Math.max(...ys) + margin
   const aspect = width / height
-  let w = Math.max(maxX - minX, (maxY - minY) * aspect, width / MAX_ZOOM)
+  let w = Math.max(maxX - minX, (maxY - minY) * aspect, width / maxZoom)
   w = Math.min(w, width)
   const h = w / aspect
   return clamp({ x: (minX + maxX) / 2 - w / 2, y: (minY + maxY) / 2 - h / 2, w, h }, width, height)

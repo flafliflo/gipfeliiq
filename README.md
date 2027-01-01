@@ -28,7 +28,7 @@ Mit Bildfragen: Wahrzeichen, Schweizer Orte und Tiere auf Fotos erkennen, Lände
 | --- | --- | --- |
 | **Zuordnen** | 4 Paare bilden, eine Antwort ist ein Köder. Antippen, ziehen oder Tastatur. Auch mit Bildern (Umrisse, Emojis). | 25 pro richtiges Paar |
 | **Karte** | „Wo liegt «Bellinzona»?“ – Ort auf der Schweizer Karte oder der Weltkarte antippen. Zoomen mit +/−, Mausrad oder zwei Fingern, verschieben durch Ziehen. | 100 bei Volltreffer, 0 ab 150 km (Welt: ab 2000 km) |
-| **Reihenfolge** | 5 Einträge sortieren (Höhe, Jahr, Grösse …). | 20 pro Eintrag am richtigen Platz |
+| **Reihenfolge** | 5 Einträge sortieren (Höhe, Jahr, Grösse …). | 100 ohne Verschiebung, 60 bei einer, 20 bei zwei, sonst 0 |
 
 Die Idee stammt vom Zuordnungs-Quiz [matchiq.de](https://matchiq.de/). gipfeliIQ ist ein eigenes Produkt
 mit eigenem Design, eigenen Texten und Schweizer Inhalten. Analyse: [docs/research](docs/research/).
@@ -135,7 +135,7 @@ Fehler bitte als Issue melden.
 - **Tagestour** – Jeden Schweizer Kalendertag warten zehn neue Fragen auf dich. Jede Antwort zählt sofort. Schliesse die Tour täglich ab, um deine Serie zu verlängern.
 - **Gipfelsturm** – Du startest mit drei Leben. Unter 50 Punkten verlierst du eines. Wie viele Fragen löst du?
 - **Blitz** – Sammle in 90 Sekunden möglichst viele Punkte. Beim Lesen der Auflösung pausiert die Uhr.
-- **Fehler üben** – Wiederhole bis zu zehn der ältesten offenen Fragen. Mit 100 Punkten verschwindet die Frage aus der Liste.
+- **Fehler üben** – Wiederhole bis zu zehn der ältesten offenen Fragen. Mit 100 Punkten (Karten ab 90) verschwindet die Frage aus der Liste.
 
 Der Browser speichert Fortschritt, Bestwerte und bis zu 200 offene Fragen lokal. Auch Fehler aus dem Kategorietraining zählen.
 

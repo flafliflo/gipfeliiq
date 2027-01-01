@@ -60,3 +60,11 @@ describe('AnswerBoard', () => {
     expect(screen.queryByText(/richtig/)).not.toBeInTheDocument()
   })
 })
+
+it('zeigt Spielernamen in den Zellen und markiert nur den verschobenen Eintrag', () => {
+  const labels = orderFixture.items.map(item => item.label)
+  render(<AnswerBoard resolved={{ kind: 'order', question: orderFixture, category }} maps={mapsFixture}
+    entries={[{ player: anna, detail: { kind: 'order', order: [...labels.slice(1), labels[0]] } }]} showSolution />)
+  expect(screen.getAllByRole('cell', { name: /Anna: .*, richtig/ })).toHaveLength(4)
+  expect(screen.getByRole('cell', { name: /Anna: .*, falsch/ })).toHaveTextContent('Anna')
+})

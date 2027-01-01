@@ -39,11 +39,27 @@ describe('ordering', () => {
     expect(moveItem(items, 4, 1)).toEqual(items)
   })
 
-  it('zählt Einträge an der richtigen Stelle, 20 Punkte pro Eintrag', () => {
+  it('bewertet die nötigen Verschiebungen', () => {
     const sorted = solution(question)
     expect(scoreOrder(sorted)).toEqual({ correct: 5, points: 100, results: [true, true, true, true, true] })
     const swapped = moveItem(sorted, 0, 1)
-    expect(scoreOrder(swapped).correct).toBe(3)
+    expect(scoreOrder(swapped).correct).toBe(4)
     expect(scoreOrder(swapped).points).toBe(60)
   })
+})
+
+it('bewertet alle 120 Reihenfolgen und bevorzugt exakte Plätze', () => {
+  const items = solution(question)
+  const permutations = (xs: number[]): number[][] => xs.length
+    ? xs.flatMap(x => permutations(xs.filter(y => y !== x)).map(rest => [x, ...rest])) : [[]]
+  const orders = permutations([0, 1, 2, 3, 4])
+  expect(orders).toHaveLength(120)
+  for (const order of orders) {
+    const result = scoreOrder(order.map(i => items[i]))
+    expect([0, 20, 60, 100]).toContain(result.points)
+    const kept = order.filter((_, i) => result.results[i])
+    expect(kept).toEqual([...kept].sort())
+  }
+  expect(scoreOrder([...items.slice(1), items[0]])).toMatchObject({ points: 60, results: [true, true, true, true, false] })
+  expect(scoreOrder([...items].reverse()).results).toEqual([false, false, true, false, false])
 })

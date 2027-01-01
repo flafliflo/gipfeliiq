@@ -34,7 +34,7 @@ describe('OrderView', () => {
       }
     }
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
-    expect(screen.getByRole('status')).toHaveTextContent('5 von 5 an der richtigen Stelle')
+    expect(screen.getByRole('status')).toHaveTextContent('Alles richtig')
     expect(screen.getByText(/4.478 m ü\. M\./)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Weiter' }))
     expect(onDone).toHaveBeenCalledWith(100)
@@ -46,11 +46,10 @@ describe('OrderView Lösung', () => {
     const user = userEvent.setup()
     render(<OrderView categoryName="Testkategorie" question={orderFixture} rng={createRng(2)} onDone={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
-    const wrong = labels().filter((label, i) => label !== ['Rigi', 'Pilatus', 'Säntis', 'Eiger', 'Matterhorn'][i])
-    expect(wrong.length).toBeGreaterThan(0)
-    const rigiPlace = labels().indexOf('Rigi') === 0 ? null : screen.getByText('gehört auf Platz 1')
-    if (rigiPlace) expect(rigiPlace).toBeInTheDocument()
-    expect(screen.getAllByText(/gehört auf Platz \d/)).toHaveLength(wrong.length)
+    expect(labels()).toEqual(['Säntis', 'Matterhorn', 'Rigi', 'Pilatus', 'Eiger'])
+    expect(screen.getByRole('status')).toHaveTextContent('2 Einträge falsch eingeordnet')
+    expect(screen.getAllByText(/gehört auf Platz/).map(el => el.textContent))
+      .toEqual(['gehört auf Platz 3', 'gehört auf Platz 5'])
   })
 
   it('meldet die Reihenfolge als Zwischenstand und beim Prüfen', async () => {

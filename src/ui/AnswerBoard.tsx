@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { mapFor, type GameMaps } from '../content/maps'
 import { photos } from '../content/photos'
+import { scoreOrder, solution } from '../domain/ordering'
 import { distanceKm } from '../domain/geo'
 import type { ResolvedQuestion } from '../domain/pick'
 import type { AnswerDetail, Player } from '../domain/room'
@@ -64,14 +65,19 @@ export function AnswerBoard({ resolved, maps, entries, showSolution = false }: P
       }),
     }))
   } else {
-    const sorted = [...resolved.question.items].sort((a, b) => a.value - b.value)
+    const sorted = solution(resolved.question)
+    const marks = entries.map(({ detail }) => {
+      if (detail?.kind !== 'order' || detail.order.length !== sorted.length) return []
+      const items = detail.order.map(label => sorted.find(item => item.label === label))
+      return items.every(item => item !== undefined) ? scoreOrder(items).results : []
+    })
     rows = sorted.map((item, i) => ({
       key: item.label,
       label: String(i + 1),
       solution: item.label,
-      cells: entries.map(({ detail }) => {
+      cells: entries.map(({ detail }, player) => {
         const text = detail?.kind === 'order' ? (detail.order[i] ?? '–') : '–'
-        return { text, ok: text === item.label }
+        return { text, ok: marks[player][i] ?? false }
       }),
     }))
   }
@@ -90,6 +96,7 @@ export function AnswerBoard({ resolved, maps, entries, showSolution = false }: P
                 const label = showSolution ? `${name}: ${cell.text}, ${cell.ok ? 'richtig' : 'falsch'}` : `${name}: ${cell.text}`
                 return (
                   <td key={entries[i].player.id} aria-label={label} className={showSolution ? (cell.ok ? 'is-right' : 'is-wrong') : undefined}>
+                    <span className="answer-name" aria-hidden>{name}</span>
                     <span aria-hidden>{cell.text}</span>
                     {showSolution && <Mark ok={cell.ok} />}
                   </td>
@@ -115,7 +122,7 @@ function PlaceBoard({ resolved, maps, entries, showSolution }: Props & { resolve
 
   // Ausschnitt mit allen Tipps (und der Lösung), damit nahe Tipps unterscheidbar sind
   const shown = [...tips.map((t) => t.point), ...(showSolution || tips.length === 0 ? [solution] : [])]
-  const view = fitView(shown, geo.projection.width, geo.projection.height, 70)
+  const view = fitView(shown, geo.projection.width, geo.projection.height, 70, resolved.question.map === 'world' ? 4 : 3)
   const r = 10 * (view.w / geo.projection.width)
 
   return (

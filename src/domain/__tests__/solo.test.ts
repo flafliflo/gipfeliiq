@@ -32,7 +32,7 @@ it('zählt abgeschlossene Tage bis heute oder gestern', () => {
 })
 
 it('verschiebt Fehler, entfernt gelöste und begrenzt auf 200', () => {
-  const refs = pickQuestionDeck(categories, () => 0.2).slice(0, 201)
+  const refs = pickQuestionDeck(categories, () => 0.2).filter(r => r.kind !== 'place').slice(0, 201)
   const queue = refs.reduce((q, r) => updateMistakes(q, r, 99), [] as typeof refs)
   expect(queue).toEqual(refs.slice(1))
   expect(updateMistakes(queue, refs[1], 50)).toEqual([...refs.slice(2), refs[1]])
@@ -55,4 +55,11 @@ it('übersteht gesperrten und beschädigten Speicher', () => {
 it('teilt nur Punkte, Farben und Adresse', () => {
   expect(shareText('2026-12-28', [100, 99, 50, 49, 0, 0, 0, 0, 0, 0], 'https://example.org/?x=1')).toBe(
     'gipfeliIQ Tagestour, 28.12.2026: 298 von 1000 Punkten\n🟩🟨🟨⬜⬜⬜⬜⬜⬜⬜\nhttps://example.org/')
+})
+
+it('löst Karten ab 90 und andere Fragen erst mit 100 Punkten', () => {
+  const ref = { kind: 'place' as const, id: 'a', categoryId: 'b' }
+  expect(updateMistakes([ref], ref, 89)).toEqual([ref])
+  expect(updateMistakes([ref], ref, 90)).toEqual([])
+  expect(updateMistakes([], { ...ref, kind: 'match' }, 99)).toHaveLength(1)
 })

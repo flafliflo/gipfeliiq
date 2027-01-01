@@ -2,12 +2,12 @@
 // Host: wendet Ereignisse an (roomReducer) und verteilt den Zustand. Gast: zeigt den Zustand und meldet Antworten.
 import { shuffle, type Rng } from '../domain/random'
 import {
-  createRoom, roomReducer, validDetail, validPlayer,
+  createRoom, roomReducer, validDetail, validPlayer, validState, safePlayer,
   type AnswerDetail, type Player, type QuestionRef, type RoomEvent, type RoomSettings, type RoomState, type Team,
 } from '../domain/room'
 import type { HostRoomStore } from '../storage/host-room'
 import { canReact, ReactionFeed, type Reaction } from './reactions'
-import type { RoomConnection, RoomMessage, RoomTransport } from './transport'
+import type { Presence, RoomConnection, RoomMessage, RoomTransport } from './transport'
 
 interface BaseOptions {
   store?: HostRoomStore
@@ -27,7 +27,7 @@ export interface Draft {
 
 export class RoomSession {
   state: RoomState | null = null
-  present: Player[] = []
+  present: Presence[] = []
   /** Zählt jede Änderung; daran erkennt die Ansicht, ob sie etwas verpasst hat. */
   revision = 0
   private latestDraft: Draft | null = null
@@ -40,6 +40,14 @@ export class RoomSession {
   private timer: ReturnType<typeof setTimeout> | null = null
   private store?: HostRoomStore
   private grace: ReturnType<typeof setTimeout> | null = null
+  online = true
+  missedAnswer = false
+  private pending?: Extract<RoomMessage, { type: 'answer' }>
+  private retry?: ReturnType<typeof setInterval>
+  private offset = -Infinity
+  private waitingForSync = false
+  private departures = new Map<string, ReturnType<typeof setTimeout>>()
+  private exits = new Set<string>()
   private closed = false
   private feed = new ReactionFeed()
   private lastSent = -Infinity
@@ -68,14 +76,21 @@ export class RoomSession {
     this.now = options.now ?? Date.now
     if (initial) this.store = options.store
     if (resumed) {
-      this.grace = setTimeout(() => {
-        this.grace = null
-        this.onPresence(this.present)
-      }, 4000)
+      this.waitingForSync = true
       if (initial?.phase === 'question' && initial.deadline !== null && initial.deadline <= this.now()) this.reveal()
       else this.scheduleReveal()
     }
-    this.connection = options.transport.join(options.code, options.me, {
+    this.connection = options.transport.join(options.code, { ...this.me, host: this.isHost }, {
+      onStatus: online => {
+        if (this.closed || online === this.online) return
+        this.online = online
+        if (this.isHost && !online) {
+          this.clearDepartures()
+          this.waitingForSync = true
+        }
+        if (online) this.resend()
+        this.notify()
+      },
       onMessage: (m) => this.onMessage(m),
       onPresence: (players) => this.onPresence(players),
     })
@@ -86,12 +101,12 @@ export class RoomSession {
   }
 
   private send(message: RoomMessage) {
-    this.connection?.send(message)
+    this.connection?.send(message.type === 'state' ? { ...message, sentAt: this.now() } : message)
   }
 
   get hostPresent(): boolean {
     if (this.isHost) return true
-    return this.state !== null && this.present.some((p) => p.id === this.state?.hostId)
+    return this.present.some(p => p.host === true)
   }
 
   subscribe(listener: Listener): () => void {
@@ -141,7 +156,26 @@ export class RoomSession {
   answer(index: number, points: number, detail?: AnswerDetail, joker?: boolean) {
     const event = { type: 'answer' as const, playerId: this.me.id, index, points, detail, joker }
     if (this.isHost) this.dispatch(event)
-    else this.send(event)
+    else if (!this.closed && !this.pending && this.state?.phase === 'question' && this.state.index === index
+      && this.state.players.find(p => p.id === this.me.id)?.lastPoints === null) {
+      this.pending = { ...event, roundId: this.state.roundId }
+      this.retry = setInterval(() => this.resend(), 2000)
+      this.resend()
+    }
+  }
+
+  get localDeadline() {
+    const deadline = this.state?.deadline
+    return deadline == null ? null : deadline - (Number.isFinite(this.offset) ? this.offset : 0)
+  }
+
+  private resend() {
+    if (this.pending) this.send(this.pending)
+  }
+
+  private stopRetry() {
+    clearInterval(this.retry)
+    this.pending = undefined
   }
 
   get bubbles() {
@@ -158,6 +192,7 @@ export class RoomSession {
   }
 
   leave() {
+    if (!this.isHost) this.send({ type: 'leave', playerId: this.me.id })
     this.store?.clear()
     this.disconnect()
   }
@@ -165,7 +200,8 @@ export class RoomSession {
   disconnect() {
     this.closed = true
     this.feed.clear()
-    if (this.grace) clearTimeout(this.grace)
+    this.clearDepartures()
+    this.stopRetry()
     if (this.timer) clearTimeout(this.timer)
     this.connection?.leave()
     this.connection = null
@@ -211,6 +247,13 @@ export class RoomSession {
       if (player) this.feed.add(player.id, player.name, message.reaction, this.now(), () => this.notify())
       return
     }
+    if (message.type === 'leave') {
+      if (!this.isHost || message.playerId === this.me.id) return
+      if (this.grace || this.waitingForSync) this.exits.add(message.playerId)
+      else this.dispatch(message)
+      return
+    }
+    if (message.type === 'answer' && message.roundId !== undefined && message.roundId !== this.state?.roundId) return
     if (message.type === 'answer' || message.type === 'team') {
       if (this.isHost) this.dispatch(message)
       return
@@ -222,26 +265,68 @@ export class RoomSession {
       return
     }
     if (this.isHost || message.type !== 'state' || message.state?.code !== this.code) return
-    const { players, settings, questions, version } = message.state
-    if (!Array.isArray(players) || !players.every(validPlayer) || !Array.isArray(settings?.categoryIds)
-      || !Array.isArray(questions) || !Number.isFinite(version)) return
-    if (this.state && message.state.version <= this.state.version) return
-    this.state = message.state
-    this.notify()
+    const { state, sentAt } = message
+    try {
+      if (!validState(state) || (this.state && state.hostId !== this.state.hostId)) return
+    } catch {
+      return
+    }
+    const previous = this.offset
+    if (sentAt !== undefined && Number.isFinite(sentAt)) this.offset = Math.max(previous, sentAt - this.now())
+    const changed = state.roundId !== this.state?.roundId || state.index !== this.state?.index
+    const newer = !this.state || state.version > this.state.version
+    if (newer && changed) this.missedAnswer = false
+    if (this.pending) {
+      if (!changed && state.players.find(p => p.id === this.me.id)?.lastPoints != null) this.stopRetry()
+      else if (newer && (changed || state.phase !== 'question')) {
+        this.missedAnswer = true
+        this.stopRetry()
+      } else this.resend()
+    }
+    if (newer) this.state = { ...state, players: state.players.map(safePlayer) }
+    if (newer || previous !== this.offset) this.notify()
   }
 
-  private onPresence(players: Player[]) {
+  private clearDepartures() {
+    if (this.grace) clearTimeout(this.grace)
+    this.grace = null
+    this.departures.forEach(timer => clearTimeout(timer))
+    this.departures.clear()
+  }
+
+  private onPresence(entries: Presence[]) {
     if (this.closed) return
-    players = players.filter(validPlayer)
+    const unique = new Map<string, Presence>()
+    for (const p of entries) {
+      if (validPlayer(p) && !unique.get(p.id)?.host) unique.set(p.id, safePlayer(p))
+    }
+    const players = [...unique.values()]
     this.present = players
+    this.resend()
     if (this.isHost && this.state) {
-      const ids = new Set(players.map((p) => p.id))
+      if (!this.online) return
+      if (this.waitingForSync) {
+        this.waitingForSync = false
+        this.grace = setTimeout(() => {
+          this.grace = null
+          for (const playerId of this.exits) this.dispatch({ type: 'leave', playerId })
+          this.exits.clear()
+        }, 4000)
+      }
       for (const p of players) {
+        this.exits.delete(p.id)
+        clearTimeout(this.departures.get(p.id))
+        this.departures.delete(p.id)
+        if (p.id === this.me.id) continue
         const known = this.state.players.find((x) => x.id === p.id)
         if (!known || !known.connected || known.name !== p.name) this.dispatch({ type: 'join', player: p })
       }
       for (const p of this.state.players) {
-        if (!this.grace && p.connected && p.id !== this.me.id && !ids.has(p.id)) this.dispatch({ type: 'leave', playerId: p.id })
+        if (!p.connected || p.id === this.me.id || unique.has(p.id) || this.departures.has(p.id)) continue
+        this.departures.set(p.id, setTimeout(() => {
+          this.departures.delete(p.id)
+          this.dispatch({ type: 'leave', playerId: p.id })
+        }, 5000))
       }
       // Neue Gäste brauchen den aktuellen Stand, auch wenn sich nichts geändert hat
       this.send({ type: 'state', state: this.state })

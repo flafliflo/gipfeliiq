@@ -6,7 +6,7 @@ export function wonRoom(state: RoomState, playerId: string) {
   if (!mine || participants.length < 2) return false
   if (!state.settings.teams) return ranking(state)[0]?.id === playerId
 
-  const team = mine.roundTeam ?? mine.team
+  const team = mine.roundTeam
   const [first, second] = teamScores(state)
   return team === teamNames[0] ? first >= second : team === teamNames[1] && second >= first
 }

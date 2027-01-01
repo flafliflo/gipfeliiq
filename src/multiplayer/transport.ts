@@ -2,18 +2,24 @@
 import type { AnswerDetail, Player, RoomState, Team } from '../domain/room'
 import type { Reaction } from './reactions'
 
+export interface Presence extends Player {
+  host?: boolean
+}
+
 export type RoomMessage =
   | { type: 'reaction'; playerId: string; reaction: Reaction }
-  | { type: 'state'; state: RoomState }
+  | { type: 'state'; sentAt?: number; state: RoomState }
   | { type: 'team'; playerId: string; team: Team }
-  | { type: 'answer'; joker?: boolean; playerId: string; index: number; points: number; detail?: AnswerDetail }
+  | { type: 'leave'; playerId: string }
+  | { type: 'answer'; roundId?: string; joker?: boolean; playerId: string; index: number; points: number; detail?: AnswerDetail }
   /** Zwischenstand beim Spielen; im Modus „abwechselnd“ schauen die anderen live zu */
   | { type: 'draft'; playerId: string; index: number; detail: AnswerDetail }
 
 export interface RoomHandlers {
+  onStatus(online: boolean): void
   onMessage(message: RoomMessage): void
   /** Alle gerade anwesenden Spieler (inkl. sich selbst) */
-  onPresence(players: Player[]): void
+  onPresence(players: Presence[]): void
 }
 
 export interface RoomConnection {
@@ -24,5 +30,5 @@ export interface RoomConnection {
 export interface RoomTransport {
   /** true = über das Internet (Supabase), false = nur Tabs im selben Browser */
   readonly online: boolean
-  join(code: string, me: Player, handlers: RoomHandlers): RoomConnection
+  join(code: string, me: Presence, handlers: RoomHandlers): RoomConnection
 }

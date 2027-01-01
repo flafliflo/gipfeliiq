@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { createRng } from '../../domain/random'
-import { createRoom } from '../../domain/room'
+import type { RoomHandlers } from '../../multiplayer/transport'
+import { createRoom, roomReducer } from '../../domain/room'
 import { createMemoryHub } from '../../multiplayer/memory-transport'
 import { RoomSession } from '../../multiplayer/session'
 import { RoomScreen } from '../RoomScreen'
@@ -108,7 +109,8 @@ describe('RoomScreen', () => {
     await settle()
     expect(hostView.querySelector('.reaction-feed')).toHaveTextContent('🧀 Ben')
     expect(guestView.querySelector('.reaction-feed')).toHaveTextContent('🧀 Ben')
-    expect(g.getByText('Anna ist dran')).toBeInTheDocument()
+    const status = g.getByText('Anna ist dran')
+    expect(status).toHaveAttribute('role', 'status')
     expect(g.queryByRole('button', { name: 'Prüfen' })).not.toBeInTheDocument()
     const target = h.getAllByRole('button', { name: /^Ziel / })[0]
     await user.click(h.getAllByRole('button', { name: /^Antwort / })[0])
@@ -204,4 +206,68 @@ it('zeigt Gästen die Optionen und den Joker nur im eigenen Zug', async () => {
   expect(g.getByRole('button', { name: /Joker/ })).toBeInTheDocument()
   host.leave()
   guest.leave()
+})
+
+function remote() {
+  let events!: RoomHandlers
+  const session = RoomSession.guest({ me: ben, code: 'ABCD',
+    transport: { online: true, join(_, __, handlers) {
+      events = handlers
+      return { send() {}, leave() {} }
+    } } })
+  const view = render(<RoomScreen session={session} categories={categoriesFixture} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />)
+  const lobby = createRoom('ABCD', anna, { categoryIds: [], count: 1, seconds: 30 })
+  const state = roomReducer(roomReducer(lobby, { type: 'join', player: ben }), {
+    type: 'start', now: Date.now() - 60000, questions: [{ categoryId: 'kantone', kind: 'match', id: 'unknown' }],
+  })
+  return { session, events, state, view }
+}
+
+it('zeigt Verbindungsprobleme und öffnet den Raum auch nach der Wartezeit', () => {
+  vi.useFakeTimers()
+  try {
+    const { events, state, view, session } = remote()
+    act(() => events.onStatus(false))
+    expect(view.getByText('Verbindung unterbrochen. Wir verbinden dich neu.')).toHaveAttribute('role', 'status')
+    act(() => {
+      events.onStatus(true)
+      events.onPresence([anna, ben])
+      vi.advanceTimersByTime(8000)
+    })
+    expect(view.queryByText(/Verbindung unterbrochen/)).toBeNull()
+    expect(view.getByText('Der Host ist gerade nicht da. Wir warten weiter.')).toBeInTheDocument()
+    act(() => events.onMessage({ type: 'state', state }))
+    expect(view.getByText(/Diese Frage fehlt/)).toBeInTheDocument()
+    session.leave()
+  } finally { vi.useRealTimers() }
+})
+
+it('zeigt trotz 60 Sekunden Zeitversatz die Restzeit des Hosts', () => {
+  const { events, state, view, session } = remote()
+  act(() => events.onMessage({ type: 'state', state, sentAt: state.deadline! - 30000 }))
+  expect(view.getByRole('timer')).toHaveAccessibleName('Noch 30 Sekunden')
+  session.leave()
+})
+
+it('meldet verlorene Antworten und fokussiert die Überschrift der Auflösung', () => {
+  const { events, state, view, session } = remote()
+  act(() => events.onMessage({ type: 'state', state }))
+  session.answer(0, 80)
+  act(() => events.onMessage({ type: 'state', state: roomReducer(state, { type: 'reveal' }) }))
+  expect(view.getByText('Deine Antwort kam nicht rechtzeitig an.')).toBeInTheDocument()
+  expect(view.getByRole('heading', { name: 'Zwischenstand' })).toHaveFocus()
+  session.leave()
+})
+
+it('aktualisiert dieselbe Statuszeile beim Zugwechsel', () => {
+  const { session, events, state, view } = remote()
+  const first = { ...state, settings: { ...state.settings, mode: 'turns' as const },
+    questions: [...state.questions, ...state.questions], turnPlayerId: anna.id }
+  act(() => events.onMessage({ type: 'state', state: first }))
+  const status = view.getByText('Anna ist dran')
+  const reveal = roomReducer(first, { type: 'reveal' })
+  act(() => events.onMessage({ type: 'state', state: reveal }))
+  act(() => events.onMessage({ type: 'state', state: roomReducer(reveal, { type: 'next', now: Date.now() }) }))
+  expect(view.getByText('Du bist dran')).toBe(status)
+  session.leave()
 })

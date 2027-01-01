@@ -1551,6 +1551,7 @@ h3,
 }
 
 .live-answered {
+  overflow-wrap: anywhere;
   font-size: 0.92rem;
 }
 
@@ -2036,3 +2037,5 @@ h3,
   color: var(--night);
   background: var(--glacier);
 }
+
+.room :is(h1, h2)[tabindex="-1"]:focus { outline: none; }

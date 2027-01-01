@@ -24,3 +24,13 @@ describe('best scores', () => {
     expect(store.record('order', 10)).toBe(true)
   })
 })
+
+it('behält bessere Werte aus anderen Tabs auch für andere Modi', () => {
+  localStorage.clear()
+  const a = createLocalBestScores()
+  const b = createLocalBestScores()
+  a.record('order', 90)
+  expect(b.record('order', 50)).toBe(false)
+  b.record('map', 80)
+  expect(createLocalBestScores().get('order')).toBe(90)
+})

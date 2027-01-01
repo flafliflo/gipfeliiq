@@ -26,7 +26,7 @@ export function Scoreboard({ state, meId }: Props) {
             {p.name}
             {p.id === meId ? ' (du)' : ''}
             {!p.connected && <span className="board-away"> getrennt</span>}
-            {state.settings.teams && <small>{p.roundTeam ?? p.team}</small>}
+            {state.settings.teams && <small>{p.roundTeam}</small>}
           </span>
           {showDelta && p.lastPoints !== null && <span className="board-delta">+{p.lastPoints}</span>}
           <span className="board-score">{p.score}</span>

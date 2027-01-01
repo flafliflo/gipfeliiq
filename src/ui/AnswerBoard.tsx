@@ -83,7 +83,7 @@ export function AnswerBoard({ resolved, maps, entries, showSolution = false }: P
   }
 
   return (
-    <div className="answer-board">
+    <div className={showSolution || entries.length > 1 ? 'answer-board is-stacked' : 'answer-board'}>
       <table aria-label="Antworten der Spieler">
         <thead>{head}</thead>
         <tbody>
@@ -120,10 +120,12 @@ function PlaceBoard({ resolved, maps, entries, showSolution }: Props & { resolve
       : [],
   )
 
-  // Ausschnitt mit allen Tipps (und der Lösung), damit nahe Tipps unterscheidbar sind
-  const shown = [...tips.map((t) => t.point), ...(showSolution || tips.length === 0 ? [solution] : [])]
-  const view = fitView(shown, geo.projection.width, geo.projection.height, 70, resolved.question.map === 'world' ? 4 : 3)
-  const r = 10 * (view.w / geo.projection.width)
+  // Ausschnitt mit allen Tipps (und der Lösung), damit nahe Tipps unterscheidbar sind.
+  // Ohne Tipp die ganze Karte, sonst verrät der Ausschnitt die Lösung.
+  const { width, height } = geo.projection
+  const shown = [...tips.map((t) => t.point), ...(showSolution ? [solution] : [])]
+  const view = fitView(shown.length ? shown : [{ x: 0, y: 0 }, { x: width, y: height }], width, height, 70, resolved.question.map === 'world' ? 4 : 3)
+  const r = 10 * (view.w / width)
 
   return (
     <div className="answer-board">

@@ -12,13 +12,15 @@ Mit Bildfragen: Wahrzeichen, Schweizer Orte und Tiere auf Fotos erkennen, Lände
 1. **Anmelden mit Namen:** Name und Farbe wählen, kein Passwort, keine E-Mail.
    Der Name bleibt im Browser gespeichert.
 2. **Raum erstellen:** Du bekommst einen Code aus 4 Buchstaben (z. B. `KWPT`) und einen Einladungslink.
-   Als Host wählst du die Kategorien (Filter Schweiz / Welt, „Alle wählen“, „Meine Favoriten“),
-   die Anzahl Fragen (5–20), die Zeit pro Frage (20–60 s) und die Spielart:
+   Als Host wählst du die Kategorien („Bunter Mix“, „Meine Favoriten“ oder einzeln),
+   die Anzahl Fragen, die Zeit pro Frage (20–60 s) und die Spielart:
    - **Alle gleichzeitig:** alle beantworten dieselbe Frage, danach sieht jeder, was die anderen geantwortet haben
      (Tabelle bzw. alle Tipps auf der Karte).
-   - **Abwechselnd:** pro Frage ist eine Person dran, die anderen schauen live zu.
+   - **Abwechselnd:** pro Frage ist eine Person dran, alle gleich oft (3, 5 oder 8 Fragen pro Person).
+     Die anderen schauen live zu und tippen in der ersten Hälfte der Zeit, ob die Antwort stimmt (+25 Punkte).
+     Als gelöst gilt eine Frage ab 50 Grundpunkten.
 3. **Beitreten:** Freunde geben den Code ein oder öffnen den Link. Nach jeder Frage gibt es die Live-Rangliste,
-   am Schluss ein Podest.
+   am Schluss ein Podest. Danach startet der Host eine neue Runde oder wählt im selben Raum andere Kategorien.
 4. **Allein trainieren:** Jede Kategorie als 10-Fragen-Runde, Bestwerte bleiben gespeichert.
    Oft gespielte Kategorien stehen zuoberst und sind in neuen Räumen schon ausgewählt.
 
@@ -26,7 +28,7 @@ Mit Bildfragen: Wahrzeichen, Schweizer Orte und Tiere auf Fotos erkennen, Lände
 
 | Typ | Was du machst | Punkte |
 | --- | --- | --- |
-| **Zuordnen** | 4 Paare bilden, eine Antwort ist ein Köder. Antippen, ziehen oder Tastatur. Auch mit Bildern (Umrisse, Emojis). | 25 pro richtiges Paar |
+| **Zuordnen** | 4 Paare bilden, eine Antwort ist ein Köder. Ein Tipp setzt die Antwort ins markierte Feld, auch ziehen oder Tastatur gehen. Auch mit Bildern (Fotos, Umrisse, Emojis). | 25 pro richtiges Paar |
 | **Karte** | „Wo liegt «Bellinzona»?“ – Ort auf der Schweizer Karte oder der Weltkarte antippen. Zoomen mit +/−, Mausrad oder zwei Fingern, verschieben durch Ziehen. | 100 bei Volltreffer, 0 ab 150 km (Welt: ab 2000 km) |
 | **Reihenfolge** | 5 Einträge sortieren (Höhe, Jahr, Grösse …). | 100 ohne Verschiebung, 60 bei einer, 20 bei zwei, sonst 0 |
 
@@ -90,7 +92,8 @@ docs/           Analyse, Design-Spezifikation, Entscheide (ADR)
 **Warum so?**
 
 - **Host steuert den Raum:** Der Browser des Hosts rechnet den Spielstand (reine Funktion `roomReducer`)
-  und schickt ihn an alle. Gäste schicken nur ihre Punkte. So braucht es keinen eigenen Server.
+  und schickt ihn an alle. Gäste schicken nur ihre Punkte und wiederholen das, bis der Host sie bestätigt. So braucht es keinen eigenen Server.
+  Der Host vertraut den Punkten der Gäste. Für ein Spiel unter Freunden reicht das, für Wettbewerbe nicht.
 - **Transport als Schnittstelle:** Die App kennt nur `RoomTransport`. Supabase, BroadcastChannel und der
   Test-Transport sind austauschbar, darum lässt sich der Multiplayer ohne Internet testen.
 - **Zufall und Zeit werden injiziert:** Tests laufen immer gleich.
@@ -127,7 +130,8 @@ Der Test `src/content/__tests__/categories.test.ts` prüft alles (mind. 25 Frage
 eindeutige Werte, Koordinaten innerhalb der Karte, keine „ß“). Für Orte auf der Weltkarte
 `map: 'world'` setzen.
 
-Die Fragen wurden mit KI geschrieben und von einer zweiten KI gegengeprüft, nicht mit Quellen.
+Die Fragen wurden mit KI geschrieben und mit KI geprüft. Rund 1000 Fakten sind mit Quellen verglichen,
+der Rest ist nur aus dem Gedächtnis der KI geprüft.
 Fehler bitte als Issue melden.
 
 ## Allein spielen
@@ -152,7 +156,8 @@ In der Lobby kannst du drei Optionen frei kombinieren. Der **Tempo-Bonus** bring
 Reagiere in der Lobby, beim Zuschauen, nach deiner Antwort und am Ziel mit einem Emoji.
 Als Host kannst du die Seite im selben Tab innerhalb von zwei Stunden seit der letzten Änderung neu laden.
 Die Uhr läuft weiter. «Raum verlassen» löscht den gespeicherten Raum.
-Für «Dein Weg» und «Fehler üben» zählen deine Grundpunkte ohne Tempo-Bonus und Joker.
+Wer kurz die Verbindung verliert, behält Punkte und Platz.
+Für «Dein Weg» und «Fehler üben» zählen deine Grundpunkte ohne Tempo-Bonus, Joker und Wetten.
 Wenn mindestens zwei Personen antworten, erhalten sie am Ziel das Abzeichen «Seilschaft».
 
 ## Effekte

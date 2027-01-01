@@ -63,4 +63,10 @@ describe('OrderView Lösung', () => {
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
     expect(onChecked).toHaveBeenCalledWith(expect.any(Number), { kind: 'order', order: labels() })
   })
+
+  it('zeigt Zuschauern die Einträge schon vor der ersten Verschiebung', () => {
+    const onDraft = vi.fn()
+    render(<OrderView categoryName="T" question={orderFixture} rng={createRng(2)} onDone={vi.fn()} live onDraft={onDraft} />)
+    expect(onDraft).toHaveBeenCalledWith({ kind: 'order', order: labels() })
+  })
 })

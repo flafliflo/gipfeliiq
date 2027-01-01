@@ -68,3 +68,19 @@ it('zeigt Spielernamen in den Zellen und markiert nur den verschobenen Eintrag',
   expect(screen.getAllByRole('cell', { name: /Anna: .*, richtig/ })).toHaveLength(4)
   expect(screen.getByRole('cell', { name: /Anna: .*, falsch/ })).toHaveTextContent('Anna')
 })
+
+it('stapelt die Antworten am Handy in der Auflösung und ab zwei Spielern', () => {
+  const props = { resolved: { kind: 'order' as const, question: orderFixture, category }, maps: mapsFixture }
+  const { rerender } = render(<AnswerBoard {...props} entries={[{ player: anna, detail: null }]} />)
+  const board = screen.getByRole('table').parentElement
+  expect(board).not.toHaveClass('is-stacked')
+  rerender(<AnswerBoard {...props} entries={[{ player: anna, detail: null }]} showSolution />)
+  expect(board).toHaveClass('is-stacked')
+  rerender(<AnswerBoard {...props} entries={[{ player: anna, detail: null }, { player: ben, detail: null }]} />)
+  expect(board).toHaveClass('is-stacked')
+})
+
+it('zeigt beim Zuschauen ohne Tipp die ganze Karte statt der Gegend der Lösung', () => {
+  render(<AnswerBoard resolved={{ kind: 'place', question: placeFixture, category }} maps={mapsFixture} entries={[{ player: anna, detail: null }]} />)
+  expect(screen.getByRole('img', { name: /Tipps aller Spieler/ }).getAttribute('viewBox')).toMatch(/^0\.0 0\.0 1000\.0 /)
+})

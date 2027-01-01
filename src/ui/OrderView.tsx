@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { OrderQuestion } from '../content/types'
 import { createOrder, moveItem, scoreOrder } from '../domain/ordering'
 import type { Rng } from '../domain/random'
@@ -24,6 +24,12 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
   const [items, setItems] = useState(initial)
   const [checked, setChecked] = useState(false)
   const detail = (list: typeof items): AnswerDetail => ({ kind: 'order', order: list.map((i) => i.label) })
+
+  // Zuschauer sehen die Einträge von Anfang an und können besser mittippen
+  useEffect(() => {
+    onDraft?.(detail(initial))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial])
 
   function move(index: number, by: -1 | 1) {
     const next = moveItem(items, index, by)

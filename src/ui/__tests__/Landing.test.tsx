@@ -145,7 +145,7 @@ describe('Landing', () => {
       await userEvent.setup().click(screen.getByRole('radio', { name: 'Abwechselnd' }))
       expect(screen.getByRole('radio', { name: 'Abwechselnd' })).toBeChecked()
       expect(screen.getByText('Du bist dran')).toBeInTheDocument()
-      expect(screen.getByText(/die anderen schauen live zu/)).toBeInTheDocument()
+      expect(screen.getByText(/die anderen schauen zu und tippen mit/)).toBeInTheDocument()
     })
 
     it('zeigt in beiden Spielarten den Fortschritt der Runde', () => {

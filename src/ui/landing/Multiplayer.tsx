@@ -70,7 +70,7 @@ export function Multiplayer() {
           <p className="mp-caption" aria-live="polite">
             {style === 'together'
               ? 'Alle antworten gleichzeitig. Danach siehst du jede Antwort.'
-              : 'Einer ist dran, die anderen schauen live zu.'}
+              : 'Einer ist dran, die anderen schauen zu und tippen mit.'}
           </p>
         </div>
         {/* key: beim Wechsel beginnt die Vorschau von vorne */}

@@ -2135,15 +2135,15 @@ h3,
   .target-photo .target-slot { padding-inline: 4px; gap: 2px; font-size: 0.82rem; }
   .target-photo .target-slot svg { flex: none; width: 14px; }
 
-  .answer-board table, .answer-board tbody, .answer-name { display: block; }
-  .answer-board thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
-  .answer-board tbody tr {
+  .is-stacked table, .is-stacked tbody, .is-stacked .answer-name { display: block; }
+  .is-stacked thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .is-stacked tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     margin-bottom: 12px;
   }
-  .answer-board th, .answer-board td { padding: 6px 4px; }
-  .answer-board td[aria-label] {
+  .is-stacked th, .is-stacked td { padding: 6px 4px; }
+  .is-stacked td[aria-label] {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
@@ -2151,6 +2151,8 @@ h3,
     gap: 6px;
   }
   .answer-name { color: var(--mist); }
+  .room-bet strong { flex-basis: 100%; }
+  .room-bet .btn { flex: 1; }
 }
 
 .room :is(h1, h2)[tabindex="-1"]:focus { outline: none; }

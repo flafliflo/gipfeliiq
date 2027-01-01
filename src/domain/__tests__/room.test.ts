@@ -2,6 +2,7 @@ import { createMemoryHostRoom } from '../../storage/host-room'
 import { describe, expect, it } from 'vitest'
 import { createRoom, createRoomCode, expectedLength, ranking, teamScores, roomReducer, validState, type RoomState } from '../room'
 import { createRng } from '../random'
+import { emptyStats } from '../stats'
 
 const anna = { id: 'a', name: 'Anna', color: 'gold' }
 const ben = { id: 'b', name: 'Ben', color: 'teal' }
@@ -361,4 +362,13 @@ it('lädt alte Räume und prüft neue Felder', () => {
   for (const key of ['turnsLeft', 'bet', 'betWon']) {
     expect(validState({ ...s, players: s.players.map(p => ({ ...p, [key]: 'x' })) })).toBe(false)
   }
+})
+
+it('lehnt kaputte Zähler und Einsätze ab', () => {
+  const room = createRoom('ABCD', { id: 'a', name: 'Anna', color: 'gold' }, { categoryIds: ['x'], count: 5, seconds: 30 })
+  const withPlayer = (extra: object) => ({ ...room, players: [{ ...room.players[0], ...extra }] })
+  expect(validState(withPlayer({ stats: emptyStats, stake: 40, stakeWon: true }))).toBe(true)
+  expect(validState(withPlayer({ stats: { ...emptyStats, fooled: -1 } }))).toBe(false)
+  expect(validState(withPlayer({ stats: { fastest: 1 } }))).toBe(false)
+  expect(validState(withPlayer({ stake: -5 }))).toBe(false)
 })

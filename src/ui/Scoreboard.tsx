@@ -28,7 +28,7 @@ export function Scoreboard({ state, meId }: Props) {
               {p.id === meId ? ' (du)' : ''}
               {!p.connected && <span className="board-away"> getrennt</span>}
             </span>
-            {state.phase === 'reveal' && p.lastBase !== undefined && (state.settings.speedBonus || p.lastJoker) && (
+            {state.phase === 'reveal' && !!p.lastBase && (state.settings.speedBonus || p.lastJoker) && (
               <small className="point-parts">
                 +{p.lastBase} {state.settings.speedBonus && <span>Tempo +{p.lastBonus}</span>}
                 {p.lastJoker && <span>Joker x2</span>}

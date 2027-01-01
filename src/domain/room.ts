@@ -3,6 +3,7 @@
 import type { QuestionKind } from '../content/types'
 import { MAX_NAME, safePlayer, type Player } from './player'
 import type { Rng } from './random'
+import { validStats, type PlayerStats } from './stats'
 export { safePlayer, type Player } from './player'
 
 /** Was ein Spieler geantwortet hat; alle sehen es in der Auflösung. */
@@ -34,6 +35,11 @@ export interface RoomPlayer extends Player {
   /** Antwort zur aktuellen Frage (falls mitgeschickt) */
   lastAnswer: AnswerDetail | null
   joinedLate?: boolean
+  /** Zähler für die Auszeichnungen am Schluss */
+  stats?: PlayerStats
+  /** Einsatz in Punkten vor der letzten Frage; undefined = noch nicht gesetzt */
+  stake?: number
+  stakeWon?: boolean
   connected: boolean
 }
 
@@ -416,5 +422,7 @@ export function validState(s: RoomState) {
       && [p.lastBase, p.lastBonus].every(v => v === undefined || Number.isFinite(v))
       && [p.team, p.roundTeam].every(v => v === undefined || teamNames.includes(v))
       && (p.turnsLeft === undefined || (Number.isSafeInteger(p.turnsLeft) && p.turnsLeft >= 0 && p.turnsLeft <= 8))
-      && [p.joinedLate, p.bet, p.betWon, p.jokerUsed, p.lastJoker, p.answered].every(v => v === undefined || typeof v === 'boolean'))
+      && (p.stats === undefined || validStats(p.stats))
+      && (p.stake === undefined || (Number.isSafeInteger(p.stake) && p.stake >= 0))
+      && [p.stakeWon, p.joinedLate, p.bet, p.betWon, p.jokerUsed, p.lastJoker, p.answered].every(v => v === undefined || typeof v === 'boolean'))
 }

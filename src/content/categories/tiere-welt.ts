@@ -55,12 +55,12 @@ const category: Category = {
       id: 'tiere-welt-m5',
       prompt: 'Wie heisst das Jungtier?',
       pairs: [
-        { target: 'Kuh', answer: 'Kalb' },
-        { target: 'Ziege', answer: 'Kitz' },
-        { target: 'Schaf', answer: 'Lamm' },
-        { target: 'Pferd', answer: 'Fohlen' },
+        { target: 'Hund', answer: 'Welpe' },
+        { target: 'Reh', answer: 'Kitz' },
+        { target: 'Huhn', answer: 'Küken' },
+        { target: 'Schwein', answer: 'Ferkel' },
       ],
-      decoy: 'Ferkel',
+      decoy: 'Fohlen',
     },
     {
       id: 'tiere-welt-m6',

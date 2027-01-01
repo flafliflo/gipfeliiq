@@ -258,7 +258,7 @@ const category: Category = {
       highLabel: 'später',
       unit: '',
       items: [
-        { label: 'Buchdruck mit Lettern (um 1450)', value: 1450 },
+        { label: 'Buchdruck mit beweglichen Lettern', value: 1450 },
         { label: 'Voltasche Säule (Batterie)', value: 1800 },
         { label: 'Dynamit', value: 1867 },
         { label: 'Automobil von Carl Benz', value: 1886 },

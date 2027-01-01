@@ -261,7 +261,7 @@ const category: Category = {
         { label: 'Bernhard Russi, Abfahrt', value: 1972 },
         { label: 'Pirmin Zurbriggen, Abfahrt', value: 1988 },
         { label: 'Marc Rosset, Tennis', value: 1992 },
-        { label: 'Simon Ammann, Skispringen', value: 2002 },
+        { label: 'Simon Ammann, erstes Doppelgold', value: 2002 },
         { label: 'Nicola Spirig, Triathlon', value: 2012 },
       ],
     },
@@ -273,7 +273,7 @@ const category: Category = {
       unit: '',
       items: [
         { label: 'Federer: erster Wimbledon-Sieg', value: 2003 },
-        { label: 'Cancellara: Olympiagold Zeitfahren', value: 2008 },
+        { label: 'Cancellara: erstes Olympiagold Zeitfahren', value: 2008 },
         { label: 'Spirig: Olympiagold Triathlon', value: 2012 },
         { label: 'Schurter: Olympiagold Mountainbike', value: 2016 },
         { label: 'Bencic: Olympiagold Tennis', value: 2021 },

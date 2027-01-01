@@ -280,3 +280,52 @@ it('ignoriert fehlerhafte Nachrichten und mischt mit vorgegebenem Zufall', async
   guest.leave()
   host.leave()
 })
+
+it('zählt Bildschirme weder vor noch nach dem Start', async () => {
+  const { hub, host, guest } = setup()
+  const watch = () => RoomSession.watch({ transport: hub.transport(), code: 'ABCD' })
+  const first = watch()
+  await flush()
+  expect(first.state?.players).toHaveLength(2)
+  host.start(questions)
+  host.answer(0, 10)
+  const second = watch()
+  await flush()
+  second.answer(0, 100)
+  expect(second.present).toHaveLength(2)
+  expect(second.state?.players.filter(p => p.lastPoints !== null)).toHaveLength(1)
+  expect(host.state?.phase).toBe('question')
+  guest.answer(0, 20)
+  await flush()
+  expect(first.state?.phase).toBe('reveal')
+  expect(second.state?.phase).toBe('reveal')
+})
+
+it('folgt auf dem Bildschirm der neuesten Version nach einem Hostwechsel', async () => {
+  const { hub, host } = setup()
+  const tv = RoomSession.watch({ transport: hub.transport(), code: 'ABCD' })
+  await flush()
+  const next = { ...host.state!, term: 1, version: host.state!.version + 1, hostId: ben.id }
+  const sender = hub.transport().join('ABCD', ben, { onMessage() {}, onPresence() {}, onStatus() {} })
+  sender.send({ type: 'state', state: next })
+  await flush()
+  expect(tv.state?.hostId).toBe(ben.id)
+  expect(tv.isHost).toBe(false)
+})
+
+it('lässt den Bildschirm nur nach dem Stand fragen, aber nie mitspielen', async () => {
+  const { hub, host } = setup()
+  const seen: string[] = []
+  hub.transport().join('ABCD', ben, { onMessage: m => { seen.push(m.type) }, onPresence() {}, onStatus() {} })
+  const tv = RoomSession.watch({ transport: hub.transport(), code: 'ABCD' })
+  await flush()
+  seen.length = 0
+  vi.stubGlobal('document', { hidden: false, addEventListener() {}, removeEventListener() {} })
+  tv['wake']()
+  vi.unstubAllGlobals()
+  tv.leave()
+  await flush()
+  expect(seen).toContain('sync')
+  expect(seen).not.toContain('leave')
+  expect(host.state?.players.map(p => p.id)).not.toContain(tv.me.id)
+})

@@ -25,7 +25,7 @@ export function createSupabaseTransport(client: SupabaseClient): RoomTransport {
             const players = Object.values(current.presenceState<Presence>())
               .map(entries => entries.find(p => p?.host === true) ?? entries[0])
               .filter(Boolean)
-              .map(({ id, name, color, host }) => ({ id, name, color, host }))
+              .map(({ id, name, color, host, screen }) => ({ id, name, color, host, screen }))
             handlers.onPresence(players)
           })
           .subscribe(status => {

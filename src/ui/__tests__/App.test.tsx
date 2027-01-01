@@ -127,3 +127,15 @@ it('zeigt die Tagestour mit identischer Antwortreihenfolge trotz verschiedener Z
   }
   expect(answers(7)).toEqual(answers(42))
 })
+
+it('öffnet den TV-Link ohne Anmeldung', async () => {
+  history.replaceState(null, '', '?raum=ABCD&tv=1')
+  try {
+    renderApp('ABCD')
+    expect(await screen.findByText('Vollbild')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Dein Name')).toBeNull()
+    expect(localStorage.getItem('gipfeliiq.player')).toBeNull()
+  } finally {
+    history.replaceState(null, '', '/')
+  }
+})

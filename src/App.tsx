@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { Category } from './content/types'
 import { createHostRoom } from './storage/host-room'
 import { createLocalProfile } from './storage/profile'
@@ -53,8 +53,14 @@ function setRoomInUrl(code: string | null) {
   window.history.replaceState(null, '', url)
 }
 
+const Tv = lazy(() => import('./ui/tv/Tv'))
+
 export function App(props: Props) {
-  return <Effects storage={props.storage}><GameScreens {...props} /></Effects>
+  return <Effects storage={props.storage}>
+    {props.initialRoom && new URLSearchParams(location.search).get('tv') === '1'
+      ? <Suspense><Tv code={props.initialRoom} content={props.content} transport={props.transport} /></Suspense>
+      : <GameScreens {...props} />}
+  </Effects>
 }
 
 function GameScreens({ content, rng, store, stats, transport, storage, initialRoom, now = Date.now }: Props) {
@@ -116,6 +122,8 @@ function GameScreens({ content, rng, store, stats, transport, storage, initialRo
 
   if (!me || editing) {
     return (
+      <>
+      {initialRoom && <a className="tv-entry" href={`?raum=${initialRoom}&tv=1`}>Als TV-Bildschirm öffnen</a>}
       <LoginScreen
         initial={me}
         onCancel={me ? () => setEditing(false) : undefined}
@@ -124,6 +132,7 @@ function GameScreens({ content, rng, store, stats, transport, storage, initialRo
           setEditing(false)
         }}
       />
+      </>
     )
   }
 

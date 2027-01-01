@@ -1,7 +1,7 @@
 import type { Player } from '../domain/room'
 
 /** Runder Farbpunkt mit Initiale. */
-export function Avatar({ player, size = 36 }: { player: Pick<Player, 'name' | 'color'>; size?: number }) {
+export function Avatar({ player, size = 36 }: { player: Pick<Player, 'name' | 'color'>; size?: number | string }) {
   return (
     <span
       className="avatar"

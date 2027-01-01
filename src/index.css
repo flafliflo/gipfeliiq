@@ -2197,3 +2197,20 @@ h3,
   .board-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .point-parts { flex-wrap: nowrap; gap: 4px; font-size: 0.75rem; white-space: nowrap; }
 }
+
+.tv-entry {
+  display: block;
+  margin: 12px auto;
+  background: none;
+  border: none;
+  color: var(--glacier);
+  text-align: center;
+  cursor: pointer;
+}
+.lobby-code-card .invite-qr { display: block; width: min(100%, 168px); margin: 12px 0; }
+.lobby-code-card .invite-link { user-select: all; overflow-wrap: anywhere; }
+.lobby-code-card p:not([class]) { margin: 16px 0 6px; }
+.lobby-code-card .btn-ghost { color: var(--glacier); }
+@media (min-width: 768px) {
+  .lobby-code-card .invite-qr { width: min(100%, 200px); }
+}

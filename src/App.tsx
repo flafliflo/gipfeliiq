@@ -69,7 +69,7 @@ function GameScreens({ content, rng, store, stats, transport, storage, initialRo
   const { categories, maps } = content
 
   // Neue Ansicht beginnt oben, auch wenn man weiter unten geklickt hat
-  useEffect(() => window.scrollTo(0, 0), [screen])
+  useEffect(() => { window.scrollTo(0, 0) }, [screen])
 
   function joinRoom(player: Player, code: string, role: 'host' | 'join') {
     const options = { transport, me: player, code }
@@ -159,6 +159,7 @@ function GameScreens({ content, rng, store, stats, transport, storage, initialRo
         rng={rng}
         store={store}
         now={now}
+        onPractice={(questions) => play({ mode: 'practice', questions })}
         onAgain={() => play(screen.choice)}
         onCancel={() => setScreen({ name: 'home' })}
       />

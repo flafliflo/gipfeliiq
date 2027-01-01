@@ -44,12 +44,14 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /Weltraum/ }))
     expect(screen.getByText('Frage 1 von 1')).toBeInTheDocument()
     for (const pair of matchFixture.pairs) {
-      await user.click(screen.getByRole('button', { name: `Antwort ${pair.answer}` }))
       await user.click(screen.getByRole('button', { name: `Ziel ${pair.target} 3, leer` }))
+      await user.click(screen.getByRole('button', { name: `Antwort ${pair.answer}` }))
     }
     await user.click(screen.getByRole('button', { name: 'Prüfen' }))
     await user.click(screen.getByRole('button', { name: 'Weiter' }))
     expect(screen.getByRole('heading', { name: /100 Punkte/ })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '1 von 1 Frage richtig' })).toBeInTheDocument()
+    expect(screen.queryByText('Diese Fehler üben')).toBeNull()
     expect(screen.getByText('Neuer Bestwert!')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Zur Übersicht' }))
     // erscheint unter „Oft gespielt“ und in der Gruppe

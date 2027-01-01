@@ -31,6 +31,7 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
     onDraft?.(detail(next))
   }
   const score = checked ? scoreOrder(items) : null
+  const moves = items.length - (score?.correct ?? 0)
   // Richtiger Platz (1-basiert) pro Eintrag, für die Lösung nach dem Prüfen
   const rank = new Map([...items].sort((a, b) => a.value - b.value).map((item, i) => [item.label, i + 1]))
 
@@ -97,7 +98,7 @@ export function OrderView({ question, rng, onDone, categoryName, live, onChecked
 
       {score ? (
         <Feedback
-          message={`${score.correct} von ${items.length} an der richtigen Stelle`}
+          message={!moves ? 'Alles richtig' : (moves === 1 ? '1 Eintrag' : moves + ' Einträge') + ' falsch eingeordnet'}
           points={score.points}
           live={live} onNext={() => onDone(score.points)}
         />

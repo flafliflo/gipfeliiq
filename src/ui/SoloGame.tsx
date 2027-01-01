@@ -1,6 +1,7 @@
 import { Heart, X } from 'lucide-react'
 import { useEffect } from 'react'
-import { BLITZ_MS } from '../domain/solo'
+import type { QuestionRef } from '../domain/room'
+import { BLITZ_MS, updateMistakes } from '../domain/solo'
 import { SoundButton } from './Effects'
 import { QuestionView } from './QuestionView'
 import { Result } from './Result'
@@ -14,12 +15,17 @@ export function SoloGame(props: SoloProps) {
     mode, endless, title, day, scores, index, questions, finished, record, deadline, paused,
     questionRng, maps, total, displayed, solved, lives, gains, check, next, current,
   } = useSoloRound(props)
-  useEffect(() => window.scrollTo(0, 0), [index, finished])
+  useEffect(() => { window.scrollTo(0, 0) }, [index, finished])
 
   if (finished) {
+    const mistakes = scores.reduce<QuestionRef[]>((queue, points, i) =>
+      updateMistakes(queue, questions[i], points, Infinity), [])
+    const onPractice = mistakes.length ? () => props.onPractice(mistakes) : undefined
     if (choice.mode === 'training') {
       return (
         <Result
+          scores={scores}
+          onPractice={onPractice}
           gains={gains}
           title={title}
           total={total}
@@ -33,6 +39,7 @@ export function SoloGame(props: SoloProps) {
     }
     return (
       <SoloResult
+        onPractice={onPractice}
         gains={gains}
         title={title}
         scores={scores}

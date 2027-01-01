@@ -175,3 +175,42 @@ it('behält Höhenmeter bei Abbruch und öffnet den Weg mit offenen Abzeichen', 
   expect(screen.getByRole('article', { name: 'Lauf' })).toHaveTextContent(/\d{2}\.\d{2}\.\d{4}/)
   expect(screen.getByRole('article', { name: 'Makellos' })).toHaveTextContent('Noch offen')
 })
+
+it('zeigt nach mehreren Antworten genau eine aktuelle Blitzzeit', () => {
+  vi.useFakeTimers()
+  start()
+  click(/Blitz/)
+  for (let i = 1; i <= 4; i++) {
+    act(() => vi.advanceTimersByTime(1000))
+    click(/100 geben/)
+    click(/Weiter/)
+    expect(screen.getByRole('timer')).toHaveAccessibleName('Noch ' + (90 - i) + ' Sekunden')
+  }
+})
+
+it('übt nur die Fehler dieser Runde', () => {
+  const previous = categories[0].match.map(({ id }) => ({ categoryId: 'kantone', kind: 'match', id }))
+  localStorage.setItem('gipfeliiq.mistakes', JSON.stringify(previous))
+  start()
+  click(/Tagestour/)
+  for (let i = 0; i < 10; i++) {
+    click(i === 0 ? /49 geben/ : i === 1 ? /50 geben/ : /100 geben/)
+    click(/Weiter/)
+  }
+  const fields = screen.getByRole('img', { name: '8 von 10 Fragen richtig' }).children
+  expect(fields).toHaveLength(10)
+  expect(fields[0].className).toBe('')
+  expect(fields[1]).toHaveClass('partial')
+  expect(fields[2]).toHaveClass('full')
+  const queue = () => JSON.parse(localStorage.getItem('gipfeliiq.mistakes')!)
+  const older = queue().slice(0, 2)
+  expect(queue()).toHaveLength(4)
+  click(/Diese Fehler üben/)
+  expect(screen.getByText('Frage 1 von 2')).toBeInTheDocument()
+  for (let i = 0; i < 2; i++) {
+    click(/100 geben/)
+    click(/Weiter/)
+  }
+  expect(screen.queryByText('Diese Fehler üben')).toBeNull()
+  expect(queue()).toEqual(older)
+})

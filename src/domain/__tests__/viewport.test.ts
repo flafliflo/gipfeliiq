@@ -47,3 +47,8 @@ describe('viewport (Zoom und Verschieben der Karte)', () => {
     expect(fitView([{ x: 0, y: 0 }, { x: 1000, y: 500 }], 1000, 500, 40)).toEqual(fullView(1000, 500))
   })
 })
+
+it.each([3, 4])('zeigt auch bei Volltreffern Umgebung mit höchstens Zoom %i', zoom => {
+  const tip = { x: 500, y: 250 }
+  expect(fitView([tip, tip], 1000, 500, 20, zoom).w).toBeCloseTo(1000 / zoom)
+})

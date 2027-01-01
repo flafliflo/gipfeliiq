@@ -4,12 +4,13 @@ import { pickQuestions, resolveQuestion } from '../domain/pick'
 import { createRng, seedFrom, type Rng } from '../domain/random'
 import type { Gains } from '../domain/profile'
 import type { ProfileStore } from '../storage/profile'
-import { streak, BLITZ_MS, ROUND_SIZE, pickQuestionDeck, sumPoints, swissDay, SOLO_TITLES, pickDailyTour, type Mode } from '../domain/solo'
+import type { QuestionRef } from '../domain/room'
+import { isSolved, streak, BLITZ_MS, ROUND_SIZE, pickQuestionDeck, sumPoints, swissDay, SOLO_TITLES, pickDailyTour, type Mode } from '../domain/solo'
 import type { BestScoreStore } from '../storage/best-scores'
 import type { SoloStore } from '../storage/solo'
 import { useSound } from './useSound'
 
-export type Choice = { mode: Mode } | { mode: 'training'; categoryId: string }
+export type Choice = { mode: Mode; questions?: QuestionRef[] } | { mode: 'training'; categoryId: string }
 
 export interface SoloProps {
   profile: ProfileStore
@@ -19,6 +20,7 @@ export interface SoloProps {
   solo: SoloStore
   store: BestScoreStore
   now: () => number
+  onPractice: (questions: QuestionRef[]) => void
   onAgain: () => void
   onCancel: () => void
 }
@@ -34,7 +36,7 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
   const [questions, setQuestions] = useState(() => {
     if (choice.mode === 'training') return pickQuestions(categories, [choice.categoryId], ROUND_SIZE, rng)
     if (day) return pickDailyTour(categories, day)
-    if (mode === 'practice') return solo.errors().slice(0, ROUND_SIZE)
+    if (choice.mode === 'practice') return choice.questions ?? solo.errors().slice(0, ROUND_SIZE)
     return pickQuestionDeck(categories, rng)
   })
   const [finished, setFinished] = useState(index >= questions.length)
@@ -47,7 +49,7 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
   const questionRng = useMemo(() => day ? createRng(seedFrom(`tagestour:${day}:${index}`)) : rng, [day, index, rng])
   const title = choice.mode === 'training'
     ? categories.find((c) => c.id === choice.categoryId)!.name : SOLO_TITLES[choice.mode]
-  const ref = questions[index % questions.length]
+  const ref = questions[index]
   const total = sumPoints(scores)
   const displayed = mode === 'training' ? sumPoints(scores.slice(0, index)) : total
   const solved = scores.filter((n) => n >= 50).length
@@ -88,7 +90,7 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
       survivalSolved: mode === 'survival' ? solved + Number(score >= 50) : undefined,
       blitzPoints: mode === 'blitz' ? roundPoints : undefined,
       categoryId: choice.mode === 'training' ? choice.categoryId : undefined,
-      cleared: mode === 'practice' && score === 100,
+      cleared: mode === 'practice' && isSolved(ref, score),
     })
     setGains({
       metres: gains.metres + earned.metres,
@@ -117,7 +119,7 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
   function next() {
     if (!endless && index + 1 >= questions.length) return finish(total)
     if (mode === 'survival' && !lives) return finish(solved)
-    if (endless && (index + 1) % questions.length === 0) setQuestions(pickQuestionDeck(categories, rng))
+    if (endless && index + 1 === questions.length) setQuestions([...questions, ...pickQuestionDeck(categories, rng)])
     if (paused !== null) {
       setDeadline(now() + paused)
       setPaused(null)

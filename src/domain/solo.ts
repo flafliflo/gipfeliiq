@@ -39,9 +39,13 @@ export function pickDailyTour(categories: Category[], day: string) {
   return pickQuestionDeck(ordered, createRng(seedFrom('tagestour:' + day)), ROUND_SIZE)
 }
 
-export function updateMistakes(queue: QuestionRef[], ref: QuestionRef, points: number) {
+export function isSolved(ref: QuestionRef, points: number) {
+  return points >= (ref.kind === 'place' ? 90 : 100)
+}
+
+export function updateMistakes(queue: QuestionRef[], ref: QuestionRef, points: number, limit = 200) {
   const rest = queue.filter((r) => r.categoryId !== ref.categoryId || r.id !== ref.id || r.kind !== ref.kind)
-  return points === 100 ? rest : [...rest, ref].slice(-200)
+  return isSolved(ref, points) ? rest : [...rest, ref].slice(-limit)
 }
 
 export function sumPoints(scores: number[]) {

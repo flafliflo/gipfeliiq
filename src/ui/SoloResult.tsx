@@ -3,6 +3,7 @@ import { shareText, sumPoints } from '../domain/solo'
 import type { Gains } from '../domain/profile'
 import { FinishEffects } from './Effects'
 import { RoundGains } from './Profile'
+import { ScoreFields } from './Result'
 import { share } from './share'
 
 interface Props {
@@ -13,11 +14,12 @@ interface Props {
   solved?: number
   best?: number
   record: boolean
+  onPractice?: () => void
   onAgain?: () => void
   onHome: () => void
 }
 
-export function SoloResult({ gains, title, scores, day, solved, best, record, onAgain, onHome }: Props) {
+export function SoloResult({ gains, title, scores, day, solved, best, record, onPractice, onAgain, onHome }: Props) {
   const [message, setMessage] = useState('')
   const points = sumPoints(scores) + ' Punkte'
   return (
@@ -32,6 +34,7 @@ export function SoloResult({ gains, title, scores, day, solved, best, record, on
       </h1>
       {solved !== undefined && <p className="result-verdict">{points}</p>}
       {best !== undefined && <p className="result-best">{record ? 'Neuer Bestwert!' : 'Bestwert: ' + best}</p>}
+      <ScoreFields scores={scores} />
       <RoundGains gains={gains} />
       <div className="result-actions">
         {day && (
@@ -47,6 +50,7 @@ export function SoloResult({ gains, title, scores, day, solved, best, record, on
           </button>
         )}
         {onAgain && <button type="button" className="btn btn-gold" onClick={onAgain}>Nochmal spielen</button>}
+        {onPractice && <button type="button" className={onAgain ? "btn btn-glacier" : "btn btn-gold"} onClick={onPractice}>Diese Fehler üben</button>}
         <button type="button" className="btn btn-ghost" onClick={onHome}>Zur Übersicht</button>
       </div>
       <p role="status">{message}</p>

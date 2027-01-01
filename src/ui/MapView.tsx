@@ -168,7 +168,7 @@ export function MapView({ question, map, onDone, categoryName, live, onChecked, 
       </h2>
       <p className="question-hint">{question.hint}</p>
 
-      <div className="map-frame">
+      <div className="map-frame" style={{ maxWidth: (46 * width / height) + 'dvh' }}>
         <svg
           ref={svgRef}
           className="map"
@@ -204,20 +204,20 @@ export function MapView({ question, map, onDone, categoryName, live, onChecked, 
           )}
           {guess && <circle cx={guess.x} cy={guess.y} r={r} className="map-guess" />}
         </svg>
-        <div className="map-zoom">
-          <button type="button" className="icon-btn" aria-label="Karte vergrössern" disabled={view.w <= width / 8 + 0.5} onClick={() => zoomBy(ZOOM_STEP)}>
-            <Plus aria-hidden size={20} />
-          </button>
-          <button type="button" className="icon-btn" aria-label="Karte verkleinern" disabled={isFull} onClick={() => zoomBy(1 / ZOOM_STEP)}>
-            <Minus aria-hidden size={20} />
-          </button>
-        </div>
       </div>
 
       {submitted ? (
         <Feedback message={`${Math.round(km)} km daneben`} points={points} live={live} onNext={() => onDone(points)} />
       ) : (
         <div className="actions">
+          <div className="map-zoom">
+            <button type="button" className="icon-btn" aria-label="Karte vergrössern" disabled={view.w <= width / 8 + 0.5} onClick={() => zoomBy(ZOOM_STEP)}>
+              <Plus aria-hidden size={20} />
+            </button>
+            <button type="button" className="icon-btn" aria-label="Karte verkleinern" disabled={isFull} onClick={() => zoomBy(1 / ZOOM_STEP)}>
+              <Minus aria-hidden size={20} />
+            </button>
+          </div>
           <button
             type="button"
             className="btn btn-primary"
@@ -226,7 +226,7 @@ export function MapView({ question, map, onDone, categoryName, live, onChecked, 
               setSubmitted(true)
               if (guess) onChecked?.(points, toDetail(guess))
               // Nach dem Abgeben Tipp und Lösung zusammen zeigen
-              if (guess) setView(fitView([guess, solution], width, height, 60))
+              if (guess) setView(fitView([guess, solution], width, height, 60, question.map === 'world' ? 4 : 3))
             }}
           >
             Tipp abgeben

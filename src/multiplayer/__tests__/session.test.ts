@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHub } from '../memory-transport'
 import { RoomSession } from '../session'
+import { createMemoryHostRoom } from '../../storage/host-room'
 
 const anna = { id: 'a', name: 'Anna', color: 'gold' }
 const ben = { id: 'b', name: 'Ben', color: 'teal' }
@@ -26,6 +27,63 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('RoomSession', () => {
+  it.each([[1, 9000], [5, 12000]])('geht mit %i Personen auch nach Pause und Neuladen weiter', async (count, delay) => {
+    const hub = createMemoryHub()
+    const options = { transport: hub.transport(), me: anna, code: 'ABCD', settings, store: createMemoryHostRoom() }
+    const host = RoomSession.host(options)
+    for (let i = 1; i < count; i++) RoomSession.guest({ ...options, me: { ...ben, id: String(i) } })
+    await flush()
+    host.start(questions)
+    host.reveal()
+    expect(host.state?.nextAt).toBe(Date.now() + delay)
+    host.togglePause()
+    await vi.advanceTimersByTimeAsync(delay)
+    expect(host.state?.phase).toBe('reveal')
+    host.togglePause()
+    await vi.advanceTimersByTimeAsync(1000)
+    host.disconnect()
+    const resumed = RoomSession.resume(options)
+    await vi.advanceTimersByTimeAsync(delay - 1001)
+    expect(resumed.state?.index).toBe(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(resumed.state?.index).toBe(1)
+    resumed.reveal()
+    await vi.advanceTimersByTimeAsync(delay * 2)
+    expect(resumed.state?.phase).toBe('finished')
+  })
+
+  it('bündelt zehn Antworten und deckt sofort auf', async () => {
+    const hub = createMemoryHub()
+    const transport = hub.transport()
+    const send = vi.fn()
+    const join = transport.join
+    transport.join = (...args) => {
+      const connection = join(...args)
+      return { ...connection, send: message => { send(message); connection.send(message) } }
+    }
+    const host = RoomSession.host({ transport, me: anna, code: 'ABCD', settings })
+    const guests = Array.from({ length: 9 }, (_, i) =>
+      RoomSession.guest({ transport: hub.transport(), code: 'ABCD', me: { ...ben, id: String(i) } }))
+    await flush()
+    host.start(questions)
+    await flush()
+    send.mockClear()
+    host.answer(0, 50)
+    guests.forEach(g => g.answer(0, 50))
+    await flush()
+    expect(guests[0].state?.phase).toBe('reveal')
+    await vi.advanceTimersByTimeAsync(200)
+    expect(send.mock.calls.length).toBeLessThanOrEqual(3)
+  })
+
+  it('zählt nach dem Aufwachen keine verspätete Antwort', async () => {
+    const { host } = setup()
+    await flush()
+    host.start(questions)
+    vi.setSystemTime(host.state!.deadline! + 2000)
+    host.answer(0, 100)
+    expect(host.state?.players[0].score).toBe(0)
+  })
   it('Gast tritt bei und beide sehen dieselbe Lobby', async () => {
     const { host, guest } = setup()
     await flush()
@@ -139,6 +197,9 @@ describe('RoomSession: Antworten und Zuschauen', () => {
     guest.answer(0, 40, { kind: 'order', order: ['A', 'B'] })
     await flush()
     expect(host.state?.players.find((p) => p.id === 'b')?.lastAnswer).toEqual({ kind: 'order', order: ['A', 'B'] })
+    await vi.advanceTimersByTimeAsync(199)
+    expect(guest.state?.players[1].lastAnswer).toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
     expect(guest.state?.players.find((p) => p.id === 'b')?.lastAnswer).toEqual({ kind: 'order', order: ['A', 'B'] })
   })
 

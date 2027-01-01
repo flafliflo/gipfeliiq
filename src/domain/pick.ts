@@ -12,7 +12,10 @@ export function pickQuestions(
   count: number,
   rng: Rng,
   onlyKind?: QuestionKind,
+  seen: readonly string[] = [],
 ): QuestionRef[] {
+  const ages = new Map(seen.map((id, i) => [id, i + 1]))
+  const byAge = (a: QuestionRef, b: QuestionRef) => (ages.get(a.id) ?? 0) - (ages.get(b.id) ?? 0)
   const pools = categories
     .filter((c) => categoryIds.includes(c.id))
     .map((c) =>
@@ -21,7 +24,7 @@ export function pickQuestions(
           c[kind].map((q): QuestionRef => ({ categoryId: c.id, kind, id: q.id })),
         ),
         rng,
-      ),
+      ).sort(byAge),
     )
     .filter((pool) => pool.length > 0)
 
@@ -33,7 +36,7 @@ export function pickQuestions(
       if (picked.length < count) picked.push(pool[round])
     }
   }
-  return shuffle(picked, rng)
+  return shuffle(picked, rng).sort(byAge)
 }
 
 export type ResolvedQuestion =

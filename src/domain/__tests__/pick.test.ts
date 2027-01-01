@@ -14,6 +14,14 @@ const cats: Category[] = [
 ]
 
 describe('pickQuestions', () => {
+  it('zieht zuerst ungesehene Fragen, dann die älteste', () => {
+    const seen = ['a-m2', 'a-m1']
+    for (let seed = 0; seed < 200; seed++) {
+      const picked = pickQuestions(cats, ['a'], 3, createRng(seed), undefined, seen)
+      expect(picked.slice(0, 2).map(q => q.id).sort()).toEqual(['a-m3', 'a-o1'])
+      expect(picked[2].id).toBe('a-m2')
+    }
+  })
   it('zieht die gewünschte Anzahl verschiedener Fragen aus den gewählten Kategorien', () => {
     const refs = pickQuestions(cats, ['a', 'b'], 5, createRng(1))
     expect(refs).toHaveLength(5)

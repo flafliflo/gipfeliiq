@@ -45,6 +45,7 @@ export interface QuestionRef {
 export const turnsPerPlayer = [3, 5, 8]
 
 export interface RoomSettings {
+  autoNext?: boolean
   categoryIds: string[]
   count: number
   perPlayer?: number
@@ -68,6 +69,7 @@ export interface RoomState {
   index: number
   /** Zeitpunkt (ms), an dem die aktuelle Frage endet */
   deadline: number | null
+  nextAt?: number | null
   /** Im Modus „abwechselnd“: wer die aktuelle Frage beantwortet */
   turnPlayerId: string | null
   roundId?: string
@@ -94,6 +96,7 @@ export type RoomEvent =
   | { type: 'team'; playerId: string; team: Team }
   | { type: 'answer'; now?: number; joker?: boolean; playerId: string; index: number; points: number; detail?: AnswerDetail }
   | { type: 'reveal' }
+  | { type: 'togglePause' }
   | { type: 'next'; now: number }
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
@@ -179,7 +182,8 @@ export function createRoom(code: string, host: Player, settings: RoomSettings): 
     hostId: host.id,
     phase: 'lobby',
     players: [{ ...newPlayer(safePlayer(host)), team: settings.teams ? teamNames[0] : undefined }],
-    settings,
+    settings: { ...settings, autoNext: settings.autoNext ?? true },
+    nextAt: null,
     questions: [],
     index: 0,
     deadline: null,
@@ -314,6 +318,8 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       )
       return { ...state, players, phase: questionDone(state, players) ? 'reveal' : 'question' }
     }
+    case 'togglePause':
+      return state.phase === 'reveal' && state.settings.autoNext ? { ...state } : null
     case 'reveal':
       if (state.phase !== 'question') return null
       return {
@@ -337,10 +343,17 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
   }
 }
 
-export function roomReducer(state: RoomState, event: RoomEvent): RoomState {
+export function roomReducer(state: RoomState, event: RoomEvent, now?: number): RoomState {
   if (!event) return state
+  if (event.type === 'answer' && state.deadline !== null && event.now !== undefined && event.now > state.deadline + 1500) return state
   const next = apply(state, event)
   if (!next) return state
+  if (next.phase !== 'reveal') next.nextAt = null
+  else if (state.phase !== 'reveal' || event.type === 'togglePause') {
+    const start = now ?? (event.type === 'answer' ? event.now : undefined) ?? state.deadline
+    const delay = next.players.filter(p => p.connected).length >= 5 ? 12000 : 9000
+    next.nextAt = next.settings.autoNext && state.nextAt == null && start != null ? start + delay : null
+  }
   if (state.phase === 'question' && next.phase === 'reveal' && isTurns(next)) {
     const turn = next.players.find(p => p.id === next.turnPlayerId)
     if (turn?.connected) {
@@ -376,7 +389,8 @@ export function validState(s: RoomState) {
     && Number.isFinite(settings.seconds) && settings.seconds > 0
     && (settings.perPlayer === undefined || turnsPerPlayer.includes(settings.perPlayer))
     && (settings.mode === undefined || ['together', 'turns'].includes(settings.mode))
-    && [settings.speedBonus, settings.jokers, settings.teams].every(v => v === undefined || typeof v === 'boolean')
+    && [settings.speedBonus, settings.jokers, settings.teams, settings.autoNext].every(v => v === undefined || typeof v === 'boolean')
+    && (s.nextAt == null || (phase === 'reveal' && settings.autoNext === true && Number.isFinite(s.nextAt)))
     && Array.isArray(players) && players.some(p => p.id === s.hostId)
     && new Set(players.map(p => p.id)).size === players.length
     && (s.turnPlayerId === null || players.some(p => p.id === s.turnPlayerId))

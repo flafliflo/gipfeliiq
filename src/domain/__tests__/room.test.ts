@@ -185,7 +185,7 @@ describe('Raumoptionen', () => {
   const ready = roomReducer(lobby(), { type: 'settings', settings: options })
   const game = roomReducer(ready, start)
 
-  it.each([[0, 150], [15000, 125], [30000, 100], [35000, 100], [-1, 150]])('Tempo bei %i ms', (now, score) => {
+  it.each([[0, 150], [15000, 125], [30000, 100], [31500, 100], [31501, 0], [35000, 0], [-1, 150]])('Tempo bei %i ms', (now, score) => {
     expect(roomReducer(game, { ...answer, now }).players[0].score).toBe(score)
   })
 

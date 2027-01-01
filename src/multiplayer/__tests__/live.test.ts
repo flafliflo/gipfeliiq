@@ -202,7 +202,37 @@ function wire() {
   return { transport, send, get events() { return handlers } }
 }
 
-it('wiederholt auch bei gleicher Version bis zur Bestätigung mit null Punkten', async () => {
+it('lädt einen Spielstand ohne automatisches Weitergehen aus der Vorversion', async () => {
+  const { host, options } = await setup()
+  host.start([question])
+  host.reveal()
+  const saved = structuredClone(host.state!)
+  delete saved.nextAt
+  delete saved.settings.autoNext
+  host.disconnect()
+  options.store.save(saved, Date.now())
+  const resumed = RoomSession.resume(options)
+  vi.advanceTimersByTime(15000)
+  expect(resumed.state?.phase).toBe('reveal')
+  resumed.leave()
+})
+
+it('sendet den letzten Zwischenstand nach 250 ms', () => {
+  vi.useFakeTimers()
+  const w = wire()
+  const host = RoomSession.host({ transport: w.transport, me, settings, code: 'ABCD' })
+  host.start([question])
+  w.send.mockClear()
+  for (const label of ['A', 'B', 'C']) host.sendDraft(0, { kind: 'order', order: [label] })
+  vi.advanceTimersByTime(249)
+  expect(w.send).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(1)
+  expect(w.send).toHaveBeenCalledTimes(2)
+  expect(w.send.mock.lastCall?.[0].detail.order).toEqual(['C'])
+  host.leave()
+})
+
+it('wiederholt nur nach zwei Sekunden oder Wiederverbindung bis zur Bestätigung mit null Punkten', async () => {
   const { host, options } = await setup()
   host.start([question])
   const w = wire()
@@ -212,11 +242,13 @@ it('wiederholt auch bei gleicher Version bis zur Bestätigung mit null Punkten',
   guest.answer(0, 0)
   w.events.onMessage(message)
   w.events.onPresence([])
-  vi.advanceTimersByTime(2000)
-  expect(w.send).toHaveBeenCalledTimes(4)
+  vi.advanceTimersByTime(1999)
+  expect(w.send).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(1)
+  expect(w.send).toHaveBeenCalledTimes(2)
   w.events.onStatus(false)
   w.events.onStatus(true)
-  expect(w.send).toHaveBeenCalledTimes(5)
+  expect(w.send).toHaveBeenCalledTimes(3)
   const event = w.send.mock.calls[0][0]
   expect(event.roundId).toBe(host.state?.roundId)
   const peer = options.transport.join(options.code, ben, { onPresence() {}, onStatus() {}, onMessage() {} })
@@ -224,7 +256,7 @@ it('wiederholt auch bei gleicher Version bis zur Bestätigung mit null Punkten',
   await settle()
   w.events.onMessage({ type: 'state', state: host.state! })
   vi.advanceTimersByTime(4000)
-  expect(w.send).toHaveBeenCalledTimes(5)
+  expect(w.send).toHaveBeenCalledTimes(3)
   guest.leave()
   peer.leave()
   host.leave()

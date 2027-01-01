@@ -31,6 +31,9 @@ export class RoomSession {
   /** Zählt jede Änderung; daran erkennt die Ansicht, ob sie etwas verpasst hat. */
   revision = 0
   private latestDraft: Draft | null = null
+  private draftTimer?: ReturnType<typeof setTimeout>
+  private lastDraftAt = -Infinity
+  private broadcast?: ReturnType<typeof setTimeout>
   readonly isHost: boolean
   readonly me: Player
   readonly code: string
@@ -75,10 +78,10 @@ export class RoomSession {
     this.state = initial
     this.now = options.now ?? Date.now
     if (initial) this.store = options.store
+    if (initial && typeof document !== 'undefined') document.addEventListener('visibilitychange', this.wake)
     if (resumed) {
       this.waitingForSync = true
-      if (initial?.phase === 'question' && initial.deadline !== null && initial.deadline <= this.now()) this.reveal()
-      else this.scheduleReveal()
+      this.wake()
     }
     this.connection = options.transport.join(options.code, { ...this.me, host: this.isHost }, {
       onStatus: online => {
@@ -142,6 +145,10 @@ export class RoomSession {
     this.dispatch({ type: 'next', now: this.now() })
   }
 
+  togglePause() {
+    this.dispatch({ type: 'togglePause' })
+  }
+
   /** Zwischenstand der aktuellen Frage (nur gültig, solange diese Frage läuft) */
   get draft(): Draft | null {
     const d = this.latestDraft
@@ -150,7 +157,16 @@ export class RoomSession {
 
   sendDraft(index: number, detail: AnswerDetail) {
     this.latestDraft = { playerId: this.me.id, index, detail }
-    this.send({ type: 'draft', ...this.latestDraft })
+    if (this.draftTimer) return
+    const send = () => {
+      this.draftTimer = undefined
+      if (!this.draft || this.draft.playerId !== this.me.id) return
+      this.lastDraftAt = this.now()
+      this.send({ type: 'draft', ...this.draft })
+    }
+    const wait = this.lastDraftAt + 250 - this.now()
+    if (wait > 0) this.draftTimer = setTimeout(send, wait)
+    else send()
   }
 
   switchTeam(team: Team) {
@@ -177,7 +193,14 @@ export class RoomSession {
   }
 
   get localDeadline() {
-    const deadline = this.state?.deadline
+    return this.localTime(this.state?.deadline)
+  }
+
+  get localNextAt() {
+    return this.localTime(this.state?.nextAt)
+  }
+
+  private localTime(deadline?: number | null) {
     return deadline == null ? null : deadline - (Number.isFinite(this.offset) ? this.offset : 0)
   }
 
@@ -211,6 +234,9 @@ export class RoomSession {
 
   disconnect() {
     this.closed = true
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.wake)
+    clearTimeout(this.broadcast)
+    clearTimeout(this.draftTimer)
     this.feed.clear()
     this.clearDepartures()
     this.stopRetry()
@@ -228,28 +254,39 @@ export class RoomSession {
   /** Nur der Host verändert den Zustand. */
   private dispatch(event: RoomEvent) {
     if (this.closed || !this.isHost || !this.state) return
-    const next = roomReducer(this.state, event.type === 'answer' ? { ...event, now: this.now() } : event)
+    const now = this.now()
+    const next = roomReducer(this.state, event.type === 'answer' ? { ...event, now } : event, now)
     if (next === this.state) return
     this.state = next
     this.store?.save(next, this.now())
-    this.scheduleReveal()
-    this.send({ type: 'state', state: next })
+    if (next.phase === 'question' && (event.type === 'answer' || event.type === 'bet')) {
+      this.broadcast ??= setTimeout(this.publish, 200)
+    } else {
+      this.schedule()
+      this.publish()
+    }
     this.notify()
   }
 
-  private scheduleReveal() {
+  private publish = () => {
+    clearTimeout(this.broadcast)
+    this.broadcast = undefined
+    if (this.state) this.send({ type: 'state', state: this.state })
+  }
+
+  private wake = () => {
+    const s = this.state
+    if (s?.phase === 'question' && s.deadline !== null && s.deadline <= this.now()) this.reveal()
+    else if (s?.nextAt != null && s.nextAt <= this.now()) this.next()
+    else this.schedule()
+  }
+
+  private schedule() {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     const s = this.state
-    if (s?.phase === 'question' && s.deadline !== null) {
-      const index = s.index
-      this.timer = setTimeout(
-        () => {
-          if (this.state?.phase === 'question' && this.state.index === index) this.reveal()
-        },
-        Math.max(0, s.deadline - this.now()),
-      )
-    }
+    const due = s?.phase === 'question' ? s.deadline : s?.nextAt
+    if (due != null) this.timer = setTimeout(this.wake, Math.max(0, due - this.now()))
   }
 
   private onMessage(message: RoomMessage) {
@@ -297,7 +334,7 @@ export class RoomSession {
       else if (newer && (changed || state.phase !== 'question')) {
         this.missedAnswer = true
         this.stopRetry()
-      } else this.resend()
+      }
     }
     if (newer) this.state = { ...state, players: state.players.map(safePlayer) }
     if (newer || previous !== this.offset) this.notify()
@@ -318,7 +355,6 @@ export class RoomSession {
     }
     const players = [...unique.values()]
     this.present = players
-    this.resend()
     if (this.isHost && this.state) {
       if (!this.online) return
       if (this.waitingForSync) {
@@ -345,7 +381,7 @@ export class RoomSession {
         }, 5000))
       }
       // Neue Gäste brauchen den aktuellen Stand, auch wenn sich nichts geändert hat
-      this.send({ type: 'state', state: this.state })
+      this.publish()
     }
     this.notify()
   }

@@ -1,6 +1,9 @@
 import { Check, Copy, Crown, LogOut } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { wonRoom } from '../effects/room'
+import type { AnswerDetail } from '../domain/room'
+import { seenQuestions } from '../storage/history'
+import { usePlayScreen } from './usePlayScreen'
 import type { Category } from '../content/types'
 import { pickQuestions, resolveQuestion } from '../domain/pick'
 import { createRng, seedFrom, type Rng } from '../domain/random'
@@ -42,6 +45,7 @@ const OPTIONS = [
   ['speedBonus', 'Tempo-Bonus', 'Bis zu 50 % mehr für Tempo.'],
   ['jokers', 'Joker', 'Einmal pro Runde doppelt punkten.'],
   ['teams', 'Teams', 'Der höhere Punkteschnitt gewinnt.'],
+  ['autoNext', 'Automatisch weiter', 'Nach der Auflösung geht es von selbst weiter.'],
 ] as const
 
 const MODES = [
@@ -104,6 +108,16 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const turns = state?.settings.mode === 'turns'
   const turnPlayer = turns ? state.players.find(p => p.id === state.turnPlayerId) : undefined
   const myTurn = !turns || state.turnPlayerId === session.me.id
+  const mine = state?.players.find(p => p.id === session.me.id)
+  const ref = state?.questions[state.index]
+  const resolved = ref && state?.phase !== 'finished' ? resolveQuestion(categories, ref) : null
+  usePlayScreen(true, resolved?.question.id)
+  const sounded = useRef('')
+  useEffect(() => {
+    if (turns || state?.phase !== 'reveal' || mine?.lastBase == null || sounded.current === question) return
+    sounded.current = question
+    play({ points: mine.lastBase })
+  }, [turns, state?.phase, mine, question, play])
   const header = (
     <>
       {!session.online && <p className="banner" role="status">Verbindung unterbrochen. Wir verbinden dich neu.</p>}
@@ -158,7 +172,6 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     </p>
   )
 
-  const mine = state.players.find((p) => p.id === me.id)
   const blocked = !teamsReady(state)
   const reason = blocked && <p className="muted">Jedes Team braucht mindestens eine Person.</p>
   const otherTeam = mine?.team === teamNames[0] ? teamNames[1] : teamNames[0]
@@ -175,7 +188,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const startRound = () => {
     const count = turns ? (settings.perPlayer ?? turnsPerPlayer[0]) * state.players.filter(p => p.connected).length : settings.count
     onStart?.(settings.categoryIds)
-    session.start(pickQuestions(categories, settings.categoryIds, count, rng))
+    session.start(pickQuestions(categories, settings.categoryIds, count, rng, undefined, seenQuestions()))
   }
   const reactions = <RoomReactions session={session} />
   const actions = session.isHost ? (
@@ -329,8 +342,6 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     )
   }
 
-  const ref = state.questions[state.index]
-  const resolved = ref ? resolveQuestion(categories, ref) : null
   // Gleicher Seed für alle im Raum: alle sehen die Antworten in derselben Reihenfolge
   const questionRng = createRng(seedFrom(`${state.code}:${state.index}:${ref?.id ?? ''}`))
   const progress = (
@@ -381,10 +392,10 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
             state={state}
             check={(points) => {
               setSubmittedQuestion(question)
-              play({ points })
+              if (turns) play({ points })
               check(points)
             }}
-            key={`${state.index}-${ref.id}`}
+            key={question}
             resolved={resolved}
             rng={questionRng}
             maps={maps}
@@ -404,6 +415,12 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
         {banner}
         {!session.isHost && reactions}
         <div className="live-bar">{progress}</div>
+        {session.localNextAt !== null && <Countdown deadline={session.localNextAt} />}
+        {session.isHost && settings.autoNext && (
+          <button className="btn btn-ghost" onClick={() => session.togglePause()}>
+            {state.nextAt == null ? 'Weiterlaufen' : 'Pause'}
+          </button>
+        )}
         <section className="reveal" aria-labelledby="reveal-title">
           <h1 id="reveal-title" className="section-title">
             Zwischenstand
@@ -412,22 +429,16 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
             <p className="reveal-mine">{mine.betWon ? 'Richtig getippt: +25 Punkte' : 'Knapp daneben getippt'}</p>
           )}
           {mine && mine.lastPoints !== null && <p className="reveal-mine">Du: +{mine.lastPoints} Punkte</p>}
+          {mine?.lastJoker && <p>Dein Joker zählt!</p>}
           {resolved && (
             <>
               <h2 className="question-title">{questionTitle(resolved)}</h2>
-              <AnswerBoard
-                resolved={resolved}
-                maps={maps}
-                showSolution
-                entries={state.players
-                  .filter(p => state.settings.mode !== 'turns' || p.id === state.turnPlayerId)
-                  .map((p) => ({ player: p, detail: p.lastAnswer }))}
-              />
+              <RevealAnswers state={state} resolved={resolved} maps={maps} session={session} />
             </>
           )}
           {state.settings.teams && <TeamBar state={state} />}
           <Scoreboard state={state} meId={me.id} />
-          {!session.isHost && <p className="pulse">Gleich geht’s weiter …</p>}
+          {!session.isHost && state.nextAt == null && <p className="pulse">Warte auf den Host …</p>}
         </section>
         {actions}
       </main>
@@ -544,14 +555,46 @@ interface RoomQuestionProps extends Pick<Props, 'session' | 'maps' | 'rng'> {
   resolved: NonNullable<ReturnType<typeof resolveQuestion>>
 }
 
+function Countdown({ deadline }: { deadline: number }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(timer)
+  }, [])
+  return <p role="timer">Weiter in {Math.max(0, Math.ceil((deadline - now) / 1000))} s</p>
+}
+
+function RevealAnswers({ state, resolved, maps, session }: Omit<RoomQuestionProps, 'check' | 'rng'>) {
+  const turns = state.settings.mode === 'turns'
+  const [open, setOpen] = useState(() => window.innerWidth >= 900 || state.players.filter(p => p.lastPoints !== null).length <= 2)
+  const expandable = !turns && resolved.kind !== 'place'
+  const entries = state.players
+    .filter(p => turns ? p.id === state.turnPlayerId : !expandable || open || p.id === session.me.id)
+    .map(player => ({ player, detail: player.lastAnswer }))
+  return (
+    <>
+      <AnswerBoard resolved={resolved} maps={maps} showSolution entries={entries} />
+      {expandable && <button className="btn btn-glacier" aria-expanded={open} onClick={() => setOpen(!open)}>Alle Antworten</button>}
+    </>
+  )
+}
+
 function RoomQuestion({ session, state, check, resolved, maps, rng }: RoomQuestionProps) {
   const [joker, setJoker] = useState(false)
-  const [checked, setChecked] = useState(false)
+  const [answer, setAnswer] = useState<AnswerDetail | null>(null)
   const mine = state.players.find((p) => p.id === session.me.id)
-  if (!checked && mine?.lastPoints != null) {
-    return <p role="status">Deine Antwort zählt schon. Warte auf die Auflösung.</p>
+  if (mine && (answer || mine.lastPoints !== null)) {
+    return (
+      <section className="question">
+        <p role="status">Abgegeben</p>
+        <h2 className="question-title">{questionTitle(resolved)}</h2>
+        {mine.lastAnswer || answer
+          ? <AnswerBoard resolved={resolved} maps={maps} entries={[{ player: mine, detail: mine.lastAnswer ?? answer }]} />
+          : <p>Deine Antwort zählt schon. Warte auf die Auflösung.</p>}
+      </section>
+    )
   }
-  const available = state.settings.jokers && mine && !mine.jokerUsed && mine.lastPoints === null && !checked
+  const available = state.settings.jokers && mine && !mine.jokerUsed
   return (
     <>
       {available && (
@@ -560,7 +603,6 @@ function RoomQuestion({ session, state, check, resolved, maps, rng }: RoomQuesti
           Joker: doppelte Punkte
         </button>
       )}
-      {checked && mine?.lastPoints == null && <p role="status">Der Host hat deine Punkte noch nicht bestätigt.</p>}
       <QuestionView
         resolved={resolved}
         rng={rng}
@@ -569,12 +611,11 @@ function RoomQuestion({ session, state, check, resolved, maps, rng }: RoomQuesti
         onDraft={state.settings.mode === 'turns' ? (detail) => session.sendDraft(state.index, detail) : undefined}
         onChecked={(points, detail) => {
           check(points)
-          setChecked(true)
+          setAnswer(detail)
           session.answer(state.index, points, detail, !!available && joker)
         }}
         onDone={() => {}}
       />
-      {mine?.lastJoker && <p role="status" className="reveal-mine">Dein Joker zählt! Insgesamt +{mine.lastPoints} Punkte</p>}
     </>
   )
 }

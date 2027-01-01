@@ -9,6 +9,8 @@ import { isSolved, streak, BLITZ_MS, ROUND_SIZE, pickQuestionDeck, sumPoints, sw
 import type { BestScoreStore } from '../storage/best-scores'
 import type { SoloStore } from '../storage/solo'
 import { useSound } from './useSound'
+import { seenQuestions } from '../storage/history'
+import { usePlayScreen } from './usePlayScreen'
 
 export type Choice = { mode: Mode; questions?: QuestionRef[] } | { mode: 'training'; categoryId: string }
 
@@ -34,7 +36,7 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
   const [scores, setScores] = useState(() => day ? solo.days()[day] ?? [] : [])
   const [index, setIndex] = useState(scores.length)
   const [questions, setQuestions] = useState(() => {
-    if (choice.mode === 'training') return pickQuestions(categories, [choice.categoryId], ROUND_SIZE, rng)
+    if (choice.mode === 'training') return pickQuestions(categories, [choice.categoryId], ROUND_SIZE, rng, undefined, seenQuestions())
     if (day) return pickDailyTour(categories, day)
     if (choice.mode === 'practice') return choice.questions ?? solo.errors().slice(0, ROUND_SIZE)
     return pickQuestionDeck(categories, rng)
@@ -50,6 +52,8 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
   const title = choice.mode === 'training'
     ? categories.find((c) => c.id === choice.categoryId)!.name : SOLO_TITLES[choice.mode]
   const ref = questions[index]
+  const current = finished ? null : resolveQuestion(categories, ref)
+  usePlayScreen(!finished, current?.question.id)
   const total = sumPoints(scores)
   const displayed = mode === 'training' ? sumPoints(scores.slice(0, index)) : total
   const solved = scores.filter((n) => n >= 50).length
@@ -131,6 +135,6 @@ export function useSoloRound({ choice, content, rng, solo, store, now, profile, 
   return {
     mode, endless, title, day, scores, index, questions, finished, record, deadline, paused,
     questionRng, maps, total, displayed, solved, lives, gains, check, next,
-    current: finished ? null : resolveQuestion(categories, ref),
+    current,
   }
 }

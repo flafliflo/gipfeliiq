@@ -10,6 +10,8 @@ import { createRoom, roomReducer } from '../../domain/room'
 import { createMemoryHub } from '../../multiplayer/memory-transport'
 import { RoomSession } from '../../multiplayer/session'
 import { RoomScreen } from '../RoomScreen'
+import { rememberQuestion, seenQuestions } from '../../storage/history'
+import { EffectContext } from '../useSound'
 import { categoriesFixture, mapsFixture, matchFixture } from './fixtures'
 
 const anna = { id: 'a', name: 'Anna', color: 'gold' }
@@ -22,6 +24,57 @@ async function settle() {
 }
 
 describe('RoomScreen', () => {
+  it('zeigt auf dem Handy zuerst nur die eigene Antwort und spielt den Ton erst bei der Auflösung', async () => {
+    const transport = createMemoryHub().transport()
+    const options = { transport, code: 'ABCD', settings: { categoryIds: ['kantone'], count: 1, seconds: 30 } }
+    const host = RoomSession.host({ ...options, me: anna })
+    const guest = RoomSession.guest({ ...options, me: ben })
+    const third = RoomSession.guest({ ...options, me: { ...ben, id: 'c', name: 'Clara' } })
+    await settle()
+    host.start([{ categoryId: 'kantone', kind: 'match', id: matchFixture.id }])
+    await settle()
+    const play = vi.fn()
+    vi.stubGlobal('innerWidth', 375)
+    const view = render(
+      <EffectContext.Provider value={{ play, settings: { sound: true, confetti: false }, toggle() {} }}>
+        <RoomScreen session={host} categories={categoriesFixture} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />
+      </EffectContext.Provider>,
+    )
+    try {
+      const detail = { kind: 'match' as const, assignment: { Tessin: 'Chur' } }
+      act(() => host.answer(0, 0, detail))
+      expect(view.getByText('1 von 3 haben geantwortet')).toBeInTheDocument()
+      expect(view.getByText('Chur')).toBeInTheDocument()
+      expect(play).not.toHaveBeenCalled()
+      await act(async () => { guest.answer(0, 0, detail); third.answer(0, 0, detail) })
+      expect(play).toHaveBeenCalledExactlyOnceWith('soft')
+      expect(view.getByText('Weiter in 9 s')).toBeInTheDocument()
+      const button = view.getByRole('button', { name: 'Alle Antworten' })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(view.queryByRole('columnheader', { name: 'Ben' })).toBeNull()
+      expect(view.getByRole('columnheader', { name: 'Anna' })).toBeInTheDocument()
+      fireEvent.click(button)
+      expect(view.getByRole('columnheader', { name: 'Ben' })).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+      view.unmount()
+      host.leave()
+      guest.leave()
+      third.leave()
+    }
+  })
+
+  it('merkt die letzten 1200 Fragen und verträgt beschädigten Speicher', () => {
+    localStorage.setItem('gipfeliiq.seen', '{')
+    expect(seenQuestions()).toEqual([])
+    localStorage.setItem('gipfeliiq.seen', JSON.stringify(Array.from({ length: 1200 }, (_, i) => String(i))))
+    rememberQuestion('neu')
+    rememberQuestion('1')
+    expect(seenQuestions()).toHaveLength(1200)
+    expect(seenQuestions()[0]).toBe('2')
+    expect(seenQuestions().slice(-2)).toEqual(['neu', '1'])
+    localStorage.removeItem('gipfeliiq.seen')
+  })
   it('zeigt den Raum, auch wenn der Zustand vor dem Abonnieren ankommt', () => {
     let deliver = () => {}
     const session = RoomSession.guest({
@@ -115,7 +168,7 @@ describe('RoomScreen', () => {
     expect(g.getByText('Schafft Anna das?')).toBeInTheDocument()
     await user.click(g.getByRole('button', { name: 'Nein' }))
     await settle()
-    expect(g.getByText('Dein Tipp: Nein')).toBeInTheDocument()
+    expect(await g.findByText('Dein Tipp: Nein')).toBeInTheDocument()
     // Anna ist dran, Ben schaut zu
     expect(g.getByRole('button', { name: 'Käse' })).toBeInTheDocument()
     await user.click(g.getByRole('button', { name: 'Käse' }))
@@ -178,8 +231,18 @@ it('zeigt Optionen, Joker, Teamwertung und Gipfel', async () => {
   await user.click(h.getByRole('button', { name: 'Prüfen' }))
   expect(h.queryByRole('button', { name: /Joker/ })).not.toBeInTheDocument()
   expect(h.getByRole('button', { name: 'Feuer' })).toBeInTheDocument()
-  expect(h.getByText(/Dein Joker zählt/)).toBeInTheDocument()
+  expect(h.getByText('Abgegeben')).toBeInTheDocument()
+  const other = render(<RoomScreen session={guest} categories={categoriesFixture} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />)
+  await settle()
+  for (const screen of [view.container, other.container]) {
+    expect(screen.querySelector('.answer-solution,.is-right,.is-wrong,.mark-right,.mark-wrong,.feedback')).toBeNull()
+    expect(screen).not.toHaveTextContent(/Dein Joker zählt|\d+ Punkte|Lösung|von 4 richtig/)
+  }
   act(() => host.reveal())
+  await settle()
+  expect(h.getByText(/Dein Joker zählt/)).toBeInTheDocument()
+  expect(within(other.container).getByText('Lösung')).toBeInTheDocument()
+  expect(h.getByRole('button', { name: 'Alle Antworten' })).toHaveAttribute('aria-expanded', 'true')
   expect(h.getByRole('list', { name: 'Rangliste' })).toHaveTextContent(/Tempo .*Joker x2/)
   expect(h.getByRole('button', { name: 'Feuer' })).toBeInTheDocument()
   expect(h.getByRole('group', { name: 'Teamwertung' })).toHaveTextContent('Steinböcke')
@@ -290,6 +353,30 @@ it('aktualisiert dieselbe Statuszeile beim Zugwechsel', () => {
   act(() => events.onMessage({ type: 'state', state: roomReducer(reveal, { type: 'next', now: Date.now() }) }))
   expect(view.getByText('Du bist dran')).toBe(status)
   session.leave()
+})
+
+it('deckt beim Aufwachen sofort auf, erneuert die Sperre und gibt sie beim Verlassen frei', async () => {
+  const release = vi.fn()
+  const first = { release, released: false }
+  const request = vi.fn().mockResolvedValueOnce(first).mockResolvedValue({ release, released: false })
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
+  let now = Date.now()
+  const session = RoomSession.host({ transport: createMemoryHub().transport(), code: 'ABCD', me: ben,
+    now: () => now, settings: { count: 1, seconds: 30, categoryIds: ['kantone'] } })
+  session.start([{ categoryId: 'kantone', id: matchFixture.id, kind: 'match' }])
+  const view = render(<RoomScreen session={session} categories={categoriesFixture} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />)
+  await settle()
+  first.released = true
+  now += 32000
+  fireEvent(document, new Event('visibilitychange'))
+  await settle()
+  view.unmount()
+  Reflect.deleteProperty(navigator, 'wakeLock')
+  session.disconnect()
+  expect(session.state?.phase).toBe('reveal')
+  expect(request).toHaveBeenCalledWith('screen')
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(release).toHaveBeenCalled()
 })
 
 it('lässt unbestätigte Tipps wiederholen und schliesst nach der halben Zeit', () => {

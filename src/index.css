@@ -1433,6 +1433,11 @@ h3,
   background: var(--wrong-bg);
 }
 
+.banner.is-info {
+  border-color: var(--glacier);
+  background: rgb(92 225 230 / 0.12);
+}
+
 .lobby {
   display: grid;
   gap: 16px;

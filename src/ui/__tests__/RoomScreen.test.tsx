@@ -526,10 +526,10 @@ it('zeigt den Hostwechsel für vier Sekunden und behält die angefangene Antwort
     await settle()
     expect(view.getByRole('alert')).toHaveTextContent('Der Host ist weg. Gleich übernimmt jemand anderes.')
     await act(async () => vi.advanceTimersByTimeAsync(8000))
-    expect(view.getByText('Ben ist jetzt Host.')).toHaveAttribute('role', 'status')
+    expect(view.getByText('Du führst jetzt das Spiel.')).toHaveAttribute('role', 'status')
     expect(answer).toBeDisabled()
     act(() => vi.advanceTimersByTime(4000))
-    expect(view.queryByText('Ben ist jetzt Host.')).toBeNull()
+    expect(view.queryByText('Du führst jetzt das Spiel.')).toBeNull()
   } finally {
     guest.disconnect()
     vi.useRealTimers()

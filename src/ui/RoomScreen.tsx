@@ -87,9 +87,9 @@ export function RoomScreen({ sources, session, profile, solo, categories, maps, 
   const hostId = state?.hostId
   const hostName = state?.players.find(p => p.id === hostId)?.name
   useEffect(() => {
-    if (previousHost.current && previousHost.current !== hostId) setNotice(hostName + ' ist jetzt Host.')
+    if (previousHost.current && previousHost.current !== hostId) setNotice(hostId === session.me.id ? 'Du führst jetzt das Spiel.' : hostName + ' führt jetzt das Spiel.')
     previousHost.current = hostId
-  }, [hostId, hostName])
+  }, [hostId, hostName, session.me.id])
   useEffect(() => {
     if (!notice) return
     const timer = setTimeout(() => setNotice(''), 4000)
@@ -155,7 +155,7 @@ export function RoomScreen({ sources, session, profile, solo, categories, maps, 
           Raum verlassen
         </button>
       </header>
-      {notice && <p role="status" className="banner">{notice}</p>}
+      {notice && <p role="status" className="banner is-info">{notice}</p>}
       <dialog ref={dialog} className="leave-dialog" aria-labelledby="leave-title">
         <h2 id="leave-title">Raum verlassen?</h2>
         <p>{session.isHost && session.successor ? session.successor.name + ' übernimmt den Raum.' : 'Deine Punkte bleiben.'} Mit dem Code kannst du wieder beitreten.</p>

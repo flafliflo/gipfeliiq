@@ -250,6 +250,7 @@ it('zeigt Optionen, Joker, Teamwertung und Gipfel', async () => {
   expect(h.getByRole('button', { name: 'Feuer' })).toBeInTheDocument()
   expect(h.getByRole('group', { name: 'Teamwertung' })).toHaveTextContent('Steinböcke')
   await user.click(h.getByRole('button', { name: /^Zum Ergebnis/ }))
+  await user.click(h.getByRole('button', { name: 'Überspringen' }))
   expect(h.getByRole('button', { name: 'Feuer' })).toBeInTheDocument()
   const winner = h.getByRole('heading', { name: /Die .* stehen auf dem Gipfel!/ }).textContent
   await user.click(h.getByRole('button', { name: /wechseln/ }))
@@ -259,6 +260,7 @@ it('zeigt Optionen, Joker, Teamwertung und Gipfel', async () => {
   await user.click(h.getByRole('button', { name: 'Neue Runde' }))
   act(() => host.reveal())
   await user.click(h.getByRole('button', { name: /^Zum Ergebnis/ }))
+  await user.click(h.getByRole('button', { name: 'Überspringen' }))
   expect(h.getByRole('heading', { name: 'Beide Teams stehen auf dem Gipfel!' })).toBeInTheDocument()
   expect(h.getByText('Neue Runde').closest('.room-actions')).toBeTruthy()
   await user.click(h.getByText('Andere Kategorien'))

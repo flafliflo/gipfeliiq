@@ -1,0 +1,46 @@
+.tv .ceremony {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 57vw 33vw;
+  grid-template-rows: 1fr 1fr;
+  gap: 2vh 2vw;
+  min-height: 0;
+}
+
+/* Während der Feier steht das Podest gross in der Mitte, danach rückt es nach links oben. */
+.tv .podium.tv-podium {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  transform: translate(17.5vw, 36vh) scale(1.5);
+  transform-origin: center bottom;
+}
+
+.tv .playing .tv-podium { transition: transform .65s var(--ease); }
+.tv .results .tv-podium { transform: none; }
+.tv .tv-podium .podium-step { gap: .4vh; }
+.tv .tv-podium .podium-name, .tv .tv-podium .podium-score { font-size: 3vh; }
+.tv .tv-podium .avatar { font-size: 3.6vh; }
+.tv .tv-podium .podium-block { font-size: 4.6vh; height: 6vh; }
+.tv .tv-podium .podium-1 .podium-block { height: 13vh; }
+.tv .tv-podium .podium-2 .podium-block { height: 9vh; }
+.tv .ceremony .tv-ranks { grid-area: 1 / 2 / 3 / 3; }
+.tv .ceremony:not(.playing) .tv-ranks div { animation: none; }
+
+.tv .award-grid {
+  grid-area: 2 / 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+  gap: 1.2vh;
+}
+.tv .award-grid.is-few { grid-template-rows: 1fr; max-height: 22vh; }
+.tv .award-card {
+  align-content: center;
+  gap: 1vh 1vw;
+  padding: 1vh 1.4vw;
+  border-radius: 2vh;
+  font-size: 2.3vh;
+}
+.tv .award-card h2 { font-size: 3.1vh; }
+.tv .award-card strong { font-size: 2.7vh; }

@@ -5,7 +5,8 @@ import { ranking, teamNames, teamScores, type RoomState } from '../../domain/roo
 import { resolveQuestion } from '../../domain/pick'
 import { RoomSession } from '../../multiplayer/session'
 import type { RoomTransport } from '../../multiplayer/transport'
-import { FinishEffects, SoundButton } from '../Effects'
+import { Finish } from './Finish'
+import { SoundButton } from '../Effects'
 import { EffectContext } from '../useSound'
 import { usePlayScreen } from '../usePlayScreen'
 import { RoomReactions } from '../RoomReactions'
@@ -52,7 +53,7 @@ function Screen({ session, content }: { session: RoomSession, content: Content }
     </header>
     {state ? <section className="tv-phase" key={state.phase + state.index}>
       {state.phase === 'lobby' ? <Lobby state={state} content={content} /> :
-        state.phase === 'finished' ? <Finish state={state} /> :
+        state.phase === 'finished' ? <Finish state={state} teams={<Teams state={state} />} ranks={<Ranks state={state} />} /> :
           <Question state={state} session={session} content={content} />}
     </section> : <Waiting />}
     <RoomReactions session={session} />
@@ -170,24 +171,4 @@ function Ranks({ state }: { state: RoomState }) {
       </div>
     })}
   </aside>
-}
-
-function Finish({ state }: { state: RoomState }) {
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    const timer = setTimeout(() => setReady(true), 6000)
-    return () => clearTimeout(timer)
-  }, [])
-  return <>
-    <Teams state={state} />
-    <div className="tv-stage">
-      <div aria-label="Podest" className="tv-podium">
-        {ranking(state).slice(0, 3).map((p,i) =>
-          <div key={p.id}><Avatar player={p} size="9vh" /><span>{p.name}</span><strong>{i + 1}<b>{p.score}</b></strong></div>)}
-      </div>
-      {ready && <Ranks state={state} />}
-    </div>
-    {ready && <FinishEffects won />}
-    <p>Der Host startet die nächste Runde.</p>
-  </>
 }

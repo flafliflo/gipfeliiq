@@ -7,13 +7,14 @@ import { usePlayScreen } from './usePlayScreen'
 import type { Category } from '../content/types'
 import { pickQuestions, resolveQuestion } from '../domain/pick'
 import { createRng, seedFrom, type Rng } from '../domain/random'
-import { expectedLength, ranking, teamNames, teamScores, teamsReady, turnsPerPlayer, type RoomState } from '../domain/room'
+import { expectedLength, teamNames, teamScores, teamsReady, turnsPerPlayer, type RoomState } from '../domain/room'
 import type { RoomSession } from '../multiplayer/session'
 import type { ProfileStore } from '../storage/profile'
 import type { SoloStore } from '../storage/solo'
 import type { GameMaps } from '../content/maps'
 import { FinishEffects, SoundButton } from './Effects'
 import { useSound } from './useSound'
+import { Podium } from './Podium'
 import { RoundGains } from './Profile'
 import { RoomReactions } from './RoomReactions'
 import { useRoomProgress } from './useRoomProgress'
@@ -489,37 +490,18 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   }
 
   // Ziel: Podest und Rangliste
-  const [first, second] = teamScores(state)
-  const winners = first === second ? 'Beide Teams' : first > second ? 'Die Steinböcke' : 'Die Murmeltiere'
-  const podium = ranking(state).slice(0, 3)
   return (
     <main ref={room} className="room">
       {header}
       {banner}
       {!session.isHost && reactions}
-      {ready && (
-        <FinishEffects key={round} round={round} won={wonRoom(state, me.id)}
-          badges={gains.badges.length} stations={gains.stations.length} />
-      )}
       <section className="finish" aria-labelledby="finish-title">
-        <h1 id="finish-title" className="hero-title">
-          {state.settings.teams ? winners + ' stehen auf dem Gipfel!' : podium[0] ? `${podium[0].name} steht auf dem Gipfel!` : 'Fertig!'}
-        </h1>
-        {state.settings.teams && <TeamBar state={state} />}
-        <ol className="podium" aria-label="Podest">
-          {podium.map((p, i) => (
-            <li key={p.id} className={`podium-step podium-${i + 1}`}>
-              <Avatar player={p} size={i === 0 ? 64 : 48} />
-              <span className="podium-name">{p.name}</span>
-              <span className="podium-score">{p.score}</span>
-              <span className="podium-block" aria-hidden>
-                {i + 1}
-              </span>
-            </li>
-          ))}
-        </ol>
-        {profile && <RoundGains gains={gains} />}
-        <Scoreboard state={state} meId={me.id} />
+        <Podium key={round} state={state} teams={state.settings.teams && <TeamBar state={state} />}
+          effects={ready && <FinishEffects round={round} won={wonRoom(state, me.id)}
+            badges={gains.badges.length} stations={gains.stations.length} />}>
+          {profile && <RoundGains gains={gains} />}
+          <Scoreboard state={state} meId={me.id} />
+        </Podium>
         {state.settings.teams && <p>Nächste Runde: {mine?.team}</p>}
         {changeTeam}
         {session.isHost ? (

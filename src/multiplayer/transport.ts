@@ -1,5 +1,5 @@
 // Port für Echtzeit-Räume. Die App kennt nur dieses Interface; Adapter: Supabase, BroadcastChannel, Speicher (Tests).
-import type { AnswerDetail, Bet, Player, RoomState, Team } from '../domain/room'
+import type { AnswerDetail, Bet, Stake, Player, RoomState, Team } from '../domain/room'
 import type { Reaction } from './reactions'
 
 export interface Presence extends Player {
@@ -9,6 +9,7 @@ export interface Presence extends Player {
 
 export type RoomMessage =
   | Bet
+  | (Stake & { roundId?: string })
   | { type: 'reaction'; playerId: string; reaction: Reaction }
   | { type: 'state'; handover?: boolean; sentAt?: number; state: RoomState }
   | { type: 'team'; playerId: string; team: Team }

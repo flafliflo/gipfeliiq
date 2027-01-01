@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BADGE_IDS, STATIONS, type Gains } from '../domain/profile'
+import { isParty } from '../domain/party'
 import { basePoints, nextPerfectRun, type RoomState } from '../domain/room'
 import { swissDay } from '../domain/solo'
 import type { ProfileStore } from '../storage/profile'
@@ -47,7 +48,7 @@ function save(progress: Progress, earned: Gains) {
 }
 
 export function useRoomProgress(state: RoomState | null, playerId: string, profile?: ProfileStore, solo?: SoloStore) {
-  const round = state?.roundId ? JSON.stringify([state.code, state.hostId, state.roundId, playerId]) : ''
+  const round = state?.roundId ? JSON.stringify([state.code, state.roundHostId ?? state.hostId, state.roundId, playerId]) : ''
   const [progress, setProgress] = useState(() => load(round))
   if (progress.round !== round) setProgress(load(round))
   // Auch zwei Aufrufe vor dem nächsten Rendern dürfen nur einmal zählen.
@@ -61,7 +62,7 @@ export function useRoomProgress(state: RoomState | null, playerId: string, profi
       || !Number.isFinite(points) || progress.index >= state.index) return
     const ref = state.questions[state.index]
     const key = round + ':' + state.index
-    if (!ref || checked.current === key) return
+    if (!ref || isParty(ref) || checked.current === key) return
     checked.current = key
     const base = basePoints(points)
     const perfectRun = nextPerfectRun(mine, base)
@@ -69,6 +70,16 @@ export function useRoomProgress(state: RoomState | null, playerId: string, profi
     const earned = profile.record({ day: swissDay(Date.now()), points: base, perfectRun })
     setProgress(save({ ...progress, index: state.index }, earned))
   }
+
+  useEffect(() => {
+    if (!profile || state?.phase !== 'reveal' || !mine?.lastPoints || !isParty(state.questions[state.index])
+      || progress.round !== round || progress.index >= state.index) return
+    const key = round + ':' + state.index
+    if (checked.current === key) return
+    checked.current = key
+    const earned = profile.record({ day: swissDay(Date.now()), points: mine.lastPoints })
+    setProgress(save({ ...progress, index: state.index }, earned))
+  }, [profile, state, mine, progress, round])
 
   useEffect(() => {
     if (!profile || state?.phase !== 'finished' || !mine?.answered || progress.round !== round

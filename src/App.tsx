@@ -1,4 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { estimates } from './content/estimates'
+import { bluffs } from './content/bluffs'
+import { whoPrompts } from './content/who'
 import type { Category } from './content/types'
 import { createHostRoom } from './storage/host-room'
 import { createLocalProfile } from './storage/profile'
@@ -88,6 +91,8 @@ function GameScreens({ content, rng, store, stats, transport, storage, initialRo
             categoryIds: defaultSelection(categories, stats.favorites(DEFAULT_PICKS), rng),
             count: 10,
             seconds: 30,
+            party: true,
+            finale: true,
             speedBonus: true,
             jokers: true,
             teams: false,
@@ -139,6 +144,7 @@ function GameScreens({ content, rng, store, stats, transport, storage, initialRo
   if (screen.name === 'room') {
     return (
       <RoomScreen
+        sources={{ categories, estimates, bluffs, whoPrompts }}
         profile={profile}
         solo={solo}
         key={screen.session.code}

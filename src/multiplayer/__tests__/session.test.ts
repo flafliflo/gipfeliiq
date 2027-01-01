@@ -329,3 +329,62 @@ it('lässt den Bildschirm nur nach dem Stand fragen, aber nie mitspielen', async
   expect(seen).not.toContain('leave')
   expect(host.state?.players.map(p => p.id)).not.toContain(tv.me.id)
 })
+
+it.each(['question','vote','stake'])('übergibt bei %s und bestätigt den nächsten Schritt', async phase => {
+  const { host, guest } = setup()
+  await flush()
+  host.updateSettings({ ...settings, party: true, finale: true })
+  host.start([{ ...questions[0], kind: 'bluff', party: { prompt: 'Ort?', answer: 'Bern', decoys: ['Zug'] } }, questions[1]])
+  await flush()
+  if (phase !== 'question') {
+    host.answer(0,0,{ kind: 'lie', text: 'Chur' })
+    guest.answer(0,0,{ kind: 'lie', text: 'Genf' })
+    await flush()
+    guest.answer(0,0,{ kind: 'vote', option: guest.state!.options!.findIndex(o => o.text === 'Bern') })
+    await flush()
+    expect(host.state!.players[1].lastAnswer?.kind).toBe('vote')
+    if (phase === 'stake') {
+      host.reveal()
+      host.next()
+      await flush()
+    }
+  }
+  expect(host.state?.phase).toBe(phase)
+  host.leave()
+  await flush()
+  expect(guest.isHost).toBe(true)
+  if (phase === 'stake') guest.stake(100)
+  else if (phase === 'question') guest.answer(0,0,{ kind: 'lie', text: 'Genf' })
+  expect(guest.state?.phase).toBe(phase === 'stake' ? 'question' : phase === 'vote' ? 'reveal' : 'vote')
+  guest.disconnect()
+})
+
+it('wiederholt einen verlorenen Einsatz und beendet jeden Schritt zur eigenen Frist', async () => {
+  const transport = createMemoryHub().transport()
+  const host = RoomSession.host({ transport, code: 'ABCD', me: anna, settings: { ...settings, party: true, finale: true } })
+  const join = transport.join
+  let sent = 0
+  const guest = RoomSession.guest({ code: 'ABCD', me: ben, transport: { ...transport, join(...args) {
+    const connection = join(...args)
+    return { ...connection, send(message) {
+      if (message.type === 'stake' && ++sent === 1) return
+      connection.send(message)
+    } }
+  } } })
+  await flush()
+  host.start([{ ...questions[0], kind: 'bluff', party: { prompt: 'Ort?', answer: 'Bern', decoys: ['Zug'] } }, questions[1]])
+  await vi.advanceTimersByTimeAsync(45500)
+  expect(guest.state?.phase).toBe('vote')
+  await vi.advanceTimersByTimeAsync(25500)
+  expect(host.state?.phase).toBe('reveal')
+  host.next()
+  await flush()
+  guest.stake(25)
+  await vi.advanceTimersByTimeAsync(15500)
+  expect(sent).toBe(2)
+  expect(guest.state?.phase).toBe('question')
+  expect(host.state?.players.map(p => p.stake)).toEqual([0,13])
+  expect(host.localDeadline).toBe(Date.now() + 20000)
+  host.disconnect()
+  guest.disconnect()
+})

@@ -123,3 +123,81 @@ it('fragt nach acht Sekunden nach einem anderen Code', async () => {
     vi.useRealTimers()
   }
 })
+
+it.each(['estimate','who','bluff'] as const)('zeigt %s auf Handy und TV und hält das Finale geheim', async kind => {
+  const { host, categories, tv } = setup()
+  host.updateSettings({ ...host.state!.settings, party: true, finale: true })
+  const phone = render(<RoomScreen session={host} categories={categories} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />)
+  const screen = render(tv)
+  const party = kind === 'who' ? { prompt: 'Wer?' } : { prompt: 'Wo?', answer: kind === 'estimate' ? 1980 : 'Bern', unit: 'Jahr', decoys: ['Zug'] }
+  act(() => host.start([{ categoryId: 'kantone', id: 'test', kind, party },
+    { categoryId: categories[0].id, kind: 'match', id: matchFixture.id }]))
+  const display = screen.container
+  await waitFor(() => expect(display.textContent).toContain(party.prompt))
+  expect(display.textContent).not.toContain(String(party.answer))
+  if (kind === 'who') fireEvent.click(phone.getByRole('button',{ name: /Anna/ }))
+  else {
+    const field = phone.getByRole('textbox')
+    if (kind === 'bluff') {
+      fireEvent.change(field,{ target: { value: 'Bérn!' } })
+      expect(phone.getByText(/Das ist die richtige Antwort/)).toBeTruthy()
+    }
+    fireEvent.change(field,{ target: { value: kind === 'estimate' ? '1981' : 'Basel' } })
+    fireEvent.click(phone.getByText('Abgeben'))
+    if (kind === 'bluff') {
+      await waitFor(() => expect(display.textContent).toContain('Basel'))
+      expect(display.textContent).not.toContain('Bluff von')
+      expect(phone.getByRole('button',{ name: /Dein Bluff/ }).hasAttribute('disabled')).toBe(true)
+      fireEvent.click(phone.getByRole('button',{ name: 'Bern' }))
+    }
+  }
+  await waitFor(() => expect(display.textContent).toContain('Rangliste'))
+  expect(phone.container.textContent).toContain(kind === 'bluff' ? 'Bluff von Anna' : kind === 'estimate' ? '1980' : 'Anna')
+  act(() => host.next())
+  await waitFor(() => expect(display.textContent).toContain('Alle setzen geheim ihre Punkte'))
+  fireEvent.click(phone.getByRole('button',{ name: /Alles/ }))
+  expect(host.state?.phase).toBe('question')
+  act(() => host.reveal())
+  expect(phone.container.textContent).toContain('Einsatz verloren')
+  host.disconnect()
+})
+
+it('zeigt bei zehn Personen alle elf Optionen und erst danach die Autoren', async () => {
+  const { host, hub, tv } = setup()
+  const players = [host, ...Array.from({ length: 9 }, (_,i) => RoomSession.guest({
+    code: host.code, transport: hub.transport(), me: { id: String(i), name: 'Gast ' + i, color: 'gold' },
+  }))]
+  const { container } = render(tv)
+  await waitFor(() => expect(container.querySelectorAll('.tv-chips > span')).toHaveLength(10))
+  await act(async () => {
+    host.updateSettings({ ...host.state!.settings, party: true })
+    host.start([{ categoryId: 'kantone', id: 'ort', kind: 'bluff', party: { prompt: 'Ort?', answer: 'Bern' } }])
+    await Promise.resolve()
+    players.forEach((p,i) => p.answer(0,0,{ kind: 'lie', text: 'Ort ' + i }))
+  })
+  await waitFor(() => expect(container.querySelectorAll('.tv-options > div')).toHaveLength(11))
+  expect(container.textContent).not.toContain('Bluff von')
+  const option = host.state!.options!.findIndex(o => o.text === 'Bern')
+  await act(async () => players.forEach(p => p.answer(0,0,{ kind: 'vote', option })))
+  await waitFor(() => expect(container.querySelectorAll('.party-results > div')).toHaveLength(11))
+  expect(container.querySelectorAll('.tv-ranks > div')).toHaveLength(10)
+  expect(container.querySelector('.truth')?.textContent).toContain('Gast 8')
+  players.forEach(p => p.disconnect())
+})
+
+it.each(['estimate','bluff'] as const)('gibt die Eingabe bei %s kurz vor Ablauf ab', async kind => {
+  vi.useFakeTimers()
+  const { host, categories } = setup()
+  try {
+    host.updateSettings({ ...host.state!.settings, party: true })
+    host.start([{ categoryId: 'kantone', id: 'test', kind, party: { prompt: 'Wann?', answer: kind === 'estimate' ? 1980 : 'Bern' } }])
+    const view = render(<RoomScreen session={host} categories={categories} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />)
+    fireEvent.change(view.getByRole('textbox'), { target: { value: kind === 'estimate' ? '1’980' : '  Bad   Ragaz ' } })
+    await act(() => vi.advanceTimersByTimeAsync((kind === 'estimate' ? 30000 : 45000) - 200))
+    if (kind === 'estimate') expect(host.state?.players[0].score).toBe(150)
+    else expect(host.state?.options).toContainEqual({ text: 'Bad Ragaz', by: ['a'] })
+  } finally {
+    host.disconnect()
+    vi.useRealTimers()
+  }
+})

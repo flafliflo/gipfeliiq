@@ -1,4 +1,5 @@
 import { ranking, type RoomState } from '../domain/room'
+import { StakeResult } from './party/Results'
 import { Avatar } from './Avatar'
 
 interface Props {
@@ -34,6 +35,7 @@ export function Scoreboard({ state, meId }: Props) {
                 {p.lastJoker && <span>Joker x2</span>}
               </small>
             )}
+            {state.phase === 'reveal' && <StakeResult player={p} />}
             {state.settings.teams && <small>{p.roundTeam}</small>}
           </span>
           {showDelta && p.betWon && <span className="board-delta">+25</span>}

@@ -2214,3 +2214,16 @@ h3,
 @media (min-width: 768px) {
   .lobby-code-card .invite-qr { width: min(100%, 200px); }
 }
+
+.party-step, .party-step form, .party-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; overflow-wrap: anywhere; }
+.party-step { text-align: center; }
+.party-step > strong, .party-results > strong, .party-results .truth { color: var(--glacier); }
+.party-step > strong { font-size: 1.3rem; }
+.party-step p { margin: 0; }
+.party-step .btn { min-height: 48px; white-space: normal; }
+.party-step label span { display: flex; gap: .6rem; align-items: center; margin-top: .5rem; }
+.party-step input { flex: 1; min-width: 0; font-size: 1.5rem; min-height: 52px; }
+.party-results > strong { font-size: 2rem; }
+.party-results > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .75rem; background: var(--surface-strong); border-radius: .8rem; }
+.party-results small { flex-basis: 100%; text-align: left; color: var(--mist); }
+.stake-result { display: block; overflow-wrap: anywhere; }

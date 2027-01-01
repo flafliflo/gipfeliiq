@@ -7,7 +7,11 @@ import { usePlayScreen } from './usePlayScreen'
 import type { Category } from '../content/types'
 import { pickQuestions, resolveQuestion } from '../domain/pick'
 import { createRng, seedFrom, type Rng } from '../domain/random'
-import { expectedLength, ranking, teamNames, teamScores, teamsReady, turnsPerPlayer, type RoomState } from '../domain/room'
+import { mixParty, type PartySources } from '../domain/party-pick'
+import { isParty } from '../domain/party'
+import { PartyStep } from './party/PartyStep'
+import { Results, StakeResult } from './party/Results'
+import { active, stepSeconds, expectedLength, ranking, teamNames, teamScores, teamsReady, turnsPerPlayer, type RoomState } from '../domain/room'
 import type { RoomSession } from '../multiplayer/session'
 import type { ProfileStore } from '../storage/profile'
 import type { SoloStore } from '../storage/solo'
@@ -28,6 +32,7 @@ import { Trail } from './SoloGame'
 import { Timer } from './Timer'
 
 interface Props {
+  sources?: PartySources
   profile?: ProfileStore
   solo?: SoloStore
   session: RoomSession
@@ -42,6 +47,8 @@ interface Props {
 }
 
 const OPTIONS = [
+  ['party', 'Partyrunden', 'Schätzen, Bluff und «Wer von uns?» zwischen den Fragen.'],
+  ['finale', 'Finale', 'Vor der letzten Frage setzt jeder Punkte.'],
   ['speedBonus', 'Tempo-Bonus', 'Bis zu 50 % mehr für Tempo.'],
   ['jokers', 'Joker', 'Einmal pro Runde doppelt punkten.'],
   ['teams', 'Teams', 'Der höhere Punkteschnitt gewinnt.'],
@@ -67,7 +74,7 @@ function useSession(session: RoomSession) {
   return session
 }
 
-export function RoomScreen({ session, profile, solo, categories, maps, rng, favorites = [], onStart, onLeave }: Props) {
+export function RoomScreen({ sources, session, profile, solo, categories, maps, rng, favorites = [], onStart, onLeave }: Props) {
   useSession(session)
   const [submittedQuestion, setSubmittedQuestion] = useState('')
   const [notFound, setNotFound] = useState(false)
@@ -95,9 +102,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     received.current = latest
     play({ reaction: true })
   }, [latest, play])
-  // Der Fortschritt bleibt beim Hostwechsel derselben Runde zugeordnet.
-  const progressState = state?.roundHostId && state.roundHostId !== state.hostId ? { ...state, hostId: state.roundHostId } : state
-  const { check, gains, round, ready } = useRoomProgress(progressState, session.me.id, profile, solo)
+  const { check, gains, round, ready } = useRoomProgress(state, session.me.id, profile, solo)
 
   useEffect(() => {
     if (state) return
@@ -127,8 +132,8 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const myTurn = !turns || state.turnPlayerId === session.me.id
   const mine = state?.players.find(p => p.id === session.me.id)
   const ref = state?.questions[state.index]
-  const resolved = ref && state?.phase !== 'finished' ? resolveQuestion(categories, ref) : null
-  usePlayScreen(true, resolved?.question.id)
+  const resolved = ref && !isParty(ref) && state?.phase !== 'finished' ? resolveQuestion(categories, ref) : null
+  usePlayScreen(true, state?.phase === 'stake' ? undefined : ref?.id)
   const sounded = useRef('')
   useEffect(() => {
     if (turns || state?.phase !== 'reveal' || mine?.lastBase == null || sounded.current === question) return
@@ -213,7 +218,11 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const startRound = () => {
     const count = turns ? (settings.perPlayer ?? turnsPerPlayer[0]) * state.players.filter(p => p.connected).length : settings.count
     onStart?.(settings.categoryIds)
-    session.start(pickQuestions(categories, settings.categoryIds, count, rng, undefined, seenQuestions()))
+    const seen = seenQuestions()
+    const quiz = pickQuestions(categories, settings.categoryIds, count, rng, undefined, seen)
+    session.start(settings.party && !turns && sources ? mixParty(quiz, sources, {
+      players: state.players.filter(p => p.connected).length, categoryIds: settings.categoryIds, seen, rng,
+    }) : quiz)
   }
   const reactions = <RoomReactions session={session} />
   const actions = session.isHost ? (
@@ -245,6 +254,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const betHint = <small className="muted">Wer zuschaut, tippt mit: +25 Punkte.</small>
 
   if (state.phase === 'lobby') {
+    const options = OPTIONS.filter(([key]) => !turns || (key !== 'party' && key !== 'finale'))
     const chosen = categories.filter((c) => state.settings.categoryIds.includes(c.id))
     return (
       <main ref={room} className="room">
@@ -340,7 +350,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
                 onChange={(seconds) => session.updateSettings({ ...state.settings, seconds })}
               />
               <div>
-                {OPTIONS.map(([key, name, hint]) => (
+                {options.map(([key, name, hint]) => (
                   <label key={key} className="room-option">
                     <input
                       type="checkbox"
@@ -358,7 +368,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
             <div className="lobby-settings">
               <p className="pulse">Warte, bis {hostName ?? 'der Host'} startet …</p>
               {turns && betHint}
-              {OPTIONS.filter(([key]) => state.settings[key]).map(([, name, hint]) => (
+              {options.filter(([key]) => state.settings[key]).map(([, name, hint]) => (
                 <p key={name}><strong>{name}</strong> {hint}</p>
               ))}
               {chosen.length > 0 && (
@@ -390,9 +400,10 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     </div>
   )
 
-  if (state.phase === 'question') {
-    const answered = state.players.filter((p) => p.connected && p.lastPoints !== null).length
-    const connected = state.players.filter((p) => p.connected).length
+  if (active(state)) {
+    const special = (!!ref && isParty(ref)) || state.phase === 'stake'
+    const answered = state.players.filter((p) => p.connected && !p.joinedLate && p.lastPoints !== null).length
+    const connected = state.players.filter((p) => p.connected && !p.joinedLate).length
     const missing = state.players.filter(p => p.connected && !p.joinedLate && p.lastPoints === null)
     const deadline = session.localDeadline
     const draft = session.draft
@@ -402,23 +413,26 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
         {banner}
         <div className="live-bar">
           {progress}
-          {deadline !== null && <Timer key={state.index} canAnswer={!!resolved && myTurn && mine?.lastPoints === null && !submitted}
-            deadline={deadline} total={state.settings.seconds} />}
-          {!turns && <p className="muted live-answered">{answered} von {connected} haben geantwortet</p>}
+          {deadline !== null && <Timer key={view} canAnswer={(special || !!resolved) && myTurn && mine?.lastPoints === null && !submitted}
+            deadline={deadline} total={stepSeconds(state)} />}
+          {!turns && <p role="status" className="muted live-answered">{answered} von {connected} haben geantwortet</p>}
           {!turns && mine?.lastPoints != null && missing.length > 0 && (
             <p className="muted live-answered">Es fehlen: {missing.slice(0, 3).map(p => p.name).join(', ')}
               {missing.length > 3 && ' und ' + (missing.length - 3) + ' weitere'}
             </p>
           )}
-          {!turns && session.isHost && answered * 2 >= connected && (
-            <button className="btn btn-ghost" onClick={() => session.reveal()}>Jetzt auflösen</button>
+          {!turns && session.isHost && (special || answered * 2 >= connected) && (
+            <button className="btn btn-ghost" onClick={() => session.reveal()}>
+              {state.phase === 'stake' ? 'Frage zeigen' : ref?.kind === 'bluff' && state.phase === 'question' ? 'Jetzt abstimmen' : 'Jetzt auflösen'}
+            </button>
           )}
         </div>
         {!myTurn && mine?.connected && turnPlayer && deadline !== null && (
           <RoomBet key={question} session={session} name={turnPlayer.name} bet={mine.bet}
             closes={deadline - settings.seconds * 500} />
         )}
-        {resolved && !myTurn ? (
+        {special ? <PartyStep key={view} session={session} state={state} category={resolved?.category.name} />
+          : resolved && !myTurn ? (
           <section className="question" aria-labelledby="q-title">
             <p className="question-category">{resolved.category.name}</p>
             <h2 id="q-title" className="question-title">
@@ -472,6 +486,8 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
             <p className="reveal-mine">{mine.betWon ? 'Richtig getippt: +25 Punkte' : 'Knapp daneben getippt'}</p>
           )}
           {mine && mine.lastPoints !== null && <p className="reveal-mine">Du: +{mine.lastPoints} Punkte</p>}
+          {mine && <StakeResult player={mine} />}
+          {ref && isParty(ref) && <><h2 className="question-title">{ref.party.prompt}</h2><Results state={state} /></>}
           {mine?.lastJoker && <p>Dein Joker zählt!</p>}
           {resolved && (
             <>

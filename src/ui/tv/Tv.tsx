@@ -1,7 +1,10 @@
 import { Check } from 'lucide-react'
 import { useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import type { Content } from '../../App'
-import { ranking, teamNames, teamScores, type RoomState } from '../../domain/room'
+import { isParty } from '../../domain/party'
+import { instructions } from '../party/instructions'
+import { Results, StakeResult } from '../party/Results'
+import { stepSeconds, ranking, teamNames, teamScores, type RoomState } from '../../domain/room'
 import { resolveQuestion } from '../../domain/pick'
 import { RoomSession } from '../../multiplayer/session'
 import type { RoomTransport } from '../../multiplayer/transport'
@@ -127,28 +130,54 @@ function Teams({ state }: { state: RoomState }) {
     <span key={name}>{name} <b>{scores[i]}</b> </span>)}</div>
 }
 
+// Lange Namen und viele Stimmen können eine einzelne Karte füllen.
+function fitCards(stage: HTMLDivElement | null) {
+  if (!stage || typeof ResizeObserver === 'undefined') return
+  const cards = stage.querySelectorAll<HTMLElement>('.tv-options > div, .party-results > div')
+  const observer = new ResizeObserver(() => {
+    for (const card of cards) {
+      card.style.removeProperty('font-size')
+      let size = parseFloat(getComputedStyle(card).fontSize)
+      while (size > 8 && (card.scrollHeight > card.clientHeight || card.scrollWidth > card.clientWidth)) {
+        card.style.fontSize = --size + 'px'
+      }
+    }
+  })
+  cards.forEach(card => observer.observe(card))
+  return () => observer.disconnect()
+}
+
 function Question({ state, session, content }: { state: RoomState, session: RoomSession, content: Content }) {
-  const resolved = resolveQuestion(content.categories, state.questions[state.index])
+  const ref = state.questions[state.index]
+  const resolved = isParty(ref) ? null : resolveQuestion(content.categories, ref)
   const reveal = state.phase === 'reveal'
-  const connected = state.players.filter(p => p.connected)
+  const connected = state.players.filter(p => p.connected && !p.joinedLate)
   const turn = state.players.find(p => p.id === state.turnPlayerId)
   const { play } = useContext(EffectContext)
   useEffect(() => {
     if (reveal) play('good')
   }, [reveal, play])
-  if (!resolved) return <p>Frage nicht verfügbar</p>
+  const stake = state.phase === 'stake'
+  const special = stake || isParty(ref)
+  const [label, rule] = instructions(state)
+  if (!resolved && !special) return <p>Frage nicht verfügbar</p>
   return <>
     <div className={`tv-info${reveal ? ' is-reveal' : ''}`}>
-      {reveal ? 'Lösung' : resolved.category.name}
+      {reveal ? 'Lösung' : special ? label : resolved?.category.name}
       {!reveal && !turn && <span>{connected.filter(p => p.lastPoints !== null).length} von {connected.length} haben geantwortet</span>}
       <Teams state={state} />
       <Clock deadline={reveal ? session.localNextAt : session.localDeadline} reveal={reveal}
-        total={reveal ? connected.length >= 5 ? 12000 : 9000 : state.settings.seconds * 1000} />
+        total={reveal ? connected.length >= 5 ? 12000 : 9000 : stepSeconds(state) * 1000} />
     </div>
     {!reveal && turn && <strong className="tv-turn">{turn.name} ist dran</strong>}
-    <h1>{resolved.kind === 'place' ? `Wo liegt «${resolved.question.name}»?` : resolved.question.prompt}</h1>
-    <div className="tv-stage">
-      <Board resolved={resolved} maps={content.maps} state={state} turn={turn} draft={session.draft} />
+    {special && !reveal && <p>{stake ? resolved?.category.name : rule}</p>}
+    <h1 className={special ? 'tv-party-title' : undefined}>{stake ? 'Alle setzen geheim ihre Punkte' : ref.party?.prompt ??
+      (resolved?.kind === 'place' ? 'Wo liegt «' + resolved.question.name + '»?' : resolved?.question.prompt)}</h1>
+    <div className="tv-stage" ref={special ? fitCards : undefined}>
+      {special ? reveal ? <Results state={state} /> : <div className="tv-options">
+        {state.phase === 'vote' && state.options?.map(o => <div key={o.text}>{o.text}</div>)}
+        {ref.kind === 'who' && connected.filter(p => !p.joinedLate).map(p => <div key={p.id}>{p.name}</div>)}
+      </div> : resolved && <Board resolved={resolved} maps={content.maps} state={state} turn={turn} draft={session.draft} />}
       {reveal && <Ranks state={state} />}
     </div>
     {!reveal && <Players state={state} />}
@@ -158,7 +187,7 @@ function Question({ state, session, content }: { state: RoomState, session: Room
 function Ranks({ state }: { state: RoomState }) {
   const sorted = ranking(state)
   const previous = state.phase === 'finished' ? sorted : ranking({
-    ...state, players: state.players.map(p => ({ ...p, score: p.score - (p.lastPoints ?? 0) })),
+    ...state, players: state.players.map(p => ({ ...p, score: p.score - (p.lastPoints ?? 0) - (p.stakeWon ? 1 : -1) * (p.stake ?? 0) })),
   })
   return <aside className="tv-ranks">
     <strong>Rangliste</strong>
@@ -166,7 +195,7 @@ function Ranks({ state }: { state: RoomState }) {
       const before = previous.findIndex(player => player.id === p.id)
       return <div key={p.id} style={{ '--shift': (before - i) * 100 + '%' } as React.CSSProperties}>
         <em>{i + 1}</em><Avatar player={p} size="4vh" /><span>{p.name}</span>
-        {state.phase === 'reveal' && <small>+{p.lastPoints ?? 0}</small>}<b>{p.score}</b>
+        {state.phase === 'reveal' && <small>+{p.lastPoints ?? 0}<StakeResult player={p} /></small>}<b>{p.score}</b>
       </div>
     })}
   </aside>

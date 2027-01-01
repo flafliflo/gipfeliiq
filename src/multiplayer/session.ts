@@ -2,8 +2,8 @@
 // Host: wendet Ereignisse an (roomReducer) und verteilt den Zustand. Gast: zeigt den Zustand und meldet Antworten.
 import { shuffle, type Rng } from '../domain/random'
 import {
-  createRoom, roomReducer, validDetail, validPlayer, validState, safePlayer,
-  type AnswerDetail, type Player, type QuestionRef, type RoomEvent, type RoomSettings, type RoomState, type Team,
+  active, type Stake, createRoom, roomReducer, validDetail, validPlayer, validState, safePlayer,
+  type AnswerDetail, type Player, type RoomRef, type RoomEvent, type RoomSettings, type RoomState, type Team,
 } from '../domain/room'
 import type { HostRoomStore } from '../storage/host-room'
 import { canReact, ReactionFeed, type Reaction } from './reactions'
@@ -41,7 +41,7 @@ export class RoomSession {
   private heard = false
   private clockHost?: string
   // Bei der Übernahme zählen auch Antworten, die der alte Host noch nicht bestätigt hat.
-  private unconfirmed = new Map<string, Extract<RoomEvent, { type: 'answer' }>>()
+  private unconfirmed = new Map<string, Extract<RoomEvent, { type: 'answer' | 'stake' }>>()
   readonly me: Player & { screen?: boolean }
   readonly code: string
   // Kann während join() noch fehlen, wenn ein Transport die Anwesenheit sofort meldet
@@ -52,7 +52,7 @@ export class RoomSession {
   private grace: ReturnType<typeof setTimeout> | null = null
   online = true
   missedAnswer = false
-  private pending?: Extract<RoomMessage, { type: 'answer' }>
+  private pending?: Extract<RoomMessage, { type: 'answer' | 'stake' }>
   private retry?: ReturnType<typeof setInterval>
   private offset = -Infinity
   private waitingForSync = false
@@ -133,7 +133,7 @@ export class RoomSession {
     this.dispatch({ type: 'settings', settings })
   }
 
-  start(questions: QuestionRef[]) {
+  start(questions: RoomRef[]) {
     this.dispatch({ type: 'start', questions, now: this.now() })
   }
 
@@ -195,11 +195,19 @@ export class RoomSession {
   }
 
   answer(index: number, points: number, detail?: AnswerDetail, joker?: boolean) {
-    const event = { type: 'answer' as const, playerId: this.me.id, index, points, detail, joker }
+    this.submit({ type: 'answer', playerId: this.me.id, index, points, detail, joker })
+  }
+
+  stake(share: Stake['share']) {
+    if (this.state) this.submit({ type: 'stake', playerId: this.me.id, index: this.state.index, share })
+  }
+
+  private submit(event: Extract<RoomEvent, { type: 'answer' | 'stake' }>) {
+    if (!this.state || !active(this.state) || (event.type === 'stake') !== (this.state.phase === 'stake')) return
     if (this.isHost) this.dispatch(event)
-    else if (!this.closed && !this.pending && this.state?.phase === 'question' && this.state.index === index
+    else if (!this.closed && !this.pending && this.state.index === event.index
       && this.state.players.find(p => p.id === this.me.id)?.lastPoints === null) {
-      this.unconfirmed.set(this.me.id, { ...event, now: this.now() })
+      this.unconfirmed.set(this.me.id, event.type === 'answer' ? { ...event, now: this.now() } : event)
       this.pending = { ...event, roundId: this.state.roundId }
       this.retry = setInterval(() => this.resend(), 2000)
       this.resend()
@@ -283,9 +291,10 @@ export class RoomSession {
     const now = this.now()
     const next = roomReducer(this.state, event.type === 'answer' ? { ...event, now } : event, now)
     if (next === this.state) return
+    const sameStep = this.state.phase === next.phase && this.state.index === next.index
     this.state = next
     this.store?.save(next, this.now())
-    if (next.phase === 'question' && (event.type === 'bet' || (event.type === 'answer' && event.playerId !== this.me.id))) {
+    if (sameStep && active(next) && (event.type === 'bet' || (event.type === 'answer' && event.playerId !== this.me.id))) {
       this.broadcast ??= setTimeout(this.publish, 200)
     } else {
       this.schedule()
@@ -308,7 +317,7 @@ export class RoomSession {
     }
     if (this.waitingForSync) return
     const s = this.state
-    if (s?.phase === 'question' && s.deadline !== null && s.deadline + 500 <= this.now()) this.reveal()
+    if (s && active(s) && s.deadline !== null && s.deadline + 500 <= this.now()) this.reveal()
     else if (s?.nextAt != null && s.nextAt <= this.now()) this.next()
     else this.schedule()
   }
@@ -317,7 +326,7 @@ export class RoomSession {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     const s = this.state
-    const due = s?.phase === 'question' && s.deadline != null ? s.deadline + 500 : s?.nextAt
+    const due = s && active(s) && s.deadline != null ? s.deadline + 500 : s?.nextAt
     if (due != null) this.timer = setTimeout(this.wake, Math.max(0, due - this.now()))
   }
 
@@ -345,13 +354,14 @@ export class RoomSession {
       else this.dispatch(message)
       return
     }
-    if (message.type === 'answer' && message.roundId !== undefined && message.roundId !== this.state?.roundId) return
-    if (message.type === 'answer' || message.type === 'team') {
+    if ((message.type === 'answer' || message.type === 'stake') && message.roundId !== undefined && message.roundId !== this.state?.roundId) return
+    if (message.type === 'answer' || message.type === 'stake' || message.type === 'team') {
       if (this.isHost) this.dispatch(message)
-      else if (message.type === 'answer' && this.state?.phase === 'question' && this.state.index === message.index
-        && Number.isFinite(message.points) && !this.unconfirmed.has(message.playerId)
+      else if (message.type !== 'team' && this.state && active(this.state) && this.state.index === message.index
+        && (message.type === 'stake' ? this.state.phase === 'stake' : this.state.phase !== 'stake'
+          && (this.state.phase === 'vote') === (message.detail?.kind === 'vote') && Number.isFinite(message.points)) && !this.unconfirmed.has(message.playerId)
         && this.state.players.some(p => p.id === message.playerId && p.lastPoints === null)) {
-        this.unconfirmed.set(message.playerId, { ...message, now: this.now() })
+        this.unconfirmed.set(message.playerId, message.type === 'answer' ? { ...message, now: this.now() } : message)
       }
       return
     }
@@ -393,17 +403,19 @@ export class RoomSession {
     }
     if (sentAt !== undefined && Number.isFinite(sentAt)) this.offset = Math.max(this.offset, sentAt - this.now())
     const changed = state.roundId !== this.state?.roundId || state.index !== this.state?.index
+    const stepChanged = changed || current?.phase !== state.phase
     const newer = order > 0
-    if (newer && changed) this.missedAnswer = false
+    if (newer && (changed || (stepChanged && active(state)))) this.missedAnswer = false
     if (this.pending) {
       if (!changed && state.players.find(p => p.id === this.me.id)?.lastPoints != null) this.stopRetry()
-      else if (newer && (changed || state.phase !== 'question')) {
-        this.missedAnswer = true
+      else if (newer && stepChanged) {
+        this.missedAnswer = !active(state)
         this.stopRetry()
       }
     }
     if (newer) {
-      if (changed || state.phase !== 'question') this.unconfirmed.clear()
+      if (stepChanged) this.unconfirmed.clear()
+      else for (const p of state.players) if (p.lastPoints !== null) this.unconfirmed.delete(p.id)
       this.state = { ...state, players: state.players.map(safePlayer) }
       if (this.isHost) {
         this.isHost = false
@@ -437,7 +449,7 @@ export class RoomSession {
     }
     const now = this.now()
     this.missingSince = this.hostPresent ? undefined : this.missingSince ?? now
-    const due = s.phase === 'question' ? this.localDeadline : this.localNextAt
+    const due = active(s) ? this.localDeadline : this.localNextAt
     const at = Math.min((this.missingSince ?? Infinity) + 8000, (due ?? Infinity) + 6001)
     const rank = s.players.filter(p => p.connected && p.id !== s.hostId && this.present.some(x => x.id === p.id))
       .findIndex(p => p.id === this.me.id)

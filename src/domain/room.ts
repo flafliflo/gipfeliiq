@@ -3,11 +3,16 @@
 import type { QuestionKind } from '../content/types'
 import { MAX_NAME, safePlayer, type Player } from './player'
 import type { Rng } from './random'
-import { validStats, type PlayerStats } from './stats'
+import { bluffOptions, clean, isParty, scoreParty, shortText, stakePoints, validRef, type Party, type PartyKind, type Option } from './party'
+import { emptyStats, validStats, type PlayerStats } from './stats'
 export { safePlayer, type Player } from './player'
 
 /** Was ein Spieler geantwortet hat; alle sehen es in der Auflösung. */
 export type AnswerDetail =
+  | { kind: 'estimate'; value: number }
+  | { kind: 'lie'; text: string }
+  | { kind: 'vote'; option: number }
+  | { kind: 'who'; playerId: string }
   | { kind: 'match'; assignment: Record<string, string> }
   | { kind: 'order'; order: string[] }
   | { kind: 'place'; lat: number; lon: number }
@@ -43,15 +48,20 @@ export interface RoomPlayer extends Player {
   connected: boolean
 }
 
-export interface QuestionRef {
+export type RoomRef = QuestionRef | (QuestionRef<PartyKind> & { party: Party })
+
+export interface QuestionRef<K extends QuestionKind | PartyKind = QuestionKind> {
   categoryId: string
-  kind: QuestionKind
+  kind: K
+  party?: Party
   id: string
 }
 
 export const turnsPerPlayer = [3, 5, 8]
 
 export interface RoomSettings {
+  party?: boolean
+  finale?: boolean
   autoNext?: boolean
   categoryIds: string[]
   count: number
@@ -64,7 +74,7 @@ export interface RoomSettings {
   mode?: 'together' | 'turns'
 }
 
-export type Phase = 'lobby' | 'question' | 'reveal' | 'finished'
+export type Phase = 'lobby' | 'stake' | 'vote' | 'question' | 'reveal' | 'finished'
 
 export interface RoomState {
   code: string
@@ -73,7 +83,9 @@ export interface RoomState {
   phase: Phase
   players: RoomPlayer[]
   settings: RoomSettings
-  questions: QuestionRef[]
+  options?: Option[]
+  arrival?: string[]
+  questions: RoomRef[]
   index: number
   /** Zeitpunkt (ms), an dem die aktuelle Frage endet */
   deadline: number | null
@@ -94,13 +106,21 @@ export interface Bet {
   yes: boolean
 }
 
+export interface Stake {
+  type: 'stake'
+  playerId: string
+  index: number
+  share: 0 | 25 | 50 | 100
+}
+
 export type RoomEvent =
+  | Stake
   | (Bet & { now: number })
   | { type: 'lobby' }
   | { type: 'join'; player: Player }
   | { type: 'leave'; playerId: string }
   | { type: 'settings'; settings: RoomSettings }
-  | { type: 'start'; questions: QuestionRef[]; now: number }
+  | { type: 'start'; questions: RoomRef[]; now: number }
   | { type: 'shuffle'; ids: string[] }
   | { type: 'team'; playerId: string; team: Team }
   | { type: 'answer'; now?: number; joker?: boolean; playerId: string; index: number; points: number; detail?: AnswerDetail }
@@ -121,6 +141,10 @@ export function validPlayer(p: Player) {
 export function validDetail(d: AnswerDetail) {
   if (!d) return false
   switch (d.kind) {
+    case 'estimate': return Number.isSafeInteger(d.value)
+    case 'lie': return shortText(d.text, 40)
+    case 'vote': return Number.isSafeInteger(d.option) && d.option >= 0
+    case 'who': return shortText(d.playerId)
     case 'match':
       return !!d.assignment && typeof d.assignment === 'object' && !Array.isArray(d.assignment)
         && Object.values(d.assignment).every((v) => typeof v === 'string')
@@ -175,13 +199,31 @@ export function expectedLength(state: RoomState) {
   return Math.min(state.questions.length, state.index + 1 + remaining)
 }
 
+export function active(state: RoomState) {
+  return state.phase === 'question' || state.phase === 'vote' || state.phase === 'stake'
+}
+
+export function stepSeconds(state: RoomState) {
+  if (state.phase === 'stake') return 15
+  if (state.phase === 'vote') return 25
+  const kind = state.questions[state.index]?.kind
+  if (kind === 'bluff') return Math.max(45, state.settings.seconds)
+  return kind === 'who' ? 20 : state.settings.seconds
+}
+
+function begin(state: RoomState, phase: 'question' | 'vote' | 'stake', now: number): RoomState {
+  const step = { ...state, phase }
+  return { ...step, deadline: now + stepSeconds(step) * 1000 }
+}
+
 function assignTurn(state: RoomState, players: RoomPlayer[], now: number): RoomState {
   const turnPlayerId = isTurns(state) ? turnPlayerFor(players, state.turnPlayerId, state.settings.teams) : null
-  return {
-    ...state, phase: 'question', turnPlayerId, deadline: now + state.settings.seconds * 1000,
+  const finale = state.settings.finale && !isTurns(state) && state.index > 0 && state.index === state.questions.length - 1
+  return begin({
+    ...state, turnPlayerId, options: undefined, arrival: [],
     players: clearAnswers(players).map(p => p.id === turnPlayerId && p.turnsLeft
       ? { ...p, turnsLeft: p.turnsLeft - 1 } : p),
-  }
+  }, finale ? 'stake' : 'question', now)
 }
 
 const clearAnswers = (players: RoomPlayer[]) => players.map((p) => ({
@@ -222,7 +264,38 @@ export function nextPerfectRun(player: RoomPlayer, base: number) {
   return base === 100 ? (player.perfectRun ?? 0) + 1 : 0
 }
 
-function apply(state: RoomState, event: RoomEvent): RoomState | null {
+function endStep(state: RoomState, now: number): RoomState {
+  const ref = state.questions[state.index]
+  if (state.phase === 'stake') {
+    return begin({ ...state, players: state.players.map(p => ({ ...p, stake: p.stake ?? 0, lastPoints: null })) }, 'question', now)
+  }
+  if (state.phase === 'question' && ref.kind === 'bluff') {
+    const options = bluffOptions(state, ref.party)
+    state = { ...state, options, players: state.players.map(p => ({ ...p, lastAnswer: null, lastPoints: null })) }
+    if (options.length >= 2) return begin(state, 'vote', now)
+  }
+  if (isParty(ref)) return { ...state, phase: 'reveal', players: scoreParty(state) }
+  const fastest = !isTurns(state) && (state.arrival?.length ?? 0) >= 2
+    ? state.arrival?.find(id => state.players.some(p => p.id === id && p.connected && p.lastBase === 100)) : undefined
+  const players = state.players.map(p => {
+    if (isTurns(state) && p.id !== state.turnPlayerId) return p
+    const stats = { ...p.stats ?? emptyStats }
+    if (p.id === fastest) stats.fastest++
+    if (!p.lastPoints && p.connected && !p.joinedLate) stats.missed++
+    const result = { ...p, stats, perfectRun: p.lastPoints === null ? 0 : p.perfectRun }
+    if (!p.stake) return result
+    const stakeWon = (p.lastBase ?? 0) >= 50
+    return { ...result, stakeWon, score: Math.max(0, p.score + (stakeWon ? p.stake : -p.stake)) }
+  })
+  return { ...state, players, phase: 'reveal' }
+}
+
+function advance(state: RoomState, players: RoomPlayer[], now: number) {
+  const next = { ...state, players }
+  return active(state) && questionDone(state, players) ? endStep(next, now) : next
+}
+
+function apply(state: RoomState, event: RoomEvent, now: number): RoomState | null {
   switch (event.type) {
     case 'join': {
       if (!validPlayer(event.player)) return null
@@ -243,7 +316,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       const team = state.settings.teams ? smallerTeam(state.players) : undefined
       const turnsLeft = state.players.some(p => p.turnsLeft !== undefined) ? 0 : undefined
       const player = {
-        ...newPlayer({ id, name, color }), turnsLeft, joinedLate: state.phase === 'question', answered: false, team,
+        ...newPlayer({ id, name, color }), turnsLeft, joinedLate: active(state), answered: false, team,
         roundTeam: state.phase === 'finished' ? undefined : team,
       }
       return { ...state, players: [...state.players, player] }
@@ -251,8 +324,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
     case 'leave': {
       if (!state.players.some((p) => p.id === event.playerId && p.connected)) return null
       const players = state.players.map((p) => (p.id === event.playerId ? { ...p, connected: false } : p))
-      const next = { ...state, players }
-      return state.phase === 'question' && questionDone(state, players) ? { ...next, phase: 'reveal' } : next
+      return advance(state, players, now)
     }
     case 'settings': {
       if (state.phase !== 'lobby') return null
@@ -272,7 +344,7 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
     case 'lobby':
       if (state.phase !== 'finished') return null
       return {
-        ...state, phase: 'lobby', roundId: undefined, questions: [], index: 0, deadline: null, turnPlayerId: null,
+        ...state, phase: 'lobby', arrival: undefined, options: undefined, roundId: undefined, questions: [], index: 0, deadline: null, turnPlayerId: null,
         players: state.players.filter(p => p.connected).map(({ id, name, color, team, connected }) => ({
           ...newPlayer({ id, name, color }), team, connected,
         })),
@@ -280,14 +352,15 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
     case 'start': {
       if (state.phase !== 'lobby' && state.phase !== 'finished') return null
       const size = state.players.filter(p => p.connected).length
-      if (!teamsReady(state) || !size || !event.questions.length) return null
+      if (!teamsReady(state) || !size || !event.questions.length || !event.questions.every(validRef)) return null
+      if (isTurns(state) && event.questions.some(isParty)) return null
       const quota = Math.max(1, Math.min(state.settings.perPlayer ?? turnsPerPlayer[0], Math.floor(event.questions.length / size)))
       // Bei sehr kleinen Kategorien braucht es für einen vollen Durchgang Wiederholungen.
       const questions = isTurns(state)
         ? Array.from({ length: size * quota }, (_, i) => event.questions[i % event.questions.length])
         : event.questions
       const players = state.players.filter(p => p.connected).map(p => ({
-        ...p, score: 0, answered: false, perfectRun: 0, jokerUsed: false, roundTeam: p.team,
+        ...p, stats: { ...emptyStats }, stake: undefined, stakeWon: undefined, score: 0, answered: false, perfectRun: 0, jokerUsed: false, roundTeam: p.team,
         turnsLeft: isTurns(state) ? (p.connected ? quota : 0) : undefined,
       }))
       return assignTurn({
@@ -304,14 +377,33 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       if (!player?.connected || player.bet !== undefined) return null
       return { ...state, players: state.players.map(p => p === player ? { ...p, bet: event.yes } : p) }
     }
+    case 'stake': {
+      if (state.phase !== 'stake' || event.index !== state.index || ![0,25,50,100].includes(event.share)) return null
+      const player = state.players.find(p => p.id === event.playerId)
+      if (!player?.connected || player.joinedLate || player.stake !== undefined) return null
+      return advance(state, state.players.map(p => p === player
+        ? { ...p, stake: stakePoints(p.score, event.share), lastPoints: 0 } : p), now)
+    }
     case 'answer': {
-      if (state.phase !== 'question' || event.index !== state.index) return null
+      if ((state.phase !== 'question' && state.phase !== 'vote') || event.index !== state.index) return null
       const player = state.players.find((p) => p.id === event.playerId)
       if (!player || player.lastPoints !== null) return null
       if (isTurns(state) && event.playerId !== state.turnPlayerId) return null
+      const ref = state.questions[state.index]
+      const d = event.detail
+      if (isParty(ref)) {
+        const expected = state.phase === 'vote' ? 'vote' : ref.kind === 'bluff' ? 'lie' : ref.kind
+        if (!player.connected || player.joinedLate || d?.kind !== expected || !validDetail(d)) return null
+        if (d.kind === 'vote' && state.options?.[d.option]?.by.includes(player.id) !== false) return null
+        if (d.kind === 'who' && !state.players.some(p => p.id === d.playerId)) return null
+        const lastAnswer = d.kind === 'lie' ? { ...d, text: clean(d.text) } : d
+        return advance(state, state.players.map(p => p === player
+          ? { ...p, lastAnswer, lastPoints: 0, answered: true } : p), now)
+      }
+      if (d && ['lie','vote','who','estimate'].includes(d.kind)) return null
       if (!Number.isFinite(event.points)) return null
       const base = basePoints(event.points)
-      const total = state.settings.seconds * 1000
+      const total = stepSeconds(state) * 1000
       const remaining = state.deadline !== null && event.now !== undefined && Number.isFinite(event.now)
         ? Math.max(0, Math.min(total, state.deadline - event.now))
         : 0
@@ -335,22 +427,12 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
             }
           : p,
       )
-      return { ...state, players, phase: questionDone(state, players) ? 'reveal' : 'question' }
+      return advance({ ...state, arrival: [...state.arrival ?? [], player.id] }, players, now)
     }
     case 'togglePause':
       return state.phase === 'reveal' && state.settings.autoNext ? { ...state } : null
     case 'reveal':
-      if (state.phase !== 'question') return null
-      return {
-        ...state,
-        phase: 'reveal',
-        // Ohne Antwort bleibt lastPoints null, damit der Gast keine falsche Bestätigung erhält.
-        players: state.players.map((p) =>
-          p.lastPoints !== null || (isTurns(state) && p.id !== state.turnPlayerId)
-            ? p
-            : { ...p, perfectRun: 0 },
-        ),
-      }
+      return active(state) ? endStep(state, now) : null
     case 'next': {
       if (state.phase !== 'reveal') return null
       if (state.index + 1 >= expectedLength(state)) {
@@ -364,8 +446,9 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
 
 export function roomReducer(state: RoomState, event: RoomEvent, now?: number): RoomState {
   if (!event) return state
-  if (event.type === 'answer' && state.deadline !== null && event.now !== undefined && event.now > state.deadline + 1500) return state
-  const next = apply(state, event)
+  const submittedAt = event.type === 'answer' ? event.now : event.type === 'stake' ? now : undefined
+  if (state.deadline !== null && submittedAt !== undefined && submittedAt > state.deadline + 1500) return state
+  const next = apply(state, event, now ?? submittedAt ?? state.deadline ?? 0)
   if (!next) return state
   if (next.phase !== 'reveal') next.nextAt = null
   else if (state.phase !== 'reveal' || event.type === 'togglePause') {
@@ -399,25 +482,33 @@ export function validState(s: RoomState) {
     && (s.term === undefined || (Number.isSafeInteger(s.term) && s.term >= 0))
     && (s.roundHostId === undefined || typeof s.roundHostId === 'string')
     && (s.roundId === undefined || typeof s.roundId === 'string')
-    && ['lobby', 'question', 'reveal', 'finished'].includes(phase)
+    && ['lobby', 'question', 'stake', 'vote', 'reveal', 'finished'].includes(phase)
     && Number.isSafeInteger(index) && index >= 0
     && Array.isArray(questions) && (phase === 'lobby' ? !questions.length && index === 0 : index < questions.length)
-    && questions.every(q => typeof q.id === 'string' && typeof q.categoryId === 'string'
-      && ['match', 'order', 'place'].includes(q.kind))
-    && (phase === 'question' ? Number.isFinite(s.deadline) : s.deadline === null || Number.isFinite(s.deadline))
+    && questions.every(validRef) && (settings.mode !== 'turns' || !questions.some(isParty))
+    && (active(s) ? Number.isFinite(s.deadline) : s.deadline === null || Number.isFinite(s.deadline))
     && Array.isArray(settings.categoryIds) && settings.categoryIds.every(id => typeof id === 'string')
     && Number.isSafeInteger(settings.count) && settings.count > 0
     && Number.isFinite(settings.seconds) && settings.seconds > 0
     && (settings.perPlayer === undefined || turnsPerPlayer.includes(settings.perPlayer))
     && (settings.mode === undefined || ['together', 'turns'].includes(settings.mode))
-    && [settings.speedBonus, settings.jokers, settings.teams, settings.autoNext].every(v => v === undefined || typeof v === 'boolean')
+    && [settings.party, settings.finale, settings.speedBonus, settings.jokers, settings.teams, settings.autoNext].every(v => v === undefined || typeof v === 'boolean')
     && (s.nextAt == null || (phase === 'reveal' && settings.autoNext === true && Number.isFinite(s.nextAt)))
     && Array.isArray(players) && players.some(p => p.id === s.hostId)
     && new Set(players.map(p => p.id)).size === players.length
     && (s.turnPlayerId === null || players.some(p => p.id === s.turnPlayerId))
+    && (s.arrival === undefined || (Array.isArray(s.arrival) && new Set(s.arrival).size === s.arrival.length
+      && s.arrival.every(id => players.some(p => p.id === id))))
+    && (phase !== 'stake' || (settings.finale === true && settings.mode !== 'turns' && index > 0 && index === questions.length - 1 && !isParty(questions[index])))
+    && (phase !== 'vote' || (questions[index].kind === 'bluff' && (s.options?.length ?? 0) >= 2))
+    && (s.options === undefined || (questions[index]?.kind === 'bluff' && Array.isArray(s.options) && s.options.length <= players.length + 4
+      && s.options.every(o => !!o && shortText(o.text) && Array.isArray(o.by)
+        && new Set(o.by).size === o.by.length && o.by.every(id => players.some(p => p.id === id)))))
     && players.every(p => validPlayer(p) && typeof p.connected === 'boolean'
       && Number.isFinite(p.score) && (p.lastPoints === null || Number.isFinite(p.lastPoints))
-      && (p.lastAnswer === null || validDetail(p.lastAnswer))
+      && (p.lastAnswer === null || (validDetail(p.lastAnswer)
+        && (p.lastAnswer.kind !== 'who' || players.some(({ id }) => p.lastAnswer?.kind === 'who' && p.lastAnswer.playerId === id))
+        && (p.lastAnswer.kind !== 'vote' || s.options?.[p.lastAnswer.option]?.by.includes(p.id) === false)))
       && (p.perfectRun === undefined || (Number.isSafeInteger(p.perfectRun) && p.perfectRun >= 0))
       && [p.lastBase, p.lastBonus].every(v => v === undefined || Number.isFinite(v))
       && [p.team, p.roundTeam].every(v => v === undefined || teamNames.includes(v))

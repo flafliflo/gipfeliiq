@@ -4,7 +4,7 @@ import { wonRoom } from '../effects/room'
 import type { Category } from '../content/types'
 import { pickQuestions, resolveQuestion } from '../domain/pick'
 import { createRng, seedFrom, type Rng } from '../domain/random'
-import { ranking, teamNames, teamScores, teamsReady, type RoomState } from '../domain/room'
+import { expectedLength, ranking, teamNames, teamScores, teamsReady, turnsPerPlayer, type RoomState } from '../domain/room'
 import type { RoomSession } from '../multiplayer/session'
 import type { ProfileStore } from '../storage/profile'
 import type { SoloStore } from '../storage/solo'
@@ -48,6 +48,7 @@ const MODES = [
   { value: 'together', label: 'Alle gleichzeitig' },
   { value: 'turns', label: 'Abwechselnd' },
 ] as const
+const PER_PLAYER = turnsPerPlayer.map(value => ({ value, label: String(value) }))
 const COUNTS = [5, 10, 15, 20].map((n) => ({ value: n, label: String(n) }))
 const SECONDS = [20, 30, 45, 60].map((n) => ({ value: n, label: String(n) }))
 const NOT_FOUND_AFTER_MS = 8000
@@ -63,11 +64,6 @@ function useSession(session: RoomSession) {
 }
 
 export function RoomScreen({ session, profile, solo, categories, maps, rng, favorites = [], onStart, onLeave }: Props) {
-  function startRound(settings: { categoryIds: string[]; count: number }) {
-    onStart?.(settings.categoryIds)
-    session.start(pickQuestions(categories, settings.categoryIds, settings.count, rng))
-  }
-
   useSession(session)
   const [submittedQuestion, setSubmittedQuestion] = useState('')
   const [notFound, setNotFound] = useState(false)
@@ -172,13 +168,43 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     </button>
   )
 
+  const { settings } = state
+  const empty = !settings.categoryIds.length
+  const length = expectedLength(state)
+  const last = state.index + 1 >= length
+  const startRound = () => {
+    const count = turns ? (settings.perPlayer ?? turnsPerPlayer[0]) * state.players.filter(p => p.connected).length : settings.count
+    onStart?.(settings.categoryIds)
+    session.start(pickQuestions(categories, settings.categoryIds, count, rng))
+  }
+  const reactions = <RoomReactions session={session} />
+  const actions = session.isHost ? (
+    <footer className="room-actions">
+      {reactions}
+      {state.phase === 'reveal' ? (
+        <button type="button" className="btn btn-gold btn-large" onClick={() => session.next()}>
+          {last ? 'Zum Ergebnis' : 'Nächste Frage'}
+        </button>
+      ) : (
+        <>
+          {reason}
+          {empty && <p className="muted">Wähle mindestens eine Kategorie.</p>}
+          <button type="button" className="btn btn-gold btn-large" disabled={blocked || empty} onClick={startRound}>
+            {state.phase === 'lobby' ? 'Spiel starten' : 'Neue Runde'}
+          </button>
+        </>
+      )}
+    </footer>
+  ) : null
+  const betHint = <small className="muted">Wer zuschaut, tippt mit: +25 Punkte.</small>
+
   if (state.phase === 'lobby') {
     const chosen = categories.filter((c) => state.settings.categoryIds.includes(c.id))
     return (
       <main ref={room} className="room">
         {header}
         {banner}
-        <RoomReactions session={session} />
+        {!session.isHost && reactions}
         <section className="lobby">
           <div className="lobby-code-card">
             <p className="field-label">Raumcode</p>
@@ -227,23 +253,36 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
           {session.isHost ? (
             <div className="lobby-settings">
               <CategoryPicker
+                rng={rng}
                 categories={categories}
                 selected={state.settings.categoryIds}
                 favorites={favorites}
                 onChange={(categoryIds) => session.updateSettings({ ...state.settings, categoryIds })}
               />
-              <Segmented
-                label="Spielart"
-                options={MODES}
-                value={state.settings.mode ?? 'together'}
-                onChange={(mode) => session.updateSettings({ ...state.settings, mode })}
-              />
-              <Segmented
-                label="Anzahl Fragen"
-                options={COUNTS}
-                value={state.settings.count}
-                onChange={(count) => session.updateSettings({ ...state.settings, count })}
-              />
+              <div>
+                <Segmented
+                  label="Spielart"
+                  options={MODES}
+                  value={settings.mode ?? 'together'}
+                  onChange={mode => session.updateSettings({ ...settings, mode })}
+                />
+                {turns && betHint}
+              </div>
+              {turns ? (
+                <Segmented
+                  label="Fragen pro Person"
+                  options={PER_PLAYER}
+                  value={settings.perPlayer ?? turnsPerPlayer[0]}
+                  onChange={perPlayer => session.updateSettings({ ...settings, perPlayer })}
+                />
+              ) : (
+                <Segmented
+                  label="Anzahl Fragen"
+                  options={COUNTS}
+                  value={settings.count}
+                  onChange={count => session.updateSettings({ ...settings, count })}
+                />
+              )}
               <Segmented
                 label="Sekunden pro Frage"
                 options={SECONDS}
@@ -264,20 +303,11 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
                   </label>
                 ))}
               </div>
-              {reason}
-              <button
-                type="button"
-                className="btn btn-gold btn-large"
-                disabled={blocked || state.settings.categoryIds.length === 0}
-                onClick={() => startRound(state.settings)}
-              >
-                Spiel starten
-              </button>
-              {state.settings.categoryIds.length === 0 && <p className="muted">Wähle mindestens eine Kategorie.</p>}
             </div>
           ) : (
             <div className="lobby-settings">
               <p className="pulse">Warte, bis {host?.name ?? 'der Host'} startet …</p>
+              {turns && betHint}
               {OPTIONS.filter(([key]) => state.settings[key]).map(([, name, hint]) => (
                 <p key={name}><strong>{name}</strong> {hint}</p>
               ))}
@@ -294,6 +324,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
             </div>
           )}
         </section>
+        {actions}
       </main>
     )
   }
@@ -305,9 +336,9 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
   const progress = (
     <div className="game-progress">
       <span>
-        Frage {state.index + 1} von {state.questions.length}
+        Frage {state.index + 1} von {length}
       </span>
-      <Trail count={state.questions.length} index={state.index} />
+      <Trail count={length} index={state.index} />
     </div>
   )
 
@@ -326,6 +357,10 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
             deadline={deadline} total={state.settings.seconds} />}
           {!turns && <p className="muted live-answered">{answered} von {connected} haben geantwortet</p>}
         </div>
+        {!myTurn && mine?.connected && turnPlayer && deadline !== null && (
+          <RoomBet key={question} session={session} name={turnPlayer.name} bet={mine.bet}
+            closes={deadline - settings.seconds * 500} />
+        )}
         {resolved && !myTurn ? (
           <section className="question" aria-labelledby="q-title">
             <p className="question-category">{resolved.category.name}</p>
@@ -357,23 +392,25 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
         ) : (
           <p className="muted">Diese Frage fehlt in deiner Version. Bitte Seite neu laden.</p>
         )}
-        <RoomReactions session={session} />
+        {reactions}
       </main>
     )
   }
 
-  const isLast = state.index + 1 >= state.questions.length
   if (state.phase === 'reveal') {
     return (
       <main ref={room} className="room">
         {header}
         {banner}
-        <RoomReactions session={session} />
+        {!session.isHost && reactions}
         <div className="live-bar">{progress}</div>
         <section className="reveal" aria-labelledby="reveal-title">
           <h1 id="reveal-title" className="section-title">
             Zwischenstand
           </h1>
+          {mine?.betWon !== undefined && (
+            <p className="reveal-mine">{mine.betWon ? 'Richtig getippt: +25 Punkte' : 'Knapp daneben getippt'}</p>
+          )}
           {mine && mine.lastPoints !== null && <p className="reveal-mine">Du: +{mine.lastPoints} Punkte</p>}
           {resolved && (
             <>
@@ -390,14 +427,9 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
           )}
           {state.settings.teams && <TeamBar state={state} />}
           <Scoreboard state={state} meId={me.id} />
-          {session.isHost ? (
-            <button type="button" className="btn btn-gold btn-large" onClick={() => session.next()}>
-              {isLast ? 'Zum Ergebnis' : 'Nächste Frage'}
-            </button>
-          ) : (
-            <p className="pulse">Gleich geht’s weiter …</p>
-          )}
+          {!session.isHost && <p className="pulse">Gleich geht’s weiter …</p>}
         </section>
+        {actions}
       </main>
     )
   }
@@ -410,7 +442,7 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
     <main ref={room} className="room">
       {header}
       {banner}
-      <RoomReactions session={session} />
+      {!session.isHost && reactions}
       {ready && (
         <FinishEffects key={round} round={round} won={wonRoom(state, me.id)}
           badges={gains.badges.length} stations={gains.stations.length} />
@@ -436,20 +468,13 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
         <Scoreboard state={state} meId={me.id} />
         {state.settings.teams && <p>Nächste Runde: {mine?.team}</p>}
         {changeTeam}
-        {reason}
         {session.isHost ? (
-          <button
-            disabled={blocked}
-            type="button"
-            className="btn btn-gold btn-large"
-            onClick={() => startRound(state.settings)}
-          >
-            Neue Runde
-          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => session.lobby()}>Andere Kategorien</button>
         ) : (
           <p className="muted">Der Host kann eine neue Runde starten.</p>
         )}
       </section>
+      {actions}
     </main>
   )
 }
@@ -457,6 +482,29 @@ export function RoomScreen({ session, profile, solo, categories, maps, rng, favo
 /** Überschrift einer Frage, auch für Zuschauer und die Auflösung. */
 function questionTitle(resolved: NonNullable<ReturnType<typeof resolveQuestion>>): string {
   return resolved.kind === 'place' ? `Wo liegt «${resolved.question.name}»?` : resolved.question.prompt
+}
+
+function RoomBet({ session, name, bet, closes }: {
+  session: RoomSession
+  name: string
+  bet?: boolean
+  closes: number
+}) {
+  const [closed, setClosed] = useState(() => Date.now() >= closes)
+  useEffect(() => {
+    const timer = setTimeout(() => setClosed(true), Math.max(0, closes - Date.now()))
+    return () => clearTimeout(timer)
+  }, [closes])
+
+  if (bet !== undefined) return <p role="status">Dein Tipp: {bet ? 'Ja' : 'Nein'}</p>
+  if (closed) return <p role="status">Keine Wetten mehr</p>
+  return (
+    <div className="room-bet">
+      <strong>Schafft {name} das?</strong>
+      <button type="button" className="btn btn-glacier" onClick={() => session.bet(true)}>Ja</button>
+      <button type="button" className="btn btn-glacier" onClick={() => session.bet(false)}>Nein</button>
+    </div>
+  )
 }
 
 function InviteButton({ code }: { code: string }) {

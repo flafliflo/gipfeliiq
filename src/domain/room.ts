@@ -20,6 +20,9 @@ export interface RoomPlayer extends Player {
   roundTeam?: Team
   /** Mindestens eine echte Antwort in dieser Runde, auch mit null Punkten. */
   answered?: boolean
+  turnsLeft?: number
+  bet?: boolean
+  betWon?: boolean
   perfectRun?: number
   jokerUsed?: boolean
   lastJoker?: boolean
@@ -39,9 +42,12 @@ export interface QuestionRef {
   id: string
 }
 
+export const turnsPerPlayer = [3, 5, 8]
+
 export interface RoomSettings {
   categoryIds: string[]
   count: number
+  perPlayer?: number
   seconds: number
   speedBonus?: boolean
   jokers?: boolean
@@ -69,7 +75,17 @@ export interface RoomState {
   version: number
 }
 
+export interface Bet {
+  type: 'bet'
+  playerId: string
+  roundId: string
+  index: number
+  yes: boolean
+}
+
 export type RoomEvent =
+  | (Bet & { now: number })
+  | { type: 'lobby' }
   | { type: 'join'; player: Player }
   | { type: 'leave'; playerId: string }
   | { type: 'settings'; settings: RoomSettings }
@@ -133,11 +149,28 @@ const isTurns = (state: RoomState) => state.settings.mode === 'turns'
 /** Reihum: Spieler in Beitrittsreihenfolge, nicht verbundene werden übersprungen. */
 function turnPlayerFor(players: RoomPlayer[], previous: string | null): string | null {
   const start = players.findIndex(p => p.id === previous) + 1
-  return (players.slice(start).find(p => p.connected) ?? players.find(p => p.connected))?.id ?? null
+  // Alte gespeicherte Runden ohne Zähler laufen bis zur letzten Frage weiter.
+  const eligible = (p: RoomPlayer) => p.connected && p.turnsLeft !== 0
+  return (players.slice(start).find(eligible) ?? players.find(eligible))?.id ?? null
+}
+
+export function expectedLength(state: RoomState) {
+  if (!isTurns(state) || state.players.every(p => p.turnsLeft === undefined)) return state.questions.length
+  const remaining = state.players.reduce((sum, p) => sum + (p.connected ? p.turnsLeft ?? 0 : 0), 0)
+  return Math.min(state.questions.length, state.index + 1 + remaining)
+}
+
+function assignTurn(state: RoomState, players: RoomPlayer[], now: number): RoomState {
+  const turnPlayerId = isTurns(state) ? turnPlayerFor(players, state.turnPlayerId) : null
+  return {
+    ...state, phase: 'question', turnPlayerId, deadline: now + state.settings.seconds * 1000,
+    players: clearAnswers(players).map(p => p.id === turnPlayerId && p.turnsLeft
+      ? { ...p, turnsLeft: p.turnsLeft - 1 } : p),
+  }
 }
 
 const clearAnswers = (players: RoomPlayer[]) => players.map((p) => ({
-  ...p, lastPoints: null, lastAnswer: null, lastJoker: false, lastBonus: 0, lastBase: undefined,
+  ...p, bet: undefined, betWon: undefined, lastPoints: null, lastAnswer: null, lastJoker: false, lastBonus: 0, lastBase: undefined,
 }))
 
 export function createRoom(code: string, host: Player, settings: RoomSettings): RoomState {
@@ -185,7 +218,11 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
         }
       }
       const team = state.settings.teams ? smallerTeam(state.players) : undefined
-      const player = { ...newPlayer({ id, name, color }), team, roundTeam: state.phase === 'finished' ? undefined : team }
+      const turnsLeft = state.players.some(p => p.turnsLeft !== undefined) ? 0 : undefined
+      const player = {
+        ...newPlayer({ id, name, color }), turnsLeft, answered: false, team,
+        roundTeam: state.phase === 'finished' ? undefined : team,
+      }
       return { ...state, players: [...state.players, player] }
     }
     case 'leave': {
@@ -209,22 +246,40 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       const players = state.players.map((p) => p.id === event.playerId ? { ...p, team: event.team } : p)
       return { ...state, players }
     }
+    case 'lobby':
+      if (state.phase !== 'finished') return null
+      return {
+        ...state, phase: 'lobby', roundId: undefined, questions: [], index: 0, deadline: null, turnPlayerId: null,
+        players: state.players.map(({ id, name, color, team, connected }) => ({
+          ...newPlayer({ id, name, color }), team, connected,
+        })),
+      }
     case 'start': {
       if (state.phase !== 'lobby' && state.phase !== 'finished') return null
-      if (!teamsReady(state)) return null
-      const players = clearAnswers(state.players).map((p) => ({
+      const size = state.players.filter(p => p.connected).length
+      if (!teamsReady(state) || !size || !event.questions.length) return null
+      const quota = Math.max(1, Math.min(state.settings.perPlayer ?? turnsPerPlayer[0], Math.floor(event.questions.length / size)))
+      // Bei sehr kleinen Kategorien braucht es für einen vollen Durchgang Wiederholungen.
+      const questions = isTurns(state)
+        ? Array.from({ length: size * quota }, (_, i) => event.questions[i % event.questions.length])
+        : event.questions
+      const players = state.players.map(p => ({
         ...p, score: 0, answered: false, perfectRun: 0, jokerUsed: false, roundTeam: p.team,
+        turnsLeft: isTurns(state) ? (p.connected ? quota : 0) : undefined,
       }))
-      return {
-        ...state,
-        phase: 'question',
-        roundId: event.now + '-' + state.version,
-        questions: event.questions,
-        index: 0,
-        deadline: event.now + state.settings.seconds * 1000,
-        turnPlayerId: isTurns(state) ? turnPlayerFor(players, null) : null,
-        players,
-      }
+      return assignTurn({
+        ...state, roundId: event.now + '-' + state.version, questions, index: 0, turnPlayerId: null,
+      }, players, event.now)
+    }
+    case 'bet': {
+      if (!isTurns(state) || state.phase !== 'question' || !state.roundId || event.roundId !== state.roundId
+        || event.index !== state.index || event.playerId === state.turnPlayerId || typeof event.yes !== 'boolean'
+        || state.deadline === null || !Number.isFinite(event.now)
+        || event.now < state.deadline - state.settings.seconds * 1000
+        || event.now >= state.deadline - state.settings.seconds * 500) return null
+      const player = state.players.find(p => p.id === event.playerId)
+      if (!player?.connected || player.bet !== undefined) return null
+      return { ...state, players: state.players.map(p => p === player ? { ...p, bet: event.yes } : p) }
     }
     case 'answer': {
       if (state.phase !== 'question' || event.index !== state.index) return null
@@ -273,20 +328,11 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
       }
     case 'next': {
       if (state.phase !== 'reveal') return null
-      if (state.index + 1 >= state.questions.length) {
+      if (state.index + 1 >= expectedLength(state)) {
         const players = state.players.map(p => p.connected || p.answered ? p : { ...p, roundTeam: undefined })
         return { ...state, players, phase: 'finished', deadline: null }
       }
-      const index = state.index + 1
-      const players = clearAnswers(state.players)
-      return {
-        ...state,
-        phase: 'question',
-        index,
-        deadline: event.now + state.settings.seconds * 1000,
-        turnPlayerId: isTurns(state) ? turnPlayerFor(players, state.turnPlayerId) : null,
-        players,
-      }
+      return assignTurn({ ...state, index: state.index + 1 }, state.players, event.now)
     }
   }
 }
@@ -294,7 +340,19 @@ function apply(state: RoomState, event: RoomEvent): RoomState | null {
 export function roomReducer(state: RoomState, event: RoomEvent): RoomState {
   if (!event) return state
   const next = apply(state, event)
-  return next ? { ...next, version: state.version + 1 } : state
+  if (!next) return state
+  if (state.phase === 'question' && next.phase === 'reveal' && isTurns(next)) {
+    const turn = next.players.find(p => p.id === next.turnPlayerId)
+    if (turn?.connected) {
+      const solved = (turn.lastBase ?? 0) >= 50
+      next.players = next.players.map(p => {
+        if (p.bet === undefined) return p
+        const betWon = p.bet === solved
+        return { ...p, betWon, score: p.score + (betWon ? 25 : 0) }
+      })
+    }
+  }
+  return { ...next, version: state.version + 1 }
 }
 
 /** Rangliste: meiste Punkte zuerst, bei Gleichstand alphabetisch. */
@@ -316,6 +374,7 @@ export function validState(s: RoomState) {
     && Array.isArray(settings.categoryIds) && settings.categoryIds.every(id => typeof id === 'string')
     && Number.isSafeInteger(settings.count) && settings.count > 0
     && Number.isFinite(settings.seconds) && settings.seconds > 0
+    && (settings.perPlayer === undefined || turnsPerPlayer.includes(settings.perPlayer))
     && (settings.mode === undefined || ['together', 'turns'].includes(settings.mode))
     && [settings.speedBonus, settings.jokers, settings.teams].every(v => v === undefined || typeof v === 'boolean')
     && Array.isArray(players) && players.some(p => p.id === s.hostId)
@@ -327,5 +386,6 @@ export function validState(s: RoomState) {
       && (p.perfectRun === undefined || (Number.isSafeInteger(p.perfectRun) && p.perfectRun >= 0))
       && [p.lastBase, p.lastBonus].every(v => v === undefined || Number.isFinite(v))
       && [p.team, p.roundTeam].every(v => v === undefined || teamNames.includes(v))
-      && [p.jokerUsed, p.lastJoker, p.answered].every(v => v === undefined || typeof v === 'boolean'))
+      && (p.turnsLeft === undefined || (Number.isSafeInteger(p.turnsLeft) && p.turnsLeft >= 0 && p.turnsLeft <= 8))
+      && [p.bet, p.betWon, p.jokerUsed, p.lastJoker, p.answered].every(v => v === undefined || typeof v === 'boolean'))
 }

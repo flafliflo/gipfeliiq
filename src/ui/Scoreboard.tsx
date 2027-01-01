@@ -28,6 +28,7 @@ export function Scoreboard({ state, meId }: Props) {
             {!p.connected && <span className="board-away"> getrennt</span>}
             {state.settings.teams && <small>{p.roundTeam}</small>}
           </span>
+          {showDelta && p.betWon && <span className="board-delta">+25</span>}
           {showDelta && p.lastPoints !== null && <span className="board-delta">+{p.lastPoints}</span>}
           <span className="board-score">{p.score}</span>
           {state.phase === 'reveal' && p.lastBase !== undefined && (state.settings.speedBonus || p.lastJoker) && (

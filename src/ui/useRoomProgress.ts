@@ -74,7 +74,7 @@ export function useRoomProgress(state: RoomState | null, playerId: string, profi
     if (!profile || state?.phase !== 'finished' || !mine?.answered || progress.round !== round
       || progress.finished || finished.current === round) return
     finished.current = round
-    const roomParticipants = state.players.filter(p => p.answered || p.score > 0).length
+    const roomParticipants = state.players.filter(p => p.answered ?? (p.score > 0)).length
     const earned = profile.record({ day: swissDay(Date.now()), points: 0, finished: true, roomParticipants })
     setProgress(save({ ...progress, finished: true }, earned))
   }, [profile, state, mine, progress, round])

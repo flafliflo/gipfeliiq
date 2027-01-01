@@ -1278,6 +1278,68 @@ h3,
 }
 
 /* ---------- Raum ---------- */
+.room-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: var(--surface-strong);
+  border-radius: var(--r-control);
+  text-align: center;
+}
+
+.room-actions :is(.room-reactions, p) {
+  margin: 0;
+}
+
+.room-actions .reaction-feed {
+  position: absolute;
+  bottom: calc(100% + 16px);
+}
+
+.room-bet,
+.picker-quick {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.room .pick,
+.room .segment {
+  min-height: 44px;
+}
+
+.room .segmented {
+  min-width: 0;
+}
+
+.room .segmented-row {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.room .segment {
+  padding-inline: 10px;
+}
+
+.room .chosen-list .pick {
+  cursor: default;
+}
+
+.room .trail {
+  gap: min(4px, 0.6%);
+}
+
+.room :is(.picker, .lobby-settings, .lobby-players, .player > span, .room-bet) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .room-reactions {
   display: flex;
   flex-wrap: wrap;

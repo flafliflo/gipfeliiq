@@ -1,5 +1,6 @@
+import { createMemoryHostRoom } from '../../storage/host-room'
 import { describe, expect, it } from 'vitest'
-import { createRoom, createRoomCode, ranking, teamScores, roomReducer, type RoomState } from '../room'
+import { createRoom, createRoomCode, expectedLength, ranking, teamScores, roomReducer, validState, type RoomState } from '../room'
 import { createRng } from '../random'
 
 const anna = { id: 'a', name: 'Anna', color: 'gold' }
@@ -162,10 +163,11 @@ describe('Modus abwechselnd', () => {
   })
 
   it('überspringt Spieler, die nicht mehr verbunden sind', () => {
-    let s = turns()
+    let s = rotation(2)
     s = roomReducer(s, { type: 'leave', playerId: 'b' })
     s = roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 10 })
     s = roomReducer(s, { type: 'next', now: 2000 })
+    expect(s.phase).toBe('question')
     expect(s.turnPlayerId).toBe('a')
   })
 
@@ -260,10 +262,101 @@ it('geht nach Austritt, Beitritt und Rückkehr vom letzten Zug aus weiter', () =
   }
   next('b')
   s = roomReducer(s, { type: 'join', player: { ...ben, id: 'c' } })
-  next('c')
+  next('a')
   s = roomReducer(s, { type: 'leave', playerId: 'b' })
   next('a')
   s = roomReducer(s, { type: 'join', player: ben })
   next('b')
-  next('c')
+  next('b')
+  expect(advance(s).phase).toBe('finished')
+})
+
+const third = { ...anna, id: 'c' }
+function rotation(size: number, count = size * 3) {
+  let s = roomReducer(lobby(), { type: 'settings', settings: { ...settings, mode: 'turns', teams: true, jokers: true } })
+  if (size === 3) s = roomReducer(s, { type: 'join', player: third })
+  return roomReducer(s, { type: 'start', now: 0, questions: Array(count).fill(questions[0]) })
+}
+
+function advance(s: RoomState) {
+  return roomReducer(roomReducer(s, { type: 'reveal' }), { type: 'next', now: 0 })
+}
+
+it.each([[2, 6, 3], [3, 9, 3], [3, 8, 2], [3, 1, 1]])('verteilt %i Personen bei %i Fragen je %i Züge', (size, count, each) => {
+  let s = rotation(size, count)
+  for (let i = 0; i < each * size; i++) {
+    expect(expectedLength(s)).toBe(each * size)
+    expect(s.turnPlayerId).toBe(s.players[i % size].id)
+    s = advance(s)
+  }
+  expect(s.phase).toBe('finished')
+})
+
+it('holt offene Züge nach und lässt neue Gäste erst in der nächsten Runde spielen', () => {
+  let s = roomReducer(rotation(2), { type: 'leave', playerId: 'b' })
+  s = roomReducer(s, { type: 'join', player: third })
+  expect(expectedLength(s)).toBe(3)
+  s = advance(s)
+  expect(s.turnPlayerId).toBe('a')
+  s = roomReducer(s, { type: 'join', player: ben })
+  expect(expectedLength(s)).toBe(6)
+  for (const id of ['b', 'a', 'b', 'b']) {
+    s = advance(s)
+    expect(s.turnPlayerId).toBe(id)
+  }
+  s = advance(s)
+  expect(s.phase).toBe('finished')
+  s = roomReducer(s, { type: 'start', now: 42, questions: s.questions })
+  expect(advance(advance(s)).turnPlayerId).toBe('c')
+})
+
+it('wertet Tipps einmal nach Basispunkten oder Zeitablauf, bei Abbruch gar nicht', () => {
+  const s = rotation(2)
+  const bet = { type: 'bet', playerId: 'b', roundId: s.roundId!, index: 0, yes: true, now: 1 } as const
+  for (const change of [{ now: 15000 }, { playerId: 'a' }, { roundId: 'alt' }]) {
+    expect(roomReducer(s, { ...bet, ...change })).toBe(s)
+  }
+  const next = advance(s)
+  expect(roomReducer(next, { ...bet, playerId: 'a' })).toBe(next)
+  const away = roomReducer(s, { type: 'leave', playerId: 'b' })
+  expect(roomReducer(away, bet)).toBe(away)
+  const late = roomReducer(s, { type: 'join', player: third })
+  expect(roomReducer(late, { ...bet, playerId: 'c' }).players[2].bet).toBe(true)
+  const tipped = roomReducer(s, bet)
+  expect(roomReducer(tipped, bet)).toBe(tipped)
+  const answer = (points: number) => roomReducer(tipped, { type: 'answer', playerId: 'a', points, joker: true, index: 0 })
+  expect(answer(50).players[1]).toMatchObject({ score: 25, betWon: true, lastPoints: null, answered: false, perfectRun: 0 })
+  expect(answer(49).players[1]).toMatchObject({ score: 0, betWon: false })
+  const no = roomReducer(s, { ...bet, yes: false })
+  expect(roomReducer(no, { type: 'leave', playerId: 'a' }).players[1].betWon).toBeUndefined()
+  const reveal = roomReducer(no, { type: 'reveal' })
+  expect(roomReducer(reveal, { type: 'reveal' }).players[1].score).toBe(25)
+})
+
+it('öffnet nur nach dem Ziel dieselbe Lobby und startet sauber', () => {
+  const s = rotation(2, 2)
+  expect(roomReducer(s, { type: 'lobby' })).toBe(s)
+  const end = advance(advance(roomReducer(s, { type: 'answer', playerId: 'a', index: 0, points: 100, joker: true })))
+  const reset = roomReducer(end, { type: 'lobby' })
+  expect(validState(reset)).toBe(true)
+  expect(reset).toMatchObject({ phase: 'lobby', code: s.code, settings: s.settings, questions: [], index: 0, deadline: null, turnPlayerId: null })
+  reset.players.forEach((p, i) => {
+    expect(p).toMatchObject({ id: s.players[i].id, team: s.players[i].team, score: 0, lastPoints: null })
+    expect(p.roundTeam || p.jokerUsed || p.answered).toBeFalsy()
+  })
+  const changed = roomReducer(reset, { type: 'settings', settings: { ...reset.settings, categoryIds: ['berge'] } })
+  expect(roomReducer(changed, { type: 'start', now: 10, questions })).toMatchObject({ phase: 'question', turnPlayerId: 'a', settings: changed.settings })
+})
+
+it('lädt alte Räume und prüft neue Felder', () => {
+  const s = { ...started(), settings: { ...settings, mode: 'turns' as const }, turnPlayerId: anna.id }
+  const store = createMemoryHostRoom()
+  store.save(s, 0)
+  const loaded = store.load(s.code, anna.id, 1)!
+  expect(loaded).toEqual(s)
+  expect(advance(loaded).turnPlayerId).toBe(ben.id)
+  expect(validState({ ...s, settings: { ...settings, perPlayer: 4 } })).toBe(false)
+  for (const key of ['turnsLeft', 'bet', 'betWon']) {
+    expect(validState({ ...s, players: s.players.map(p => ({ ...p, [key]: 'x' })) })).toBe(false)
+  }
 })

@@ -79,7 +79,7 @@ function GameScreens({ content, rng, store, stats, transport, storage, initialRo
           store: createHostRoom(),
           // Oft gespielte Kategorien sind schon gewählt
           settings: {
-            categoryIds: defaultSelection(categories, stats.favorites(DEFAULT_PICKS)),
+            categoryIds: defaultSelection(categories, stats.favorites(DEFAULT_PICKS), rng),
             count: 10,
             seconds: 30,
             speedBonus: true,

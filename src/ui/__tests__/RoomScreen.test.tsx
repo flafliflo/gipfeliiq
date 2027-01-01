@@ -1,4 +1,6 @@
-import { act, render, within } from '@testing-library/react'
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { act, fireEvent, render, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -64,8 +66,11 @@ describe('RoomScreen', () => {
     expect(g.getByText('Ben (du)')).toBeInTheDocument()
     expect(g.getByText(/Warte, bis Anna startet/)).toBeInTheDocument()
     expect(h.getByRole('button', { name: 'Spiel starten' })).toBeDisabled()
+    expect(h.getByText('Wähle mindestens eine Kategorie.').closest('.room-actions')).toBeTruthy()
 
+    await user.click(h.getByRole('button', { name: 'Kategorien ändern' }))
     await user.click(h.getByRole('checkbox', { name: /Kantone/ }))
+    expect(h.getByText('Spiel starten').closest('.room-actions')).toBeTruthy()
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     await user.click(h.getByRole('button', { name: 'Spiel starten' }))
     await settle()
@@ -81,6 +86,7 @@ describe('RoomScreen', () => {
     await settle()
     expect(g.getByRole('list', { name: 'Rangliste' })).toBeInTheDocument()
     expect(h.getByRole('button', { name: 'Nächste Frage' })).toBeInTheDocument()
+    expect(h.getByText('Nächste Frage').closest('.room-actions')).toBeTruthy()
     expect(g.queryByRole('button', { name: 'Nächste Frage' })).not.toBeInTheDocument()
     host.leave()
     guest.leave()
@@ -99,10 +105,17 @@ describe('RoomScreen', () => {
     const g = within(guestView)
 
     await user.click(h.getByRole('radio', { name: 'Abwechselnd' }))
+    expect(h.getByText('Fragen pro Person')).toBeInTheDocument()
+    expect(h.getByRole('radio', { name: '3' })).toBeChecked()
+    await user.click(h.getByRole('button', { name: 'Kategorien ändern' }))
     await user.click(h.getByRole('checkbox', { name: /Weltraum/ }))
     await user.click(h.getByRole('button', { name: 'Spiel starten' }))
     await settle()
 
+    expect(g.getByText('Schafft Anna das?')).toBeInTheDocument()
+    await user.click(g.getByRole('button', { name: 'Nein' }))
+    await settle()
+    expect(g.getByText('Dein Tipp: Nein')).toBeInTheDocument()
     // Anna ist dran, Ben schaut zu
     expect(g.getByRole('button', { name: 'Käse' })).toBeInTheDocument()
     await user.click(g.getByRole('button', { name: 'Käse' }))
@@ -121,6 +134,8 @@ describe('RoomScreen', () => {
     act(() => host.reveal())
     await settle()
     expect(g.getByRole('table', { name: 'Antworten der Spieler' })).toBeInTheDocument()
+    expect(g.getByText('Richtig getippt: +25 Punkte')).toBeInTheDocument()
+    expect(g.getByText('+25')).toBeInTheDocument()
     expect(within(g.getByRole('table', { name: 'Antworten der Spieler' })).getByRole('columnheader', { name: 'Anna' })).toBeInTheDocument()
     host.leave()
     guest.leave()
@@ -179,6 +194,11 @@ it('zeigt Optionen, Joker, Teamwertung und Gipfel', async () => {
   act(() => host.reveal())
   await user.click(h.getByRole('button', { name: 'Zum Ergebnis' }))
   expect(h.getByRole('heading', { name: 'Beide Teams stehen auf dem Gipfel!' })).toBeInTheDocument()
+  expect(h.getByText('Neue Runde').closest('.room-actions')).toBeTruthy()
+  await user.click(h.getByText('Andere Kategorien'))
+  await settle()
+  expect(guest.state?.phase).toBe('lobby')
+  expect(h.getByText('Kategorien ändern')).toHaveAttribute('aria-expanded', 'false')
   host.leave()
   guest.leave()
 })
@@ -270,4 +290,49 @@ it('aktualisiert dieselbe Statuszeile beim Zugwechsel', () => {
   act(() => events.onMessage({ type: 'state', state: roomReducer(reveal, { type: 'next', now: Date.now() }) }))
   expect(view.getByText('Du bist dran')).toBe(status)
   session.leave()
+})
+
+it('lässt unbestätigte Tipps wiederholen und schliesst nach der halben Zeit', () => {
+  vi.useFakeTimers()
+  try {
+    const { session, events, state, view } = remote()
+    const bet = vi.spyOn(session, 'bet')
+    act(() => events.onMessage({ type: 'state', state: {
+      ...state, settings: { ...state.settings, mode: 'turns' }, turnPlayerId: anna.id, deadline: Date.now() + 30000,
+    } }))
+    fireEvent.click(view.getByText('Ja'))
+    fireEvent.click(view.getByText('Ja'))
+    expect(bet).toHaveBeenCalledTimes(2)
+    act(() => vi.advanceTimersByTime(15000))
+    expect(view.queryByText('Ja')).toBeNull()
+    expect(view.getByText('Keine Wetten mehr')).toBeInTheDocument()
+    session.leave()
+  } finally { vi.useRealTimers() }
+})
+
+it('hält die Startleiste unten und passt Fragezahl und Weg an die Verbindung an', async () => {
+  const transport = createMemoryHub().transport()
+  const category = { ...categoriesFixture[0], match: Array(20).fill(matchFixture) }
+  const settings = { categoryIds: [category.id], count: 5, seconds: 30, mode: 'turns' as const }
+  const host = RoomSession.host({ transport, me: anna, code: 'ABCD', settings })
+  const guest = RoomSession.guest({ transport, me: ben, code: 'ABCD' })
+  const view = render(<RoomScreen session={host} categories={[category]} maps={mapsFixture} rng={createRng(1)} onLeave={() => {}} />)
+  await settle()
+  const bar = view.getByText('Spiel starten').closest('.room-actions')!
+  expect(bar).toContainElement(view.getByRole('group', { name: 'Reaktionen' }))
+  const styles = readFileSync('src/index.css', 'utf8')
+  const rule = styles.split('.room-actions {')[1]?.split('}')[0]
+  expect(rule).toContain('position: sticky')
+  expect(rule).toContain('bottom: 0')
+  expect(rule).toContain('env(safe-area-inset-bottom)')
+  expect(view.getByText('Wer zuschaut, tippt mit: +25 Punkte.')).toBeInTheDocument()
+  fireEvent.click(view.getByRole('radio', { name: '8' }))
+  fireEvent.click(view.getByText('Spiel starten'))
+  expect(host.state?.questions).toHaveLength(16)
+  expect(view.getByText('Frage 1 von 16')).toBeInTheDocument()
+  guest.leave()
+  await settle()
+  expect(view.getByText('Frage 1 von 8')).toBeInTheDocument()
+  expect(view.container.querySelectorAll('.trail-step')).toHaveLength(8)
+  host.leave()
 })

@@ -122,6 +122,18 @@ export class RoomSession {
     this.dispatch({ type: 'start', questions, now: this.now() })
   }
 
+  lobby() {
+    this.dispatch({ type: 'lobby' })
+  }
+
+  bet(yes: boolean) {
+    if (!this.state?.roundId) return
+    const { roundId, index } = this.state
+    const message = { type: 'bet' as const, playerId: this.me.id, roundId, index, yes }
+    if (this.isHost) this.onMessage(message)
+    else this.send(message)
+  }
+
   reveal() {
     this.dispatch({ type: 'reveal' })
   }
@@ -242,6 +254,10 @@ export class RoomSession {
 
   private onMessage(message: RoomMessage) {
     if (this.closed || !message) return
+    if (message.type === 'bet') {
+      if (this.isHost) this.dispatch({ ...message, now: this.now() })
+      return
+    }
     if (message.type === 'reaction') {
       const player = this.state?.players.find(p => p.id === message.playerId)
       if (player) this.feed.add(player.id, player.name, message.reaction, this.now(), () => this.notify())

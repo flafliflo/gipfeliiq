@@ -94,6 +94,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Runde abbrechen' }))
     await user.click(screen.getByRole('button', { name: 'Raum erstellen' }))
     await act(async () => {})
+    await user.click(screen.getByRole('button', { name: 'Kategorien ändern' }))
     expect(screen.getByRole('checkbox', { name: /Weltraum/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /Kantone/ })).not.toBeChecked()
   })

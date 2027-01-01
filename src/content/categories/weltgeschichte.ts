@@ -269,11 +269,11 @@ const category: Category = {
       highLabel: 'später',
       unit: '',
       items: [
-        { label: 'Schlacht bei Marathon (490 v. Chr.)', value: -490 },
-        { label: 'Tod Alexanders (323 v. Chr.)', value: -323 },
-        { label: 'Ermordung Caesars (44 v. Chr.)', value: -44 },
-        { label: 'Vesuvausbruch (79 n. Chr.)', value: 79 },
-        { label: 'Ende Westroms (476 n. Chr.)', value: 476 },
+        { label: 'Schlacht bei Marathon', value: -490 },
+        { label: 'Tod Alexanders des Grossen', value: -323 },
+        { label: 'Ermordung Caesars', value: -44 },
+        { label: 'Vesuvausbruch bei Pompeji', value: 79 },
+        { label: 'Ende des Weströmischen Reichs', value: 476 },
       ],
     },
     {

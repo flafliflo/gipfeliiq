@@ -300,7 +300,7 @@ const category: Category = {
       highLabel: 'höher',
       unit: 'm ü. M.',
       items: [
-        { label: 'Weissenstein', value: 1395 },
+        { label: 'Röti (Weissenstein)', value: 1395 },
         { label: 'Chasseral', value: 1606 },
         { label: 'Niesen', value: 2362 },
         { label: 'Piz Kesch', value: 3418 },

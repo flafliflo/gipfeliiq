@@ -281,7 +281,7 @@ const category: Category = {
       highLabel: 'später',
       unit: '',
       items: [
-        { label: 'Deutschland', value: 1957 },
+        { label: 'Deutschland', value: 1958 },
         { label: 'Dänemark', value: 1973 },
         { label: 'Spanien', value: 1986 },
         { label: 'Schweden', value: 1995 },
